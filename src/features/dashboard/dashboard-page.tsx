@@ -1,0 +1,242 @@
+import {
+  Copy,
+  FilePlus2,
+  FileUp,
+  LayoutTemplate,
+  Mail,
+  MoreHorizontal,
+  Pencil,
+  PencilLine,
+  ScanSearch,
+  Sparkles,
+  Target,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { toast } from 'sonner';
+import { ResumeThumbnail } from '@/components/resume/preview';
+import { Button } from '@/components/ui/button';
+import { Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner } from '@/components/ui/card';
+import { useConfirm, usePrompt } from '@/components/ui/confirm';
+import { Dropdown, MenuItem, MenuSeparator } from '@/components/ui/overlay';
+import { useDocumentTitle } from '@/hooks/use-media-query';
+import { useStored } from '@/hooks/use-stored';
+import type { Resume } from '@/lib/model/schema';
+import { deleteResume, duplicateAndSave, listActivity, listResumes, saveResume } from '@/lib/storage/repo';
+import { errorMessage, plural, timeAgo } from '@/lib/utils';
+import { download, resumeExport } from '../export/export-menu';
+import { createSample, NewResumeDialog } from './new-resume';
+
+function QuickAction({ to, icon: Icon, title, children }: { to: string; icon: LucideIcon; title: string; children: string }) {
+  return (
+    <Link to={to} className="group flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-card transition hover:border-brand-300">
+      <span className="rounded-lg bg-brand-50 p-2 text-brand-600 group-hover:bg-brand-100">
+        <Icon className="size-4.5" aria-hidden />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-sm font-semibold text-slate-900">{title}</span>
+        <span className="block text-xs text-slate-500">{children}</span>
+      </span>
+    </Link>
+  );
+}
+
+export function DashboardPage() {
+  useDocumentTitle('Your resumes');
+  const resumes = useStored(['resumes'], listResumes);
+  const [creating, setCreating] = useState(false);
+  const navigate = useNavigate();
+
+  const trySample = async () => {
+    const resume = await createSample();
+    await navigate(`/resumes/${resume.id}`);
+  };
+
+  const list = resumes.data ?? [];
+  return (
+    <>
+      <PageHeader
+        title="Your resumes"
+        description="Saved privately on this device. No account needed."
+        actions={
+          <>
+            <Button asChild>
+              <Link to="/import">
+                <FileUp /> Import CV
+              </Link>
+            </Button>
+            <Button variant="primary" onClick={() => setCreating(true)}>
+              <FilePlus2 /> New resume
+            </Button>
+          </>
+        }
+      />
+
+      {resumes.error && <p className="mb-4 text-sm text-rose-600">Could not read saved resumes: {resumes.error.message}</p>}
+
+      {resumes.loading ? (
+        <Spinner />
+      ) : list.length === 0 ? (
+        <Welcome onCreate={() => setCreating(true)} onSample={() => void trySample()} />
+      ) : (
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+          <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-3">
+            {list.map((resume) => (
+              <ResumeCard key={resume.id} resume={resume} />
+            ))}
+          </ul>
+          <aside className="space-y-4">
+            <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-1">
+              <QuickAction to="/match" icon={Target} title="Match a job">
+                Compare a job advert with your resume
+              </QuickAction>
+              <QuickAction to="/letters/new" icon={Mail} title="Cover letter">
+                Draft one from your resume
+              </QuickAction>
+              <QuickAction to="/templates" icon={LayoutTemplate} title="Templates">
+                Change the look any time
+              </QuickAction>
+            </div>
+            <RecentActivity />
+          </aside>
+        </div>
+      )}
+      <NewResumeDialog open={creating} onOpenChange={setCreating} />
+    </>
+  );
+}
+
+function Welcome({ onCreate, onSample }: { onCreate: () => void; onSample: () => void }) {
+  return (
+    <div className="space-y-6">
+      <EmptyState
+        icon={Sparkles}
+        title="Build a resume that gets read"
+        action={
+          <>
+            <Button variant="primary" size="lg" onClick={onCreate}>
+              <FilePlus2 /> Create a resume
+            </Button>
+            <Button asChild size="lg">
+              <Link to="/import">
+                <FileUp /> Import my CV
+              </Link>
+            </Button>
+          </>
+        }
+      >
+        ATS-friendly templates, a live preview that matches the PDF exactly, and honest writing help. Free, private, and it works on your phone.
+        <span className="mt-3 block">
+          <button type="button" onClick={onSample} className="font-medium text-brand-700 underline underline-offset-2">
+            Or explore with a sample resume
+          </button>
+        </span>
+      </EmptyState>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <QuickAction to="/templates" icon={LayoutTemplate} title="8 clean templates">
+          Single-column layouts that screening software can read
+        </QuickAction>
+        <QuickAction to="/match" icon={Target} title="Tailor to each job">
+          See missing keywords and requirements
+        </QuickAction>
+        <QuickAction to="/settings" icon={Sparkles} title="Optional AI">
+          Bring your own key, or run AI free on your computer
+        </QuickAction>
+      </div>
+    </div>
+  );
+}
+
+function ResumeCard({ resume }: { resume: Resume }) {
+  const confirm = useConfirm();
+  const prompt = usePrompt();
+  const navigate = useNavigate();
+
+  const rename = async () => {
+    const name = await prompt({ title: 'Rename resume', label: 'Name', initial: resume.name });
+    if (name) await saveResume({ ...resume, name });
+  };
+  const duplicate = async () => {
+    const copy = await duplicateAndSave(resume.id);
+    toast.success(`Created “${copy.name}”`);
+  };
+  const remove = async () => {
+    if (await confirm({ title: `Delete “${resume.name}”?`, description: 'This removes the resume and its version history from this device.', confirmLabel: 'Delete', danger: true })) {
+      await deleteResume(resume.id);
+      toast.success('Resume deleted');
+    }
+  };
+  const save = async (format: 'pdf' | 'docx') => {
+    try {
+      await download(resumeExport(resume), format);
+    } catch (error) {
+      toast.error(errorMessage(error));
+    }
+  };
+
+  return (
+    <li className="group relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card transition hover:shadow-pop">
+      <Link to={`/resumes/${resume.id}`} className="block border-b border-slate-100 bg-slate-100 p-2.5 sm:p-4" aria-label={`Edit ${resume.name}`}>
+        <ResumeThumbnail resume={resume} className="rounded-sm shadow-card" />
+      </Link>
+      <div className="flex items-start gap-1 p-2.5 sm:p-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-sm font-semibold">{resume.name}</h2>
+          <p className="text-xs text-slate-500">Edited {timeAgo(resume.updatedAt)}</p>
+        </div>
+        <Dropdown
+          trigger={
+            <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${resume.name}`}>
+              <MoreHorizontal />
+            </Button>
+          }
+        >
+          <MenuItem onSelect={() => void navigate(`/resumes/${resume.id}`)}>
+            <PencilLine /> Edit
+          </MenuItem>
+          <MenuItem onSelect={() => void navigate(`/resumes/${resume.id}/check`)}>
+            <ScanSearch /> Check
+          </MenuItem>
+          <MenuItem onSelect={() => void rename()}>
+            <Pencil /> Rename
+          </MenuItem>
+          <MenuItem onSelect={() => void duplicate()}>
+            <Copy /> Duplicate
+          </MenuItem>
+          <MenuSeparator />
+          <MenuItem onSelect={() => void save('pdf')}>Download PDF</MenuItem>
+          <MenuItem onSelect={() => void save('docx')}>Download Word</MenuItem>
+          <MenuSeparator />
+          <MenuItem danger onSelect={() => void remove()}>
+            <Trash2 /> Delete
+          </MenuItem>
+        </Dropdown>
+      </div>
+    </li>
+  );
+}
+
+function RecentActivity() {
+  const activity = useStored(['activity'], () => listActivity(8));
+  return (
+    <Card>
+      <CardHeader title="Recent activity" description={activity.data ? plural(activity.data.length, 'recent item') : undefined} />
+      <CardBody>
+        {!activity.data?.length ? (
+          <p className="text-sm text-slate-500">Nothing yet.</p>
+        ) : (
+          <ol className="space-y-3">
+            {activity.data.map((entry) => (
+              <li key={entry.id} className="text-[13px]">
+                <p className="text-slate-700">{entry.message}</p>
+                <p className="text-xs text-slate-400">{timeAgo(entry.at)}</p>
+              </li>
+            ))}
+          </ol>
+        )}
+      </CardBody>
+    </Card>
+  );
+}

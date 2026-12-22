@@ -1,0 +1,107 @@
+import { TriangleAlert } from 'lucide-react';
+import type { ComponentType } from 'react';
+import { createBrowserRouter, isRouteErrorResponse, Link, Outlet, ScrollRestoration, useRouteError } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
+import { Toaster } from 'sonner';
+import { AppShell } from '@/components/layout/app-shell';
+import { Button } from '@/components/ui/button';
+import { EmptyState, Spinner } from '@/components/ui/card';
+import { DialogProvider } from '@/components/ui/confirm';
+import { DashboardPage } from '@/features/dashboard/dashboard-page';
+
+/** Loads a page on demand to keep the first load small on slow connections. */
+const lazyPage =
+  <M,>(load: () => Promise<M>, pick: (module: M) => ComponentType) =>
+  async () => ({ Component: pick(await load()) });
+
+function RouteError() {
+  const error = useRouteError();
+  const missing = isRouteErrorResponse(error) && error.status === 404;
+  // A failed chunk load usually means a new version was published.
+  const stale = error instanceof Error && /dynamically imported module|Importing a module script failed/i.test(error.message);
+  if (!missing) console.error(error);
+  return (
+    <div className="mx-auto max-w-lg px-4 py-20">
+      <EmptyState
+        icon={TriangleAlert}
+        title={missing ? 'Page not found' : stale ? 'A new version is available' : 'Something went wrong'}
+        action={
+          missing ? (
+            <Button asChild variant="primary">
+              <Link to="/">Go to your resumes</Link>
+            </Button>
+          ) : (
+            <Button variant="primary" onClick={() => window.location.reload()}>
+              Reload
+            </Button>
+          )
+        }
+      >
+        {missing ? 'That address does not exist.' : 'Your saved resumes are safe on this device.'}
+      </EmptyState>
+    </div>
+  );
+}
+
+function NotFound() {
+  return (
+    <EmptyState
+      icon={TriangleAlert}
+      title="Page not found"
+      action={
+        <Button asChild variant="primary">
+          <Link to="/">Go to your resumes</Link>
+        </Button>
+      }
+    />
+  );
+}
+
+function Root() {
+  return (
+    <>
+      <Outlet />
+      <ScrollRestoration />
+    </>
+  );
+}
+
+const router = createBrowserRouter(
+  [
+    {
+      element: <Root />,
+      errorElement: <RouteError />,
+      hydrateFallbackElement: <Spinner className="h-dvh" />,
+      children: [
+        {
+          element: <AppShell />,
+          errorElement: <RouteError />,
+          children: [
+            { path: '/', element: <DashboardPage /> },
+            { path: '/templates', lazy: lazyPage(() => import('@/features/templates/templates-page'), (m) => m.TemplatesPage) },
+            { path: '/import', lazy: lazyPage(() => import('@/features/import/import-page'), (m) => m.ImportPage) },
+            { path: '/match', lazy: lazyPage(() => import('@/features/match/match-page'), (m) => m.MatchPage) },
+            { path: '/letters', lazy: lazyPage(() => import('@/features/letters/letters-page'), (m) => m.LettersPage) },
+            { path: '/letters/new', lazy: lazyPage(() => import('@/features/letters/letters-page'), (m) => m.NewLetterPage) },
+            { path: '/letters/:id', lazy: lazyPage(() => import('@/features/letters/letter-page'), (m) => m.LetterPage) },
+            { path: '/resumes/:id/check', lazy: lazyPage(() => import('@/features/check/check-page'), (m) => m.CheckPage) },
+            { path: '/settings', lazy: lazyPage(() => import('@/features/settings/settings-page'), (m) => m.SettingsPage) },
+            { path: '*', element: <NotFound /> },
+          ],
+        },
+        // The editor uses the whole screen, without the app navigation.
+        { path: '/resumes/:id', lazy: lazyPage(() => import('@/features/editor/editor-page'), (m) => m.EditorPage), errorElement: <RouteError /> },
+      ],
+    },
+  ],
+  { basename: import.meta.env.BASE_URL },
+);
+
+export function App() {
+  return (
+    <DialogProvider>
+      <RouterProvider router={router} />
+      <Toaster position="bottom-center" richColors closeButton />
+    </DialogProvider>
+  );
+}

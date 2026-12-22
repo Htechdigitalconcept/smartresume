@@ -1,0 +1,107 @@
+import { useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Field, Select, TextField } from '@/components/ui/form';
+import { Dialog } from '@/components/ui/overlay';
+import { createResume, DEFAULT_SECTION_ORDER } from '@/lib/model/factory';
+import { CAREER_LEVELS, type CareerLevel, type Resume, type SectionType, type TemplateId } from '@/lib/model/schema';
+import { createSampleResume } from '@/lib/model/sample';
+import { createAndSaveResume } from '@/lib/storage/repo';
+import { loadPreferences } from '@/lib/storage/settings';
+import { designForTemplate, TEMPLATES } from '@/lib/templates/registry';
+import { errorMessage } from '@/lib/utils';
+import { TemplatePicker } from '../editor/design-panel';
+import { LEVEL_LABELS } from '../editor/target-form';
+
+export function sectionsFor(level: CareerLevel | '', templateId: TemplateId): SectionType[] {
+  switch (level) {
+    case 'student':
+    case 'entry':
+      return ['summary', 'education', 'experience', 'projects', 'skills', 'volunteer'];
+    case 'career-change':
+      return ['summary', 'skills', 'experience', 'projects', 'education', 'certifications'];
+    case 'executive':
+    case 'lead':
+      return ['summary', 'experience', 'skills', 'education', 'certifications', 'awards'];
+    default: {
+      const order = TEMPLATES[templateId].sectionOrder.filter((t) => t !== 'awards' && t !== 'languages' && t !== 'volunteer');
+      return order.length ? order : DEFAULT_SECTION_ORDER;
+    }
+  }
+}
+
+export async function createNewResume(options: { name: string; role: string; level: CareerLevel | ''; templateId: TemplateId }): Promise<Resume> {
+  const preferences = await loadPreferences();
+  const resume = createResume({
+    name: options.name.trim() || (options.role.trim() ? `${options.role.trim()} resume` : 'My resume'),
+    profile: { ...preferences.profile, headline: preferences.profile.headline || options.role.trim() },
+    target: { role: options.role.trim(), level: options.level },
+    sectionTypes: sectionsFor(options.level, options.templateId),
+  });
+  resume.design = designForTemplate(options.templateId, { ...resume.design, paperSize: preferences.paperSize, dateFormat: preferences.dateFormat });
+  return createAndSaveResume(resume);
+}
+
+export async function createSample(templateId?: TemplateId): Promise<Resume> {
+  const preferences = await loadPreferences();
+  const resume = createSampleResume(templateId);
+  resume.design = designForTemplate(templateId ?? 'modern', { ...resume.design, paperSize: preferences.paperSize, dateFormat: preferences.dateFormat });
+  return createAndSaveResume(resume, 'Added the sample resume');
+}
+
+export function NewResumeDialog({ open, onOpenChange, template = 'modern' }: { open: boolean; onOpenChange: (open: boolean) => void; template?: TemplateId }) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} title="New resume" description="You can change everything later." className="max-w-2xl">
+      <NewResumeForm key={template} template={template} />
+    </Dialog>
+  );
+}
+
+function NewResumeForm({ template }: { template: TemplateId }) {
+  const navigate = useNavigate();
+  const [form, setForm] = useState({ name: '', role: '', level: '' as CareerLevel | '', templateId: template });
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    try {
+      const resume = await createNewResume(form);
+      await navigate(`/resumes/${resume.id}`);
+    } catch (error) {
+      toast.error(errorMessage(error));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={(e) => void submit(e)} className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <TextField label="Target job title (optional)" value={form.role} onValue={(role) => setForm({ ...form, role })} placeholder="e.g. Accountant" autoFocus />
+        <Field label="Career level (optional)">
+          {(a11y) => (
+            <Select {...a11y} value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value as CareerLevel | '' })}>
+              <option value="">Not sure</option>
+              {CAREER_LEVELS.map((level) => (
+                <option key={level} value={level}>
+                  {LEVEL_LABELS[level]}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <TextField label="Name this resume (optional)" value={form.name} onValue={(name) => setForm({ ...form, name })} placeholder="e.g. Banking applications" className="sm:col-span-2" />
+      </div>
+      <div className="space-y-2">
+        <p className="text-[13px] font-medium text-slate-700">Template: {TEMPLATES[form.templateId].name}</p>
+        <TemplatePicker value={form.templateId} onSelect={(templateId) => setForm({ ...form, templateId })} />
+      </div>
+      <div className="flex justify-end">
+        <Button type="submit" variant="primary" loading={busy}>
+          Create resume
+        </Button>
+      </div>
+    </form>
+  );
+}

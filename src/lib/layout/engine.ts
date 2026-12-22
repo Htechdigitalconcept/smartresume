@@ -170,8 +170,8 @@ function header(ctx: Ctx, block: Extract<Block, { type: 'header' }>, margin: num
   const top = band ? margin * 0.85 : margin;
   const bandHeight = band ? top + contentHeight + margin * 0.6 : 0;
   const ruleGap = style.variant === 'rule' ? s * 0.6 : 0;
-  // Breathing room before the first section heading.
-  const trailing = s * 0.95 * ctx.design.sectionSpacing;
+  // Breathing room before the first section heading (a rule or band already separates them).
+  const trailing = s * (style.variant === 'plain' ? 1.4 : 0.95) * ctx.design.sectionSpacing;
   const height = (band ? bandHeight : top + contentHeight + ruleGap) + trailing;
 
   return {
@@ -183,7 +183,7 @@ function header(ctx: Ctx, block: Extract<Block, { type: 'header' }>, margin: num
         y += part.gapBefore;
         const lh = part.size * (part.size > s * 1.5 ? 1.18 : 1.35);
         const x = style.align === 'center' ? ctx.left + (ctx.width - part.line.width) / 2 : ctx.left;
-        drawLine(ctx, ops, part.line, x, baselineIn(y, lh, part.size));
+        drawLine(ctx, ops, part.line, x, baselineIn(y, lh, part.size), { sectionId: 'profile' });
         y += lh;
       }
       if (style.variant === 'rule') {

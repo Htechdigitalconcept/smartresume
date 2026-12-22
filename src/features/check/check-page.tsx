@@ -1,0 +1,383 @@
+import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, FileSearch, PencilLine, ScanSearch, SpellCheck2, Target, XCircle } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useParams } from 'react-router';
+import { toast } from 'sonner';
+import { computeLayout } from '@/components/resume/use-layout';
+import { Button } from '@/components/ui/button';
+import { Badge, Callout, Card, CardBody, CardHeader, EmptyState, Meter, PageHeader, ScoreRing, Spinner } from '@/components/ui/card';
+import { Tabs, TabPanel } from '@/components/ui/overlay';
+import { useDocumentTitle } from '@/hooks/use-media-query';
+import { useStored } from '@/hooks/use-stored';
+import { analyzeResume, type Analysis, type Check, type LayoutInfo } from '@/lib/ats/analyze';
+import type { Readback } from '@/lib/ats/verify';
+import { allSkills } from '@/lib/model/query';
+import type { Resume } from '@/lib/model/schema';
+import { getResume, logActivity, saveResume, saveVersion } from '@/lib/storage/repo';
+import { loadPreferences } from '@/lib/storage/settings';
+import { buildDocument } from '@/lib/templates/document';
+import { grammarIssues, textFields } from '@/lib/writing/review';
+import { checkSpelling, wordsToCheck, type Misspelling } from '@/lib/writing/spelling';
+import { errorMessage, plural } from '@/lib/utils';
+import { DiffText } from '../ai/diff-text';
+
+type Tab = 'checks' | 'proofread' | 'readback';
+
+export function CheckPage() {
+  const { id = '' } = useParams();
+  const stored = useStored(['resumes'], () => getResume(id), [id]);
+  const resume = stored.data;
+  useDocumentTitle(resume ? `Check ${resume.name}` : 'Resume check');
+
+  if (stored.loading) return <Spinner />;
+  if (!resume) {
+    return (
+      <EmptyState icon={ScanSearch} title="Resume not found" action={<Button asChild><Link to="/">Back to your resumes</Link></Button>}>
+        {stored.error?.message}
+      </EmptyState>
+    );
+  }
+  return <CheckResults key={id} resume={resume} />;
+}
+
+function useLayoutInfo(resume: Resume): LayoutInfo | undefined {
+  const [info, setInfo] = useState<LayoutInfo>();
+  useEffect(() => {
+    let active = true;
+    computeLayout(buildDocument(resume), resume.design).then(
+      (layout) => active && setInfo({ pages: layout.pages.length, missingGlyphs: layout.missingGlyphs }),
+      () => active && setInfo(undefined),
+    );
+    return () => {
+      active = false;
+    };
+  }, [resume]);
+  return info;
+}
+
+function CheckResults({ resume }: { resume: Resume }) {
+  const [tab, setTab] = useState<Tab>('checks');
+  const layout = useLayoutInfo(resume);
+  const analysis = useMemo(() => analyzeResume(resume, layout), [resume, layout]);
+  const grammar = useMemo(() => grammarIssues(resume), [resume]);
+  const logged = useRef(false);
+
+  useEffect(() => {
+    if (logged.current || !layout) return;
+    logged.current = true;
+    void logActivity('ats', `Checked “${resume.name}”: ${analysis.score}/100`, resume.id);
+  }, [layout, analysis.score, resume]);
+
+  return (
+    <>
+      <Button asChild variant="link" size="inline" className="mb-3">
+        <Link to={`/resumes/${resume.id}`}>
+          <ArrowLeft /> Back to editor
+        </Link>
+      </Button>
+      <PageHeader
+        title="Resume check"
+        description={`“${resume.name}” — how clearly it reads to applicant tracking systems and recruiters.`}
+        actions={
+          <Button asChild variant="primary">
+            <Link to={`/match?resume=${resume.id}`}>
+              <Target /> Compare with a job
+            </Link>
+          </Button>
+        }
+      />
+
+      <Card className="mb-4">
+        <CardBody className="flex flex-col items-center gap-5 sm:flex-row">
+          <ScoreRing score={analysis.score} size={112} label="Resume health score" />
+          <div className="grid w-full flex-1 gap-3 sm:grid-cols-2">
+            {analysis.categories.map((category) => (
+              <div key={category.id}>
+                <div className="mb-1 flex justify-between text-[13px]">
+                  <span className="text-slate-700">{category.label}</span>
+                  <span className="text-slate-500 tabular-nums">{category.score}</span>
+                </div>
+                <Meter value={category.score} label={category.label} />
+              </div>
+            ))}
+            <p className="text-xs text-slate-500 sm:col-span-2">
+              {plural(analysis.stats.words, 'word')} · {plural(analysis.stats.bullets, 'achievement bullet')}
+              {layout && ` · ${plural(layout.pages, 'page')}`}
+            </p>
+          </div>
+        </CardBody>
+      </Card>
+      <p className="mb-4 text-xs text-slate-500">
+        The score is a guide based on common best practice. No tool can guarantee how a particular employer’s software will rank you.
+      </p>
+
+      <Tabs
+        value={tab}
+        onValueChange={setTab}
+        tabs={[
+          { value: 'checks', label: <>Checklist</> },
+          { value: 'proofread', label: <>Proofreading {grammar.length > 0 && <Badge tone="amber">{grammar.length}</Badge>}</> },
+          { value: 'readback', label: <>PDF read-back</> },
+        ]}
+      >
+        <TabPanel value="checks">
+          <Checklist analysis={analysis} resume={resume} />
+        </TabPanel>
+        <TabPanel value="proofread">
+          <Proofreading resume={resume} />
+        </TabPanel>
+        <TabPanel value="readback">
+          <ReadbackTest resume={resume} />
+        </TabPanel>
+      </Tabs>
+    </>
+  );
+}
+
+const statusIcon = {
+  fail: <XCircle className="mt-0.5 size-4.5 shrink-0 text-rose-500" aria-label="Problem" />,
+  warn: <AlertTriangle className="mt-0.5 size-4.5 shrink-0 text-amber-500" aria-label="Could be better" />,
+  pass: <CheckCircle2 className="mt-0.5 size-4.5 shrink-0 text-emerald-500" aria-label="Good" />,
+};
+
+function CheckRow({ check, resume }: { check: Check; resume: Resume }) {
+  const href =
+    check.status === 'pass' || !check.target
+      ? null
+      : check.target === 'design'
+        ? `/resumes/${resume.id}?tab=design`
+        : `/resumes/${resume.id}?focus=${check.target}`;
+  return (
+    <li className="flex items-start gap-3 py-3">
+      {statusIcon[check.status]}
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium text-slate-800">{check.title}</p>
+        {check.detail && <p className="mt-0.5 text-[13px] text-slate-500">{check.detail}</p>}
+        {check.status !== 'pass' && check.examples?.length ? (
+          <ul className="mt-1.5 space-y-1">
+            {check.examples.map((e, i) => (
+              <li key={i} className="truncate rounded bg-slate-50 px-2 py-1 text-xs text-slate-600">
+                {e}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+      {href && (
+        <Button asChild size="sm" variant="ghost">
+          <Link to={href}>
+            <PencilLine /> Fix
+          </Link>
+        </Button>
+      )}
+    </li>
+  );
+}
+
+function Checklist({ analysis, resume }: { analysis: Analysis; resume: Resume }) {
+  const [showPassed, setShowPassed] = useState(false);
+  const order = { fail: 0, warn: 1, pass: 2 };
+  const sorted = [...analysis.checks].sort((a, b) => order[a.status] - order[b.status] || b.weight - a.weight);
+  const problems = sorted.filter((c) => c.status !== 'pass');
+  const passed = sorted.filter((c) => c.status === 'pass');
+  return (
+    <div className="space-y-4">
+      {problems.length ? (
+        <Card>
+          <CardHeader title={`${plural(problems.length, 'thing')} to improve`} description="Most important first." />
+          <ul className="divide-y divide-slate-100 px-4 sm:px-5">
+            {problems.map((c) => (
+              <CheckRow key={c.id} check={c} resume={resume} />
+            ))}
+          </ul>
+        </Card>
+      ) : (
+        <Callout tone="success" title="Everything checked looks good">
+          Now tailor it to each job with “Compare with a job”.
+        </Callout>
+      )}
+      <Card>
+        <button type="button" className="flex w-full items-center justify-between px-4 py-3 text-sm font-semibold sm:px-5" aria-expanded={showPassed} onClick={() => setShowPassed(!showPassed)}>
+          {plural(passed.length, 'check')} passed
+          <ChevronDown className={showPassed ? 'size-4' : 'size-4 -rotate-90'} aria-hidden />
+        </button>
+        {showPassed && (
+          <ul className="divide-y divide-slate-100 border-t border-slate-100 px-4 sm:px-5">
+            {passed.map((c) => (
+              <CheckRow key={c.id} check={c} resume={resume} />
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function Proofreading({ resume }: { resume: Resume }) {
+  const preferences = useStored(['settings'], loadPreferences);
+  const lang = preferences.data?.spelling;
+  const fields = useMemo(() => textFields(resume), [resume]);
+  const issues = useMemo(() => grammarIssues(resume), [resume]);
+  const words = useMemo(() => wordsToCheck(fields.map((f) => f.text), allSkills(resume)), [fields, resume]);
+  const wordsKey = words.join(' ');
+  const [spelling, setSpelling] = useState<{ key: string; results?: Misspelling[]; error?: string }>({ key: '' });
+  const [ignored, setIgnored] = useState<Set<string>>(new Set());
+  const versioned = useRef(false);
+  const key = `${lang}:${wordsKey}`;
+
+  useEffect(() => {
+    if (!lang) return;
+    const controller = new AbortController();
+    checkSpelling(wordsKey ? wordsKey.split(' ') : [], lang, controller.signal).then(
+      (results) => setSpelling({ key, results }),
+      (error: unknown) => setSpelling({ key, error: errorMessage(error) }),
+    );
+    return () => controller.abort();
+  }, [wordsKey, lang, key]);
+
+  const change = async (recipe: (draft: Resume) => void) => {
+    if (!versioned.current) {
+      versioned.current = true;
+      await saveVersion(resume, 'manual', 'Before proofreading fixes');
+    }
+    const next = structuredClone(resume);
+    recipe(next);
+    await saveResume(next);
+  };
+
+  const fixWord = (word: string, replacement: string) => {
+    const pattern = new RegExp(`(?<![\\p{L}\\p{N}])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'giu');
+    const matchCase = (found: string) => (/^\p{Lu}/u.test(found) ? replacement.charAt(0).toUpperCase() + replacement.slice(1) : replacement);
+    void change((draft) => {
+      for (const field of textFields(draft)) {
+        if (pattern.test(field.text)) field.apply(draft, field.text.replace(pattern, matchCase));
+        pattern.lastIndex = 0;
+      }
+    }).then(() => toast.success(`Replaced “${word}”`));
+  };
+
+  const misspelled = spelling.results?.filter((m) => !ignored.has(m.word)) ?? [];
+  const checkingSpelling = spelling.key !== key;
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader
+          title="Grammar and punctuation"
+          description="Built-in rules; they catch common slips, not every error."
+          action={
+            issues.length > 1 && (
+              <Button size="sm" variant="secondary" onClick={() => void change((d) => issues.forEach((i) => i.field.apply(d, i.corrected)))}>
+                Fix all
+              </Button>
+            )
+          }
+        />
+        <CardBody>
+          {issues.length === 0 ? (
+            <p className="flex items-center gap-2 text-sm text-emerald-700">
+              <CheckCircle2 className="size-4" aria-hidden /> No common grammar or punctuation problems found.
+            </p>
+          ) : (
+            <ul className="space-y-3">
+              {issues.map((issue) => (
+                <li key={issue.field.key} className="rounded-lg border border-slate-200 p-3">
+                  <p className="mb-1 text-xs font-medium text-slate-500">
+                    {issue.field.where} · {issue.reasons.join(', ')}
+                  </p>
+                  <DiffText before={issue.field.text} after={issue.corrected} />
+                  <Button size="sm" variant="secondary" className="mt-2" onClick={() => void change((d) => issue.field.apply(d, issue.corrected))}>
+                    Apply fix
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader
+          icon={SpellCheck2}
+          title="Spelling"
+          description={`${lang === 'en-US' ? 'American' : 'British'} English dictionary (change in Settings). Names, acronyms and tools are skipped.`}
+        />
+        <CardBody>
+          {checkingSpelling ? (
+            <Spinner label="Checking spelling…" className="py-4" />
+          ) : spelling.error ? (
+            <Callout tone="warning">{spelling.error}</Callout>
+          ) : misspelled.length === 0 ? (
+            <p className="flex items-center gap-2 text-sm text-emerald-700">
+              <CheckCircle2 className="size-4" aria-hidden /> No spelling mistakes found.
+            </p>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {misspelled.map((m) => (
+                <li key={m.word} className="flex flex-wrap items-center gap-2 py-2">
+                  <span className="mr-auto text-sm font-medium text-rose-700">{m.word}</span>
+                  {m.suggestions.map((s) => (
+                    <Button key={s} size="sm" variant="outline" onClick={() => fixWord(m.word, s)}>
+                      {s}
+                    </Button>
+                  ))}
+                  <Button size="sm" variant="ghost" onClick={() => setIgnored(new Set([...ignored, m.word]))}>
+                    Ignore
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardBody>
+      </Card>
+    </div>
+  );
+}
+
+function ReadbackTest({ resume }: { resume: Resume }) {
+  const [state, setState] = useState<{ result?: Readback; error?: string; running: boolean }>({ running: false });
+
+  const run = async () => {
+    setState({ running: true });
+    try {
+      const { verifyPdf } = await import('@/lib/ats/verify');
+      setState({ result: await verifyPdf(resume), running: false });
+    } catch (error) {
+      setState({ error: errorMessage(error), running: false });
+    }
+  };
+
+  const result = state.result;
+  const missing = result?.items.filter((i) => !i.found) ?? [];
+  return (
+    <Card>
+      <CardHeader
+        icon={FileSearch}
+        title="Does your PDF read correctly?"
+        description="Creates your PDF, extracts its text the way screening software does, and checks that your content was recovered."
+      />
+      <CardBody className="space-y-4">
+        <Button variant="primary" loading={state.running} onClick={() => void run()}>
+          {result ? 'Run again' : 'Run the test'}
+        </Button>
+        {state.error && <Callout tone="error">{state.error}</Callout>}
+        {result && (
+          <>
+            {missing.length === 0 ? (
+              <Callout tone="success" title={`All ${result.items.length} pieces of information were recovered`}>
+                {result.sections.length ? `Sections recognised: ${result.sections.join(', ')}.` : 'No sections were recognised — add headings such as Experience and Education.'}
+              </Callout>
+            ) : (
+              <Callout tone="warning" title={`${result.found} of ${result.items.length} recovered`}>
+                Not found: {missing.slice(0, 8).map((m) => `${m.label} “${m.value.slice(0, 40)}”`).join('; ')}
+              </Callout>
+            )}
+            <details className="rounded-lg border border-slate-200">
+              <summary className="px-3 py-2 text-sm font-medium">Show the extracted text</summary>
+              <pre className="max-h-96 overflow-auto border-t border-slate-200 p-3 text-xs whitespace-pre-wrap text-slate-600">{result.text}</pre>
+            </details>
+          </>
+        )}
+      </CardBody>
+    </Card>
+  );
+}

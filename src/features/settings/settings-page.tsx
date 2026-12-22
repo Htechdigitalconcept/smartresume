@@ -1,0 +1,198 @@
+import { Database, Download, ShieldCheck, SlidersHorizontal, Trash2, Upload, UserRound } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Card, CardBody, CardHeader, PageHeader, Spinner } from '@/components/ui/card';
+import { useConfirm } from '@/components/ui/confirm';
+import { Field, Select } from '@/components/ui/form';
+import { useDocumentTitle } from '@/hooks/use-media-query';
+import { useStored } from '@/hooks/use-stored';
+import { loadAiSettings } from '@/lib/ai/settings';
+import { downloadBytes } from '@/lib/export';
+import { formatDate } from '@/lib/model/dates';
+import { DATE_FORMATS } from '@/lib/model/schema';
+import { exportBackup, parseBackup, restoreBackup, wipeAllData } from '@/lib/storage/backup';
+import { loadPreferences, savePreferences, type Preferences } from '@/lib/storage/settings';
+import { debounce, errorMessage, plural } from '@/lib/utils';
+import { ProfileForm } from '../editor/profile-form';
+import { AiSettingsCard } from './ai-settings';
+
+export function SettingsPage() {
+  useDocumentTitle('Settings');
+  // Bumped after a restore so the forms reload what is now stored.
+  const [generation, setGeneration] = useState(0);
+  const ai = useStored(['settings'], loadAiSettings, [generation]);
+  const preferences = useStored(['settings'], loadPreferences, [generation]);
+  return (
+    <>
+      <PageHeader title="Settings" />
+      <div className="mx-auto grid max-w-3xl gap-4 lg:mx-0">
+        {ai.data ? <AiSettingsCard initial={ai.data} /> : <Spinner />}
+        {preferences.data ? <PreferencesCard initial={preferences.data} /> : <Spinner />}
+        <DataCard onRestored={() => setGeneration((g) => g + 1)} />
+        <PrivacyCard />
+      </div>
+    </>
+  );
+}
+
+function PreferencesCard({ initial }: { initial: Preferences }) {
+  const [value, setValue] = useState(initial);
+  const [save] = useState(() => debounce((v: Preferences) => void savePreferences(v).catch((e) => toast.error(errorMessage(e))), 400));
+  useEffect(() => () => save.flush(), [save]);
+  const patch = (p: Partial<Preferences>) => {
+    const next = { ...value, ...p };
+    setValue(next);
+    save(next);
+  };
+  return (
+    <>
+      <Card>
+        <CardHeader icon={SlidersHorizontal} title="Defaults" description="Used for new resumes." />
+        <CardBody className="grid gap-3 sm:grid-cols-3">
+          <Field label="Paper size">
+            {(a11y) => (
+              <Select {...a11y} value={value.paperSize} onChange={(e) => patch({ paperSize: e.target.value as Preferences['paperSize'] })}>
+                <option value="a4">A4</option>
+                <option value="letter">US Letter</option>
+              </Select>
+            )}
+          </Field>
+          <Field label="Date format">
+            {(a11y) => (
+              <Select {...a11y} value={value.dateFormat} onChange={(e) => patch({ dateFormat: e.target.value as Preferences['dateFormat'] })}>
+                {DATE_FORMATS.map((f) => (
+                  <option key={f} value={f}>
+                    {formatDate('2024-03', f)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label="Spelling">
+            {(a11y) => (
+              <Select {...a11y} value={value.spelling} onChange={(e) => patch({ spelling: e.target.value as Preferences['spelling'] })}>
+                <option value="en-GB">British English</option>
+                <option value="en-US">American English</option>
+              </Select>
+            )}
+          </Field>
+        </CardBody>
+      </Card>
+      <Card>
+        <CardHeader icon={UserRound} title="Your contact details" description="Optional. Filled into new resumes so you type them once." />
+        <CardBody>
+          <ProfileForm profile={value.profile} onChange={(p) => patch({ profile: { ...value.profile, ...p } })} />
+        </CardBody>
+      </Card>
+    </>
+  );
+}
+
+function DataCard({ onRestored }: { onRestored: () => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const confirm = useConfirm();
+  const [usage, setUsage] = useState<{ used: number; persisted: boolean } | null>(null);
+  const [mode, setMode] = useState<'merge' | 'replace'>('merge');
+
+  useEffect(() => {
+    void (async () => {
+      if (!navigator.storage?.estimate) return;
+      const [estimate, persisted] = await Promise.all([navigator.storage.estimate(), navigator.storage.persisted?.() ?? false]);
+      setUsage({ used: estimate.usage ?? 0, persisted });
+    })();
+  }, []);
+
+  const backup = async () => {
+    const data = await exportBackup();
+    const name = `smartresume-backup-${data.exportedAt.slice(0, 10)}.json`;
+    downloadBytes(new TextEncoder().encode(JSON.stringify(data, null, 2)), name, 'application/json');
+    toast.success(`Backed up ${plural(data.resumes.length, 'resume')}`);
+  };
+
+  const restore = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const data = parseBackup(await file.text());
+      if (mode === 'replace' && !(await confirm({ title: 'Replace everything on this device?', description: 'Current resumes, letters and jobs will be removed and replaced with the backup.', confirmLabel: 'Replace', danger: true })))
+        return;
+      const summary = await restoreBackup(data, mode);
+      onRestored();
+      toast.success(`Restored ${plural(summary.resumes, 'resume')}, ${plural(summary.letters, 'letter')} and ${plural(summary.jobs, 'job')}${summary.skipped ? ` (${summary.skipped} already up to date)` : ''}.`);
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      if (input.current) input.current.value = '';
+    }
+  };
+
+  const keep = async () => {
+    const persisted = (await navigator.storage?.persist?.()) ?? false;
+    setUsage((u) => u && { ...u, persisted });
+    if (persisted) toast.success('This browser will keep your data.');
+    else toast.info('The browser declined. Keep a backup file to be safe.');
+  };
+
+  const wipe = async () => {
+    if (await confirm({ title: 'Delete all data on this device?', description: 'Every resume, version, letter, job, setting and API key in this browser will be permanently removed. Download a backup first if you might need it.', confirmLabel: 'Delete everything', danger: true })) {
+      await wipeAllData();
+      // Start afresh so nothing deleted lingers in memory.
+      window.location.assign(import.meta.env.BASE_URL);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader icon={Database} title="Your data" description="Stored in this browser only. Clearing browser data removes it — keep a backup." />
+      <CardBody className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="primary" onClick={() => void backup()}>
+            <Download /> Download backup
+          </Button>
+          <input ref={input} type="file" accept="application/json,.json" className="sr-only" aria-label="Backup file" onChange={(e) => void restore(e.target.files?.[0])} />
+          <Button onClick={() => input.current?.click()}>
+            <Upload /> Restore from file
+          </Button>
+          <Select aria-label="Restore mode" value={mode} onChange={(e) => setMode(e.target.value as 'merge' | 'replace')} className="w-52">
+            <option value="merge">Add to what is here</option>
+            <option value="replace">Replace what is here</option>
+          </Select>
+        </div>
+        <p className="text-xs text-slate-500">Backups include resumes, versions, letters, job descriptions and preferences — never API keys.</p>
+        {usage && (
+          <p className="text-xs text-slate-500">
+            Using {(usage.used / 1024 / 1024).toFixed(1)} MB (including downloaded fonts).{' '}
+            {usage.persisted ? (
+              'Protected from automatic cleanup.'
+            ) : (
+              <button type="button" onClick={() => void keep()} className="font-medium text-brand-700 underline">
+                Ask the browser not to clear it
+              </button>
+            )}
+          </p>
+        )}
+        <div className="border-t border-slate-100 pt-3">
+          <Button variant="ghost" className="text-rose-600 hover:bg-rose-50 hover:text-rose-700" onClick={() => void wipe()}>
+            <Trash2 /> Delete all data
+          </Button>
+        </div>
+      </CardBody>
+    </Card>
+  );
+}
+
+function PrivacyCard() {
+  return (
+    <Card>
+      <CardHeader icon={ShieldCheck} title="Privacy" />
+      <CardBody>
+        <ul className="list-disc space-y-1.5 pl-5 text-[13px] text-slate-600">
+          <li>No account, tracking, analytics or advertising.</li>
+          <li>Resumes, job descriptions and letters are stored in your browser.</li>
+          <li>Imported files are read on your device; they are never uploaded.</li>
+          <li>If you turn on AI, only the text needed for a task is sent to the provider you chose — not your name or contact details.</li>
+        </ul>
+      </CardBody>
+    </Card>
+  );
+}

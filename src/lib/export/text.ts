@@ -18,6 +18,7 @@ export function renderText(model: DocumentModel): string {
         break;
       case 'paragraph':
         out.push(block.text);
+        if (block.spaceAfter) out.push('');
         break;
       case 'labeled':
         out.push(`${block.label}: ${block.text}`);
