@@ -1,0 +1,27 @@
+Jane Doe
+Product Designer
+jane@doe.com | (555) 123-4567 | San Francisco, CA | dribbble.com/janedoe
+
+Summary
+Product designer with 6 years of experience in fintech and health.
+
+Experience
+Senior Product Designer at Acme Health | 2021 - Present
+• Led redesign of onboarding, increasing completion from 61% to 78%.
+• Built a design system used by 4 product squads.
+
+Product Designer, Paylane (Jan 2018 – Dec 2020)
+• Designed checkout flows for 30+ merchants.
+
+Education
+BFA Graphic Design, Rhode Island School of Design, 2017
+
+Skills
+Design: Figma, Sketch, Prototyping
+Research: User interviews, Usability testing
+
+Certifications
+Google UX Design Professional Certificate, Coursera, 2022
+
+Languages
+English (native), Spanish (intermediate)

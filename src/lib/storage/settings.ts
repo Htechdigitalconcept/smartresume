@@ -1,0 +1,36 @@
+import { z } from 'zod';
+import { DATE_FORMATS, profileSchema } from '@/lib/model/schema';
+import { database } from './db';
+import { emitChange } from './events';
+
+export const preferencesSchema = z.object({
+  paperSize: z.enum(['a4', 'letter']).default('a4'),
+  dateFormat: z.enum(DATE_FORMATS).default('MMM yyyy'),
+  spelling: z.enum(['en-GB', 'en-US']).default('en-GB'),
+  /** Contact details used to pre-fill new resumes. */
+  profile: profileSchema.default(() => profileSchema.parse({})),
+});
+export type Preferences = z.infer<typeof preferencesSchema>;
+
+export function defaultPreferences(): Preferences {
+  // Many phones outside the US report "en-US", so the time zone must agree too.
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+  const us =
+    typeof navigator !== 'undefined' && navigator.language === 'en-US' && /^(America\/|US\/|Pacific\/Honolulu)/.test(zone);
+  return preferencesSchema.parse(us ? { paperSize: 'letter', spelling: 'en-US' } : {});
+}
+
+export async function readSetting<T>(key: string, schema: z.ZodType<T>, fallback: () => T): Promise<T> {
+  const stored = await (await database()).get('kv', key);
+  if (stored === undefined) return fallback();
+  const parsed = schema.safeParse(stored);
+  return parsed.success ? parsed.data : fallback();
+}
+
+export async function writeSetting(key: string, value: unknown) {
+  await (await database()).put('kv', value, key);
+  emitChange('settings');
+}
+
+export const loadPreferences = () => readSetting('preferences', preferencesSchema, defaultPreferences);
+export const savePreferences = (value: Preferences) => writeSetting('preferences', preferencesSchema.parse(value));
