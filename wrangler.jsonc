@@ -1,0 +1,10 @@
+{
+  // Cloudflare Workers, serving the built site as static files. See "Put it online" in README.md.
+  "name": "smartresume",
+  "compatibility_date": "2026-12-22",
+  "assets": {
+    "directory": "./dist/",
+    // The app uses real URLs (/resumes/…), so any path without a file serves the app.
+    "not_found_handling": "single-page-application"
+  }
+}

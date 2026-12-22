@@ -44,21 +44,31 @@ In **Settings**, choose a provider and paste your own key: Google Gemini, Groq o
 
 ## Put it online for free
 
-It is a static site: build with `npm run build` and publish `dist/`.
+It is a static site: `npm run build` puts it in `dist/`.
+
+**Cloudflare (recommended).** It is free for a site like this, allows business use and has a data centre in Lagos.
+
+1. In the Cloudflare dashboard, open **Workers & Pages → Create application → GitHub** and pick this repository.
+2. Set the build command to `npm run build`, keep the project name `smartresume` and select **Save and Deploy**. [`wrangler.jsonc`](wrangler.jsonc) holds the rest.
+
+After that, every push to `main` goes live.
+
+**Get your own domain before people start using it.** Documents are saved in the browser under the site's web address. If you move from the free `workers.dev` address later, people have to back up and restore to bring them along. Add the domain under the Worker's **Settings → Domains & Routes** (Cloudflare needs to manage its DNS).
+
+Other hosts:
 
 | Host | Setup |
 | --- | --- |
-| Cloudflare Pages | Build command `npm run build`, output directory `dist`. Nothing else to configure |
 | Netlify | Import the repository; [`netlify.toml`](netlify.toml) has the settings |
-| Vercel | Import the repository; [`vercel.json`](vercel.json) handles page addresses |
-| GitHub Pages | `VITE_BASE_PATH=/<repo>/ npm run build && cp dist/index.html dist/404.html`, then publish `dist/` |
+| Vercel | Import the repository; [`vercel.json`](vercel.json) handles page addresses. The free plan is for non-commercial use only |
+| GitHub Pages | `VITE_BASE_PATH=/<repo>/ npm run build && cp dist/index.html dist/404.html`, then publish `dist/`. Not allowed for running a business |
 
 ## Cloud sync (optional)
 
 Sync copies resumes, cover letters and saved jobs between your devices through a [Supabase](https://supabase.com) project that you own. The free plan is enough to start.
 
 1. Create a project, then run [`supabase/migrations/20261222000000_documents.sql`](supabase/migrations/20261222000000_documents.sql) in its SQL editor. It creates one table that each signed-in user can only see their own rows of.
-2. Set two variables where the site is built (`.env.local` on your computer, or your host's build settings), then rebuild:
+2. Set two variables where the site is built, then rebuild. On your computer that is `.env.local`; on Cloudflare it is **Settings → Build → Build variables and secrets**.
 
    ```bash
    VITE_SUPABASE_URL=https://your-project-ref.supabase.co
