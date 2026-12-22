@@ -3,6 +3,7 @@
  * DOCX exporter and plain-text exporter all consume this, so content stays consistent.
  */
 import { formatDate, formatRange } from '@/lib/model/dates';
+import { nyscLine } from '@/lib/model/nysc';
 import type { DesignSettings, Profile, Resume, Section } from '@/lib/model/schema';
 import { TEMPLATES, type TemplateDefinition } from './registry';
 
@@ -67,6 +68,8 @@ export function contactItems(profile: Profile): ContactItem[] {
 
 export function detailItems(profile: Profile): ContactItem[] {
   const items: ContactItem[] = [];
+  const nysc = nyscLine(profile);
+  if (nysc) items.push({ kind: 'text', text: nysc });
   if (profile.timezone.trim()) items.push({ kind: 'text', text: `Time zone: ${profile.timezone.trim()}` });
   if (profile.availability.trim()) items.push({ kind: 'text', text: profile.availability.trim() });
   if (profile.workAuthorization.trim()) items.push({ kind: 'text', text: profile.workAuthorization.trim() });

@@ -4,7 +4,8 @@
  */
 import { BULLET_PATTERN, toLine, type ExtractedDocument, type ImportedLine } from './types';
 
-interface Piece {
+/** A run of text on a page, measured from the bottom-left corner as PDFs are. */
+export interface Piece {
   str: string;
   x: number;
   y: number;
@@ -23,6 +24,8 @@ interface PdfLine {
   bullet: boolean;
 }
 
+export const TWO_COLUMNS = 'A two-column layout was detected and read column by column — please check the order.';
+
 const DATE_LIKE =
   /(\b(19|20)\d{2}\b|present|current|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i;
 
@@ -31,12 +34,46 @@ export interface PdfTextOptions {
   data: Uint8Array;
 }
 
-export async function extractPdfText({ data }: PdfTextOptions): Promise<ExtractedDocument> {
+/** Lines of one page in reading order, from text positions (from a PDF or from OCR). */
+export function layoutPage(pieces: Piece[], pageWidth: number): { lines: ImportedLine[]; columns: number } {
+  const columns = splitColumns(pieces, pageWidth);
+  return { lines: columns.flatMap((column) => mergeWrapped(toPdfLines(column), pageWidth)), columns: columns.length };
+}
+
+async function loadPdfjs() {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   if (typeof window !== 'undefined' && !pdfjs.GlobalWorkerOptions.workerSrc) {
     const worker = await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url');
     pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
   }
+  return pdfjs;
+}
+
+/** Draws the pages of a scanned PDF so their text can be recognised. */
+export async function renderPdfPages(data: Uint8Array, maxPages: number): Promise<HTMLCanvasElement[]> {
+  const pdfjs = await loadPdfjs();
+  const wasmUrl = new URL(`${import.meta.env.BASE_URL}ocr/`, window.location.href).href;
+  const task = pdfjs.getDocument({ data: data.slice(), verbosity: 0, wasmUrl });
+  const pdf = await task.promise;
+  const pages: HTMLCanvasElement[] = [];
+  try {
+    for (let n = 1; n <= Math.min(pdf.numPages, maxPages); n++) {
+      const page = await pdf.getPage(n);
+      const viewport = page.getViewport({ scale: 1800 / page.getViewport({ scale: 1 }).width });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(viewport.width);
+      canvas.height = Math.round(viewport.height);
+      await page.render({ canvas, viewport }).promise;
+      pages.push(canvas);
+    }
+  } finally {
+    await task.destroy();
+  }
+  return pages;
+}
+
+export async function extractPdfText({ data }: PdfTextOptions): Promise<ExtractedDocument> {
+  const pdfjs = await loadPdfjs();
   const task = pdfjs.getDocument({ data: data.slice(), verbosity: 0 });
   let pdf;
   try {
@@ -63,23 +100,21 @@ export async function extractPdfText({ data }: PdfTextOptions): Promise<Extracte
       pieces.push({ str: item.str, x: x!, y: y!, width: item.width, size: Math.hypot(a!, b!) || item.height || 10 });
       characters += item.str.trim().length;
     }
-    const columns = splitColumns(pieces, width);
-    if (columns.length > 1) warnings.push('A two-column layout was detected and read column by column — please check the order.');
-    for (const column of columns) lines.push(...mergeWrapped(toPdfLines(column), width));
+    const layout = layoutPage(pieces, width);
+    if (layout.columns > 1) warnings.push(TWO_COLUMNS);
+    lines.push(...layout.lines);
   }
   if (pdf.numPages > 10) warnings.push('Only the first 10 pages were read.');
   await task.destroy();
 
-  if (characters < 40) {
-    warnings.push(
-      'Almost no selectable text was found. This PDF is probably a scanned image; OCR is not supported, so paste your text instead.',
-    );
-  }
+  const scanned = characters < 40;
+  if (scanned) warnings.push('Almost no selectable text was found. This PDF is probably a scanned image.');
   return {
     format: 'pdf',
     lines,
     text: lines.map((l) => (l.kind === 'bullet' ? `• ${l.text}` : l.text)).join('\n'),
     warnings: [...new Set(warnings)],
+    scanned,
   };
 }
 

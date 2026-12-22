@@ -9,6 +9,7 @@ import { improveBullet, metricQuestions } from '@/lib/writing/rewrite';
 import { organiseSkills, skillsAlreadyListed, suggestSkills, type SkillSuggestion } from '@/lib/writing/skills';
 import { buildSummaries } from '@/lib/writing/summary';
 import type { AssistantRequest } from '@/features/editor/actions';
+import type { WritingRequest } from './assistant-dialog';
 
 export interface SummaryOption {
   text: string;
@@ -45,7 +46,7 @@ export function targetItem(resume: Resume, request: Extract<AssistantRequest, { 
 
 export async function buildProposal(
   resume: Resume,
-  request: AssistantRequest,
+  request: WritingRequest,
   active: ActiveProvider | null,
   job: JobPosting | null,
   signal?: AbortSignal,

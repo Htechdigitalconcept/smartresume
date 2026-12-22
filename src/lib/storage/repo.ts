@@ -91,6 +91,11 @@ export async function listVersions(resumeId: string): Promise<ResumeVersion[]> {
   return valid(resumeVersionSchema, records).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
+export async function getVersion(id: string): Promise<ResumeVersion | undefined> {
+  const record = await (await database()).get('versions', id);
+  return record ? resumeVersionSchema.parse(record) : undefined;
+}
+
 export async function saveVersion(resume: Resume, reason: VersionReason, label = ''): Promise<ResumeVersion> {
   const version: ResumeVersion = {
     id: newId(),

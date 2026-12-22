@@ -18,6 +18,7 @@ import {
   type Keyword,
 } from './keywords';
 import { stemmer } from 'stemmer';
+import { nyscMet } from '@/lib/model/nysc';
 
 export interface RequirementCheck {
   label: string;
@@ -103,12 +104,17 @@ export function matchResume(resume: Resume, job: Pick<JobPosting, 'title' | 'des
     });
   }
   if (needs.nysc) {
-    const met = /\bnysc\b|youth service|discharge certificate|exemption certificate/i.test(text);
-    requirements.push({
-      label: 'NYSC completion or exemption',
-      met,
-      detail: met ? 'Your resume mentions it.' : 'If you have completed NYSC or hold an exemption certificate, state it.',
-    });
+    // The NYSC field settles it; otherwise look for a mention anywhere.
+    const status = resume.profile.nysc;
+    const met = status ? nyscMet(status) : /\bnysc\b|youth service|discharge certificate|exemption certificate/i.test(text);
+    const detail = status
+      ? met
+        ? 'Your resume states it.'
+        : 'Your resume says you have not finished NYSC yet; this advert asks for it.'
+      : met
+        ? 'Your resume mentions it.'
+        : 'If you have completed NYSC or hold an exemption certificate, add it under Personal details.';
+    requirements.push({ label: 'NYSC completion or exemption', met, detail });
   }
   const requirementScore = requirements.length ? (requirements.filter((r) => r.met).length / requirements.length) * 100 : null;
 

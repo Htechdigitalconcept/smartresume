@@ -13,6 +13,7 @@ import { createCoverLetter } from '@/lib/model/factory';
 import { LETTER_TONES, type CoverLetter, type JobPosting, type LetterTone, type Resume } from '@/lib/model/schema';
 import { deleteLetter, listJobs, listLetters, listResumes, logActivity, saveLetter } from '@/lib/storage/repo';
 import { errorMessage, timeAgo } from '@/lib/utils';
+import { BuiltinOffer } from '../ai/builtin-offer';
 import { useAiProvider } from '../ai/use-ai';
 import { generateLetter } from './generate';
 
@@ -208,13 +209,17 @@ function NewLetter({ resumes, jobs }: { resumes: Resume[]; jobs: JobPosting[] })
             </Button>
           </div>
           {!ai.active && (
-            <p className="text-xs text-slate-500">
-              The built-in writer works offline. For more natural drafts, add an AI provider in{' '}
-              <Link to="/settings" className="font-medium text-brand-700 underline">
-                Settings
-              </Link>
-              .
-            </p>
+            <BuiltinOffer
+              fallback={
+                <p className="text-xs text-slate-500">
+                  The built-in writer works offline. For more natural drafts, add an AI provider in{' '}
+                  <Link to="/settings" className="font-medium text-brand-700 underline">
+                    Settings
+                  </Link>
+                  .
+                </p>
+              }
+            />
           )}
         </CardBody>
       </Card>

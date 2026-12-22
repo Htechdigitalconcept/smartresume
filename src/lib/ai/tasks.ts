@@ -4,32 +4,46 @@
  */
 import { z } from 'zod';
 import { formatRange } from '@/lib/model/dates';
+import { nyscLine } from '@/lib/model/nysc';
 import { allSkills, experienceItems, experienceMonths, sectionsOfType, summaryText } from '@/lib/model/query';
 import type { CareerLevel, JobPosting, LetterTone, Resume } from '@/lib/model/schema';
+import { runBuiltin } from './builtin';
+import { extractJson } from './json';
+import {
+  buildPrompt,
+  clip,
+  MAX_BULLETS,
+  MAX_COACH_ANSWERS,
+  MAX_PROOFREAD_CHARS,
+  MAX_PROOFREAD_LINES,
+  RETRY_NOTE,
+  type TaskInput,
+  type TaskKind,
+} from './prompts';
 import { AiError, complete, type Fetcher } from './providers';
 import type { ActiveProvider } from './settings';
-import { extractJson } from './json';
 
 export interface AiTask<T> {
   system: string;
   prompt: string;
   schema: z.ZodType<T>;
+  /** what the built-in AI's server needs to rebuild this prompt */
+  request: { kind: TaskKind; input: unknown };
   maxTokens?: number;
 }
 
-const RULES = `You are an expert resume writer. Rules you must never break:
-1. Use only facts stated in the input. Never invent employers, job titles, dates, qualifications, certifications, tools, skills, numbers, percentages, achievements or company information.
-2. If a figure would strengthen a line but none is given, do not make one up; ask for it in a "question" field instead.
-3. Write plain, specific, confident English. Avoid clichés such as "team player", "hard-working", "go-getter", "dynamic" or "passionate".
-4. Resume bullets and summaries use no first-person pronouns.
-5. Reply with only one JSON object in the requested shape.`;
-
-const clip = (s: string, max: number) => (s.length > max ? `${s.slice(0, max)}…` : s);
+const createTask = <T, K extends TaskKind>(kind: K, input: TaskInput<K>, schema: z.ZodType<T>): AiTask<T> => ({
+  ...buildPrompt(kind, input),
+  schema,
+  request: { kind, input },
+});
 
 /** Compact, contact-free description of the resume used as the only source of facts. */
 export function resumeFacts(resume: Resume, maxChars = 6000): string {
   const out: string[] = [];
   if (resume.profile.headline) out.push(`Headline: ${resume.profile.headline}`);
+  const nysc = nyscLine(resume.profile);
+  if (nysc) out.push(nysc);
   const months = experienceMonths(resume);
   if (months) out.push(`Total experience: ${Math.floor(months / 12)} years ${months % 12} months`);
   const summary = summaryText(resume);
@@ -59,31 +73,19 @@ export function resumeFacts(resume: Resume, maxChars = 6000): string {
   return clip(out.join('\n'), maxChars);
 }
 
-const jobBrief = (job?: JobPosting | null, max = 3000) =>
-  job?.description ? `\nTarget job: ${job.title} at ${job.company}\nJob description:\n${clip(job.description, max)}` : '';
-
-const audience = (industry?: string, level?: CareerLevel | '', role?: string) =>
-  [role && `Target role: ${role}`, industry && `Industry: ${industry}`, level && `Career level: ${level}`].filter(Boolean).join('\n');
+/** Only the parts of a job advert a prompt needs. */
+const brief = (job?: Pick<JobPosting, 'title' | 'company' | 'description'> | null) =>
+  job ? { title: job.title, company: job.company, description: job.description } : null;
 
 const strings = z.array(z.string().trim().min(1));
 
 export function summaryTask(resume: Resume, options: { job?: JobPosting | null } = {}): AiTask<{ summaries: string[] }> {
   const { role, industry, level } = resume.target;
-  return {
-    system: RULES,
-    prompt: `Write 3 different professional summaries (40-70 words each) for this person. Mention only skills and results that appear in the facts.
-${audience(industry, level, role)}${jobBrief(options.job)}
-
-Facts:
-${resumeFacts(resume)}
-
-JSON shape: {"summaries": ["...", "...", "..."]}`,
-    schema: z.object({ summaries: strings.min(1).max(5) }),
-  };
-}
-
-export interface BulletInput {
-  text: string;
+  return createTask(
+    'summary',
+    { role, industry, level, job: brief(options.job), facts: resumeFacts(resume) },
+    z.object({ summaries: strings.min(1).max(5) }),
+  );
 }
 
 export function bulletsTask(input: {
@@ -95,54 +97,51 @@ export function bulletsTask(input: {
   level?: CareerLevel | '';
   job?: JobPosting | null;
 }): AiTask<{ bullets: { improved: string; question?: string }[] }> {
-  const list = input.bullets.map((b, i) => `${i + 1}. ${b}`).join('\n');
-  return {
-    system: RULES,
-    prompt: `Rewrite each resume bullet as a clear, achievement-focused line that starts with a strong action verb, ${input.current ? 'present tense for ongoing duties and past tense for completed results' : 'past tense'}. Keep every fact; do not add new ones. Do not merge or drop bullets.
-Role: ${input.title} at ${input.organization}
-${audience(input.industry, input.level)}${input.job ? `${jobBrief(input.job, 1500)}\nUse the job's wording only where it truthfully describes the bullet.` : ''}
-
-Bullets:
-${list}
-
-JSON shape: {"bullets": [{"improved": "...", "question": "optional question that would make it measurable"}]} with exactly ${input.bullets.length} items in order.`,
-    schema: z.object({
-      bullets: z
-        .array(z.object({ improved: z.string().trim().min(1), question: z.string().optional() }))
-        .length(input.bullets.length),
+  if (input.bullets.length > MAX_BULLETS) throw new AiError('config', `Improve up to ${MAX_BULLETS} bullet points at a time.`);
+  const { bullets, title, organization, current, industry, level } = input;
+  return createTask(
+    'bullets',
+    { bullets, title, organization, current, industry, level, job: brief(input.job) },
+    z.object({
+      bullets: z.array(z.object({ improved: z.string().trim().min(1), question: z.string().optional() })).length(bullets.length),
     }),
-  };
+  );
 }
 
 export function skillsTask(resume: Resume, job?: JobPosting | null): AiTask<{ groups: { name: string; skills: string[] }[]; suggestions: { skill: string; evidence: string }[] }> {
-  return {
-    system: RULES,
-    prompt: `Organise this person's skills into 2-5 short categories${job ? ', ordering the most relevant to the target job first' : ''}. Separately, suggest skills that are clearly demonstrated in their experience but not listed, quoting the evidence.
-${audience(resume.target.industry, resume.target.level, resume.target.role)}${jobBrief(job, 2000)}
-
-Facts:
-${resumeFacts(resume)}
-
-JSON shape: {"groups": [{"name": "...", "skills": ["..."]}], "suggestions": [{"skill": "...", "evidence": "..."}]}`,
-    schema: z.object({
+  const { role, industry, level } = resume.target;
+  return createTask(
+    'skills',
+    { role, industry, level, job: brief(job), facts: resumeFacts(resume) },
+    z.object({
       groups: z.array(z.object({ name: z.string(), skills: strings })).min(1),
       suggestions: z.array(z.object({ skill: z.string(), evidence: z.string() })).default([]),
     }),
-  };
+  );
+}
+
+/** As many of the lines, from the start, as one proofreading request can take. */
+export function proofreadBatch(texts: string[]): string[] {
+  let size = 0;
+  const batch: string[] = [];
+  for (const line of texts.slice(0, MAX_PROOFREAD_LINES)) {
+    size += line.length;
+    if (size > MAX_PROOFREAD_CHARS && batch.length) break;
+    batch.push(line);
+  }
+  return batch;
 }
 
 export function proofreadTask(texts: string[]): AiTask<{ corrections: { index: number; text: string; reason: string }[] }> {
-  return {
-    system: RULES,
-    prompt: `Proofread these resume lines for spelling, grammar, punctuation and clarity. Return only the lines that need changes, preserving their meaning and facts. Keep the writer's spelling convention (British or American).
-
-${texts.map((t, i) => `${i}. ${t}`).join('\n')}
-
-JSON shape: {"corrections": [{"index": 0, "text": "corrected line", "reason": "short reason"}]} (empty array if nothing needs changing)`,
-    schema: z.object({
-      corrections: z.array(z.object({ index: z.number().int().min(0).max(Math.max(0, texts.length - 1)), text: z.string().min(1), reason: z.string().default('') })),
+  return createTask(
+    'proofread',
+    { texts },
+    z.object({
+      corrections: z.array(
+        z.object({ index: z.number().int().min(0).max(Math.max(0, texts.length - 1)), text: z.string().min(1), reason: z.string().default('') }),
+      ),
     }),
-  };
+  );
 }
 
 export function letterTask(input: {
@@ -154,23 +153,52 @@ export function letterTask(input: {
   notes: string;
   tone: LetterTone;
 }): AiTask<{ greeting: string; paragraphs: string[]; signOff: string }> {
-  const words = input.tone === 'concise' ? '150-200' : '250-320';
-  return {
-    system: `${RULES}
-For cover letters you write in the first person. Never open with "I am writing to apply", "My name is" or similar generic lines; open with something specific about the role and the applicant's fit. Only state things about the company that appear in the job description or the applicant's notes.`,
-    prompt: `Write a ${input.tone} cover letter of ${words} words in 3-4 paragraphs.
-Company: ${input.company || '(not given)'}
-Role: ${input.role || '(not given)'}
-Hiring manager: ${input.manager || '(unknown)'}
-Applicant's notes about the company or motivation: ${input.notes || '(none — do not invent reasons)'}
-${jobBrief(input.job, 3000)}
+  const { company, role, manager, notes, tone } = input;
+  return createTask(
+    'letter',
+    { company, role, manager, notes, tone, job: brief(input.job), facts: resumeFacts(input.resume, 4500) },
+    z.object({ greeting: z.string().min(1), paragraphs: strings.min(2).max(6), signOff: z.string().min(1) }),
+  );
+}
 
-Applicant facts:
-${resumeFacts(input.resume, 4500)}
+export interface CoachAnswer {
+  question: string;
+  answer: string;
+}
 
-JSON shape: {"greeting": "Dear ...,", "paragraphs": ["..."], "signOff": "Kind regards,"}`,
-    schema: z.object({ greeting: z.string().min(1), paragraphs: strings.min(2).max(6), signOff: z.string().min(1) }),
-  };
+export function coachTask(input: {
+  title: string;
+  organization: string;
+  current: boolean;
+  answers: CoachAnswer[];
+  existing: string[];
+  job?: JobPosting | null;
+}): AiTask<{ bullets: { text: string; question?: string }[]; skills: string[] }> {
+  const { title, organization, current, answers } = input;
+  return createTask(
+    'coach',
+    { title, organization, current, answers: answers.slice(0, MAX_COACH_ANSWERS), existing: input.existing.slice(0, MAX_BULLETS), job: brief(input.job) },
+    z.object({
+      bullets: z
+        .array(z.object({ text: z.string().trim().min(1), question: z.string().optional() }))
+        .min(1)
+        .max(8),
+      skills: z.array(z.string()).default([]),
+    }),
+  );
+}
+
+export function interviewTask(resume: Resume, job: JobPosting): AiTask<{ questions: { question: string; why: string; points: string[] }[] }> {
+  return createTask(
+    'interview',
+    { job: brief(job)!, facts: resumeFacts(resume) },
+    z.object({
+      questions: z
+        .array(z.object({ question: z.string().trim().min(1), why: z.string().default(''), points: strings.default([]) }))
+        .min(3)
+        .max(12),
+    }),
+  );
 }
 
 export interface AiRun<T> {
@@ -189,12 +217,12 @@ function parseReply<T>(reply: string, schema: z.ZodType<T>): T | null {
 }
 
 export async function runTask<T>(active: ActiveProvider, task: AiTask<T>, signal?: AbortSignal, fetcher?: Fetcher): Promise<AiRun<T>> {
-  const request = { system: task.system, prompt: task.prompt, json: true, signal, maxTokens: task.maxTokens };
-  let data = parseReply(await complete(active.id, active.config, request, fetcher), task.schema);
-  if (!data) {
-    const retry = { ...request, prompt: `${task.prompt}\n\nReply again with only the JSON object in exactly the requested shape.` };
-    data = parseReply(await complete(active.id, active.config, retry, fetcher), task.schema);
-  }
+  const ask = (retry: boolean) => {
+    if (active.id === 'builtin') return runBuiltin(task.request, { retry, signal, fetcher });
+    const prompt = retry ? `${task.prompt}\n\n${RETRY_NOTE}` : task.prompt;
+    return complete(active.id, active.config, { system: task.system, prompt, json: true, signal, maxTokens: task.maxTokens }, fetcher);
+  };
+  const data = parseReply(await ask(false), task.schema) ?? parseReply(await ask(true), task.schema);
   if (!data) throw new AiError('bad-response', 'The AI reply was not in the expected format. Try again or choose another model.');
   return { data, provider: active.id, model: active.config.model };
 }

@@ -1,11 +1,15 @@
-import { Cloud, CloudAlert, FileText, FileUp, LayoutTemplate, Mail, Menu, Settings, ShieldCheck, Sparkles, Target, Wand2, type LucideIcon } from 'lucide-react';
+import { BriefcaseBusiness, Cloud, CloudAlert, FileText, FileUp, LayoutTemplate, Mail, Menu, Settings, ShieldCheck, Sparkles, Target, Wand2, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigation } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/overlay';
 import { useAiProvider } from '@/features/ai/use-ai';
+import { useStored } from '@/hooks/use-stored';
 import { useSync } from '@/hooks/use-sync';
-import { cn } from '@/lib/utils';
+import { dueFollowUps } from '@/lib/applications';
+import { listJobs } from '@/lib/storage/repo';
+import { cn, plural } from '@/lib/utils';
 
 const NAV: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
   { to: '/', label: 'Resumes', icon: FileText, end: true },
@@ -13,6 +17,7 @@ const NAV: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
   { to: '/import', label: 'Import CV', icon: FileUp },
   { to: '/match', label: 'Job match', icon: Target },
   { to: '/letters', label: 'Cover letters', icon: Mail },
+  { to: '/applications', label: 'Applications', icon: BriefcaseBusiness },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
@@ -26,6 +31,8 @@ export function Logo() {
 }
 
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
+  const jobs = useStored(['jobs'], listJobs);
+  const due = dueFollowUps(jobs.data ?? []).length;
   return (
     <nav aria-label="Main" className="space-y-1">
       {NAV.map((item) => (
@@ -43,6 +50,11 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
         >
           <item.icon className="size-4.5" aria-hidden />
           {item.label}
+          {item.to === '/applications' && due > 0 && (
+            <Badge tone="amber" className="ml-auto" aria-label={`${plural(due, 'follow-up')} due`}>
+              {due}
+            </Badge>
+          )}
         </NavLink>
       ))}
     </nav>

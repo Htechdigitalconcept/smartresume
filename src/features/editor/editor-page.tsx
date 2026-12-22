@@ -11,6 +11,7 @@ import type { Resume } from '@/lib/model/schema';
 import type { SourceRef } from '@/lib/templates/document';
 import { cn } from '@/lib/utils';
 import { AssistantDialog } from '../ai/assistant-dialog';
+import { CoachDialog } from '../coach/coach-dialog';
 import { ExportMenu, resumeExport } from '../export/export-menu';
 import { EditorContext, type AssistantRequest } from './actions';
 import { DesignPanel } from './design-panel';
@@ -228,7 +229,8 @@ function Editor({ resume, editor }: { resume: Resume; editor: ReturnType<typeof 
           )}
         </div>
       </div>
-      <AssistantDialog request={assistant} resume={resume} update={update} onClose={() => setAssistant(null)} />
+      <AssistantDialog request={assistant?.kind === 'coach' ? null : assistant} resume={resume} update={update} onClose={() => setAssistant(null)} />
+      <CoachDialog target={assistant?.kind === 'coach' ? assistant : null} resume={resume} update={update} onClose={() => setAssistant(null)} />
       <VersionsDialog open={versionsOpen} onOpenChange={setVersionsOpen} resume={resume} flush={flush} />
     </EditorContext.Provider>
   );

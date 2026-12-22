@@ -1,6 +1,7 @@
 /** Read-only helpers over the resume model, shared by analysis, ATS, writing and export code. */
 import { totalMonths } from './dates';
 import type { Bullet, Resume, Section, SectionOf, SectionType } from './schema';
+import { nyscLine } from './nysc';
 
 export function sectionsOfType<T extends SectionType>(resume: Resume, type: T, visibleOnly = true): SectionOf<T>[] {
   return resume.sections.filter((s): s is SectionOf<T> => s.type === type && (!visibleOnly || s.visible));
@@ -76,7 +77,7 @@ export function resumeToPlainText(resume: Resume, options: { includeContact?: bo
   } else {
     out.push(p.headline);
   }
-  out.push(p.workAuthorization, p.availability, p.timezone, ...p.extras.map((e) => `${e.label}: ${e.value}`));
+  out.push(nyscLine(p), p.workAuthorization, p.availability, p.timezone, ...p.extras.map((e) => `${e.label}: ${e.value}`));
   for (const section of resume.sections) {
     if (!section.visible) continue;
     out.push(section.title);

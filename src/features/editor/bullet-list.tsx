@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, MessagesSquare, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/form';
@@ -11,12 +11,14 @@ export function BulletList({
   bullets,
   onChange,
   onImprove,
+  onCoach,
   label = 'Achievements and responsibilities',
   placeholder = 'e.g. Reduced report preparation time from 3 days to 4 hours by automating reconciliations',
 }: {
   bullets: Bullet[];
   onChange: (bullets: Bullet[]) => void;
   onImprove?: (bulletId?: string) => void;
+  onCoach?: () => void;
   label?: string;
   placeholder?: string;
 }) {
@@ -116,9 +118,16 @@ export function BulletList({
           </div>
         </div>
       ))}
-      <Button size="sm" variant="ghost" onClick={() => insert(bullets.length, [''])}>
-        <Plus /> Add bullet
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="ghost" onClick={() => insert(bullets.length, [''])}>
+          <Plus /> Add bullet
+        </Button>
+        {onCoach && (
+          <Button size="sm" variant="ghost" onClick={onCoach}>
+            <MessagesSquare className="text-brand-600" /> Help me write these
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

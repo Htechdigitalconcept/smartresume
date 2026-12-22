@@ -5,10 +5,12 @@ export interface ImportedLine {
 }
 
 export interface ExtractedDocument {
-  format: 'pdf' | 'docx' | 'txt';
+  format: 'pdf' | 'docx' | 'txt' | 'image';
   lines: ImportedLine[];
   text: string;
   warnings: string[];
+  /** a PDF with no selectable text: it has to be read from its pictures */
+  scanned?: boolean;
 }
 
 export const BULLET_PATTERN = /^\s*(?:[•●▪■◦‣⁃∙○◆▶➤✓✔»›\uf0b7\uf0a7\uf076\uf0d8]|[-–*](?=\s))\s*/;

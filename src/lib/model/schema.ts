@@ -156,6 +156,10 @@ export type SectionOf<T extends SectionType> = Extract<Section, { type: T }>;
 export type ItemSectionType = Exclude<SectionType, 'summary'>;
 export type ItemOf<T extends ItemSectionType> = SectionOf<T>['items'][number];
 
+/** Nigeria's national service: the certificates employers ask about, or where you are in it. */
+export const NYSC_STATUSES = ['completed', 'exempted', 'excluded', 'serving', 'awaiting'] as const;
+export type NyscStatus = (typeof NYSC_STATUSES)[number];
+
 export const profileSchema = z.object({
   fullName: text,
   headline: text,
@@ -169,6 +173,8 @@ export const profileSchema = z.object({
   timezone: text,
   workAuthorization: text,
   availability: text,
+  nysc: z.enum([...NYSC_STATUSES, '']).default(''),
+  nyscYear: text,
   extras: z.array(z.object({ id, label: text, value: text })).default([]),
 });
 export type Profile = z.infer<typeof profileSchema>;
@@ -226,11 +232,41 @@ export const resumeVersionSchema = z.object({
 });
 export type ResumeVersion = z.infer<typeof resumeVersionSchema>;
 
+/** Where an application has got to; 'saved' means not applied yet. */
+export const APPLICATION_STATUSES = ['saved', 'applied', 'interview', 'offer', 'closed'] as const;
+export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
+
+export const interviewQuestionSchema = z.object({
+  question: text,
+  why: text,
+  points: z.array(z.string()).default([]),
+});
+export type InterviewQuestion = z.infer<typeof interviewQuestionSchema>;
+
+export const interviewPrepSchema = z.object({
+  resumeId: text,
+  createdAt: z.string(),
+  source: z.enum(['ai', 'rules']),
+  questions: z.array(interviewQuestionSchema).default([]),
+});
+export type InterviewPrep = z.infer<typeof interviewPrepSchema>;
+
 export const jobPostingSchema = z.object({
   id,
   title: text,
   company: text,
   description: text,
+  status: z.enum(APPLICATION_STATUSES).default('saved'),
+  /** dates as YYYY-MM-DD, or '' */
+  appliedOn: text,
+  followUpOn: text,
+  /** the resume and letter that were sent */
+  resumeId: text,
+  letterId: text,
+  /** copy of that resume kept at the time, in this browser's version history */
+  sentVersionId: text,
+  notes: text,
+  interview: interviewPrepSchema.nullable().default(null),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
