@@ -5,6 +5,7 @@
 import { createSection, duplicateResume } from '@/lib/model/factory';
 import { newId } from '@/lib/model/ids';
 import type { JobPosting, Resume, Section } from '@/lib/model/schema';
+import { capitalize } from '@/lib/writing/verbs';
 import { containsTerm, stemText, type Keyword } from './keywords';
 
 export interface TailorOptions {
@@ -40,8 +41,9 @@ export function tailorResume(source: Resume, job: JobPosting, keywords: Keyword[
     if (section.type === 'skills') {
       section.visible = true;
       const last = section.items.at(-1);
-      if (last) last.skills.push(...options.addSkills);
-      else section.items.push({ id: newId(), name: '', skills: [...options.addSkills] });
+      const added = options.addSkills.map(capitalize);
+      if (last) last.skills.push(...added);
+      else section.items.push({ id: newId(), name: '', skills: added });
     }
   }
 

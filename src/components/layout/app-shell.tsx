@@ -1,9 +1,10 @@
-import { FileText, FileUp, LayoutTemplate, Mail, Menu, Settings, ShieldCheck, Sparkles, Target, Wand2, type LucideIcon } from 'lucide-react';
+import { Cloud, CloudAlert, FileText, FileUp, LayoutTemplate, Mail, Menu, Settings, ShieldCheck, Sparkles, Target, Wand2, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigation } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/overlay';
 import { useAiProvider } from '@/features/ai/use-ai';
+import { useSync } from '@/hooks/use-sync';
 import { cn } from '@/lib/utils';
 
 const NAV: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
@@ -50,17 +51,30 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
 
 function AssistantStatus() {
   const ai = useAiProvider();
+  const sync = useSync();
   const Icon = ai.active ? Sparkles : Wand2;
+  const problem = sync.status === 'error' || sync.status === 'other-account';
   return (
     <div className="space-y-2 text-xs text-slate-500">
       <Link to="/settings" className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 hover:border-brand-300">
         <Icon className="size-4 shrink-0 text-brand-600" aria-hidden />
         <span className="min-w-0 truncate">{ai.label}</span>
       </Link>
-      <p className="flex items-center gap-2 px-1">
-        <ShieldCheck className="size-4 shrink-0 text-emerald-600" aria-hidden />
-        Your data stays on this device
-      </p>
+      {sync.email ? (
+        <Link to="/settings" className="flex items-center gap-2 px-1 hover:text-slate-900">
+          {problem ? (
+            <CloudAlert className="size-4 shrink-0 text-amber-600" aria-hidden />
+          ) : (
+            <Cloud className="size-4 shrink-0 text-emerald-600" aria-hidden />
+          )}
+          {problem ? 'Sync needs attention' : sync.status === 'syncing' ? 'Syncing…' : 'Synced to your account'}
+        </Link>
+      ) : (
+        <p className="flex items-center gap-2 px-1">
+          <ShieldCheck className="size-4 shrink-0 text-emerald-600" aria-hidden />
+          Your data stays on this device
+        </p>
+      )}
     </div>
   );
 }

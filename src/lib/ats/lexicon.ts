@@ -32,7 +32,7 @@ const CATEGORIES: [string, SkillKind, string][] = [
     'AWS|amazon web services; Microsoft Azure|azure; Google Cloud|gcp|google cloud platform; Docker|containerisation|containerization; Kubernetes|k8s; Terraform; CI/CD|continuous integration|continuous delivery|continuous deployment; GitHub Actions; Jenkins; GitLab CI; Git|version control; Linux; Nginx; Serverless; DevOps; monitoring|observability; Ansible; Cloudflare; Vercel; Netlify',
   ],
   [
-    'Data & AI',
+    'Data & analytics',
     'hard',
     'data analysis|data analytics|analysing data|analyzing data; data visualisation|data visualization; machine learning; deep learning; artificial intelligence|ai tools; natural language processing|nlp; computer vision; Power BI|powerbi; Tableau; Looker|looker studio|google data studio; Excel|microsoft excel|ms excel|advanced excel; pandas; NumPy; scikit-learn|sklearn; TensorFlow; PyTorch; statistics|statistical analysis; SPSS; Stata; ETL|data pipelines; data warehousing|data warehouse; Apache Spark|spark; Airflow; dbt; A/B testing|ab testing; forecasting; reporting; dashboards|dashboard; large language models|llm|llms; prompt engineering',
   ],
@@ -64,7 +64,7 @@ const CATEGORIES: [string, SkillKind, string][] = [
   [
     'People & service',
     'hard',
-    'recruitment|recruiting|talent acquisition; onboarding; employee relations; performance management; training and development|staff training; compensation and benefits; HR policies|human resources|hr; customer service|customer support|client service; call centre|call center; complaint resolution|complaints handling; teaching; lesson planning; curriculum development; classroom management; patient care; clinical; first aid; nursing; pharmacy; counselling|counseling; community outreach; fundraising; research; report writing; administration|administrative support; calendar management; translation',
+    'recruitment|recruiting|talent acquisition; onboarding; employee relations; performance management; training and development|staff training; compensation and benefits; HR policies|human resources|hr; customer service|customer support|client service|customer care; call centre|call center; complaint resolution|complaints handling; teaching; lesson planning; curriculum development; classroom management; patient care; clinical; first aid; nursing; pharmacy; counselling|counseling; customer success|client success; customer retention|retention|client retention; churn|customer churn|churn reduction|churn analysis; customer satisfaction|CSAT; NPS|net promoter score; escalation management|escalations|escalation|escalation handling; community outreach; fundraising; research; report writing; administration|administrative support; calendar management; translation',
   ],
   [
     'Engineering',
@@ -135,6 +135,12 @@ const byAlias = new Map(LEXICON.flatMap((e) => [e.name, ...e.aliases].map((a) =>
 
 /** The lexicon entry for a skill as the user typed it ("reactjs" → React). */
 export const lookupSkill = (value: string): SkillEntry | undefined => byAlias.get(value.trim().toLowerCase().replace(/[.,;]+$/, ''));
+
+/** A skill as written mid-sentence: "process improvement", but "Excel" and "SQL". */
+export function inSentence(skill: string): string {
+  const name = lookupSkill(skill)?.name;
+  return name && name === name.toLowerCase() && /^\p{Lu}[^\p{Lu}]*$/u.test(skill) ? skill.toLowerCase() : skill;
+}
 
 /** All spellings that count as the same skill. */
 export function variantsOf(term: string): string[] {

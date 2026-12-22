@@ -13,7 +13,10 @@ export const preferencesSchema = z.object({
 export type Preferences = z.infer<typeof preferencesSchema>;
 
 export function defaultPreferences(): Preferences {
-  const us = typeof navigator !== 'undefined' && navigator.language === 'en-US';
+  // Many phones outside the US report "en-US", so the time zone must agree too.
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+  const us =
+    typeof navigator !== 'undefined' && navigator.language === 'en-US' && /^(America\/|US\/|Pacific\/Honolulu)/.test(zone);
   return preferencesSchema.parse(us ? { paperSize: 'letter', spelling: 'en-US' } : {});
 }
 

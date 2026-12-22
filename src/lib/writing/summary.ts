@@ -1,7 +1,7 @@
 /** Builds professional summaries strictly from facts already in the resume. */
-import { findSkills } from '@/lib/ats/lexicon';
+import { findSkills, inSentence } from '@/lib/ats/lexicon';
 import { allBullets, allSkills, experienceItems, experienceMonths, sectionsOfType } from '@/lib/model/query';
-import type { CareerLevel, Resume } from '@/lib/model/schema';
+import type { CareerLevel, Resume, SectionType } from '@/lib/model/schema';
 import { identifyVerb } from './verbs';
 
 export interface SummaryContext {
@@ -47,8 +47,14 @@ export function asClause(bullet: string): string | null {
   return first.toLowerCase() + text.slice(first.length);
 }
 
-/** The strongest achievement: prefers figures, recent roles and concise wording. */
-export function bestAchievements(resume: Resume, limit = 2): string[] {
+export interface Achievement {
+  text: string;
+  itemId: string;
+  sectionType: SectionType;
+}
+
+/** The strongest achievements: prefers figures, recent roles and concise wording. */
+export function rankAchievements(resume: Resume, limit = 2): Achievement[] {
   const roleOrder = experienceItems(resume).map((i) => i.id);
   return allBullets(resume)
     .filter((b) => b.sectionType === 'experience' || b.sectionType === 'projects')
@@ -61,12 +67,14 @@ export function bestAchievements(resume: Resume, limit = 2): string[] {
       if (words < 5) score -= 3;
       const position = roleOrder.indexOf(b.itemId);
       score += position === 0 ? 2 : position === 1 ? 1 : 0;
-      return { text, score };
+      return { text, score, itemId: b.itemId, sectionType: b.sectionType };
     })
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
-    .map((x) => x.text);
+    .map(({ text, itemId, sectionType }) => ({ text, itemId, sectionType }));
 }
+
+export const bestAchievements = (resume: Resume, limit = 2): string[] => rankAchievements(resume, limit).map((a) => a.text);
 
 export function headlineFor(resume: Resume, context: SummaryContext = {}): string {
   return (
@@ -88,7 +96,13 @@ function educationPhrase(resume: Resume): string {
 }
 
 const sentence = (s: string) => (s ? `${s.trim().replace(/[.]+$/, '')}.` : '');
-const article = (word: string) => (/^[aeiou]|^hr\b|^mba\b/i.test(word) ? 'an' : 'a');
+/** "a B.Sc.", "an M.Sc.", "an HND", "an Accountant", "a UX Designer". */
+export function article(word: string): 'a' | 'an' {
+  const first = word.trim().split(/\s+/)[0] ?? '';
+  // Initialisms are read letter by letter: "an HR Manager".
+  if (/^(?:[A-Z]\.?){2,}(?![a-z])|^[A-Z]\./.test(first)) return /^[AEFHILMNORSX]/.test(first) ? 'an' : 'a';
+  return /^(hour|honou?r|honest)/i.test(first) || (/^[aeiou]/i.test(first) && !/^(uni(?!nsur|mag)|use|usa|eu)/i.test(first)) ? 'an' : 'a';
+}
 
 export function buildSummaries(resume: Resume, context: SummaryContext = {}): string[] {
   const level = context.level || resume.target.level;
@@ -97,7 +111,7 @@ export function buildSummaries(resume: Resume, context: SummaryContext = {}): st
   const headline = headlineFor(resume, context) || 'Professional';
   const months = experienceMonths(resume);
   const experience = experiencePhrase(months);
-  const skills = topSkills(resume);
+  const skills = topSkills(resume).map(inSentence);
   const [first, second] = bestAchievements(resume);
   const clause = first ? asClause(first) : null;
   const education = educationPhrase(resume);

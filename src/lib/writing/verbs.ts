@@ -1,7 +1,30 @@
 /** Action verbs with their forms, for tense correction and rewriting weak openers. */
 
 const REGULAR =
-  'achieve administer advise analyse analyze answer arrange assemble assess assign assist attend audit automate balance book budget calculate capture chair check clean coach code collaborate collate collect communicate compile complete compose conduct configure consolidate construct consult contribute control convert coordinate counsel create cultivate debug decrease define delegate deliver demonstrate deploy design determine develop devise direct distribute document draft edit educate eliminate enable encourage engage engineer enhance ensure establish estimate evaluate examine exceed execute expand expedite facilitate file finalise finalize forecast formulate foster gather generate guide handle head help hire identify implement improve increase influence inform initiate innovate inspect install instruct integrate interpret interview introduce investigate launch lecture liaise log lower maintain manage map market mediate mentor merge migrate mobilise mobilize model modernise modernize monitor motivate negotiate onboard operate optimise optimize orchestrate organise organize originate outperform overhaul own participate perform persuade pilot pioneer plan prepare present prevent process procure produce promote propose provide publish purchase qualify quantify raise recommend reconcile record recruit redesign reduce refactor refine register regulate reorganise reorganize repair replace report represent research resolve respond restructure retain review revamp revise save schedule screen secure serve shape ship simplify solve source spearhead specify standardise standardize start steer streamline strengthen structure study supervise supply support survey sustain tailor test track train transform translate transition troubleshoot tutor update upgrade use utilise utilize validate verify work';
+  'accept achieve administer advise allocate analyse analyze answer apply arrange assemble assess assign assist ' +
+  'attend audit automate bake balance bathe book budget calculate capture care chair check clean coach code ' +
+  'collaborate collate collect communicate compile complete compose conduct configure confirm consolidate ' +
+  'construct consult contribute control convert cook coordinate counsel create cultivate debug decrease define ' +
+  'delegate deliver demonstrate deploy design determine develop devise direct dispatch dispense distribute ' +
+  'document draft edit educate eliminate enable encourage enforce engage engineer enhance enrol enroll ensure ' +
+  'enter escalate establish estimate evaluate examine exceed execute expand expedite explain facilitate file ' +
+  'finalise finalize fix follow forecast formulate foster gather generate greet guide handle head help hire ' +
+  'identify implement improve increase influence inform initiate innovate inspect install instruct integrate ' +
+  'interpret interview introduce investigate issue launch lecture liaise load log lower maintain manage map ' +
+  'market measure mediate mentor merge migrate mobilise mobilize model modernise modernize monitor mop motivate ' +
+  'negotiate observe offload onboard operate optimise optimize orchestrate organise organize originate ' +
+  'outperform overhaul own pack paint participate patrol perform persuade pilot pioneer plan prepare present ' +
+  'prevent print process procure produce promote propose provide publish purchase qualify quantify raise receive ' +
+  'recommend reconcile record recruit redesign reduce refactor refer refill refine register regulate reorganise ' +
+  'reorganize repair replace report represent research resolve respond restructure retain revamp review revise ' +
+  'save scan schedule screen secure serve sew shape ship simplify solve sort source spearhead specify ' +
+  'standardise standardize start steer stock streamline strengthen structure study submit supervise supply ' +
+  'support survey sustain tailor test track train transform transition translate troubleshoot tutor type update ' +
+  'upgrade use utilise utilize validate verify wash welcome work ' +
+  // everyday duties: shop floor, kitchen, cleaning, care, trades and offices
+  'accompany bag call carry cater chop clear close count decorate dress drill dust escort fill fold fry grill guard ' +
+  'harvest iron label lift mend mix offer open order peel plant polish post rinse scrub shelve stack stir tidy ' +
+  'transport usher visit weigh weld wipe wrap';
 
 /** base: [past, gerund] */
 const IRREGULAR: Record<string, [string, string]> = {
@@ -10,28 +33,33 @@ const IRREGULAR: Record<string, [string, string]> = {
   build: ['built', 'building'],
   buy: ['bought', 'buying'],
   cut: ['cut', 'cutting'],
+  deal: ['dealt', 'dealing'],
   drive: ['drove', 'driving'],
+  feed: ['fed', 'feeding'],
   find: ['found', 'finding'],
   give: ['gave', 'giving'],
   grow: ['grew', 'growing'],
   hold: ['held', 'holding'],
   keep: ['kept', 'keeping'],
+  lay: ['laid', 'laying'],
   lead: ['led', 'leading'],
   make: ['made', 'making'],
   meet: ['met', 'meeting'],
   oversee: ['oversaw', 'overseeing'],
+  pay: ['paid', 'paying'],
   run: ['ran', 'running'],
   sell: ['sold', 'selling'],
   send: ['sent', 'sending'],
   set: ['set', 'setting'],
   speak: ['spoke', 'speaking'],
+  sweep: ['swept', 'sweeping'],
   take: ['took', 'taking'],
   teach: ['taught', 'teaching'],
   win: ['won', 'winning'],
   write: ['wrote', 'writing'],
 };
 
-const DOUBLES = new Set(['control', 'debug', 'log', 'map', 'model', 'plan', 'ship']);
+const DOUBLES = new Set(['bag', 'chop', 'control', 'debug', 'enrol', 'label', 'log', 'map', 'model', 'mop', 'patrol', 'plan', 'refer', 'scan', 'scrub', 'ship', 'stir', 'submit', 'wrap']);
 
 function inflect(base: string): [string, string] {
   if (IRREGULAR[base]) return IRREGULAR[base];
@@ -70,6 +98,7 @@ for (const base of [...REGULAR.split(' '), ...Object.keys(IRREGULAR)]) {
 }
 // "modelled"/"labelled" style doubling is British; accept the American spelling too.
 FORMS.set('modeled', FORMS.get('modelled')!);
+FORMS.set('labeled', FORMS.get('labelled')!);
 
 export const identifyVerb = (word: string) => FORMS.get(word.toLowerCase().replace(/[^a-z]/g, ''));
 

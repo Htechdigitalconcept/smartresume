@@ -23,6 +23,7 @@ import { useConfirm, usePrompt } from '@/components/ui/confirm';
 import { Dropdown, MenuItem, MenuSeparator } from '@/components/ui/overlay';
 import { useDocumentTitle } from '@/hooks/use-media-query';
 import { useStored } from '@/hooks/use-stored';
+import { useDeletionNote, useSync } from '@/hooks/use-sync';
 import type { Resume } from '@/lib/model/schema';
 import { deleteResume, duplicateAndSave, listActivity, listResumes, saveResume } from '@/lib/storage/repo';
 import { errorMessage, plural, timeAgo } from '@/lib/utils';
@@ -46,6 +47,7 @@ function QuickAction({ to, icon: Icon, title, children }: { to: string; icon: Lu
 export function DashboardPage() {
   useDocumentTitle('Your resumes');
   const resumes = useStored(['resumes'], listResumes);
+  const sync = useSync();
   const [creating, setCreating] = useState(false);
   const navigate = useNavigate();
 
@@ -59,7 +61,7 @@ export function DashboardPage() {
     <>
       <PageHeader
         title="Your resumes"
-        description="Saved privately on this device. No account needed."
+        description={sync.email ? 'Saved on this device and synced to your account.' : 'Saved privately on this device. No account needed.'}
         actions={
           <>
             <Button asChild>
@@ -124,15 +126,13 @@ function Welcome({ onCreate, onSample }: { onCreate: () => void; onSample: () =>
                 <FileUp /> Import my CV
               </Link>
             </Button>
+            <button type="button" onClick={onSample} className="mt-1 w-full text-sm font-medium text-brand-700 underline underline-offset-2">
+              Or explore with a sample resume
+            </button>
           </>
         }
       >
         ATS-friendly templates, a live preview that matches the PDF exactly, and honest writing help. Free, private, and it works on your phone.
-        <span className="mt-3 block">
-          <button type="button" onClick={onSample} className="font-medium text-brand-700 underline underline-offset-2">
-            Or explore with a sample resume
-          </button>
-        </span>
       </EmptyState>
       <div className="grid gap-3 sm:grid-cols-3">
         <QuickAction to="/templates" icon={LayoutTemplate} title="8 clean templates">
@@ -153,6 +153,7 @@ function ResumeCard({ resume }: { resume: Resume }) {
   const confirm = useConfirm();
   const prompt = usePrompt();
   const navigate = useNavigate();
+  const deletionNote = useDeletionNote();
 
   const rename = async () => {
     const name = await prompt({ title: 'Rename resume', label: 'Name', initial: resume.name });
@@ -163,7 +164,7 @@ function ResumeCard({ resume }: { resume: Resume }) {
     toast.success(`Created “${copy.name}”`);
   };
   const remove = async () => {
-    if (await confirm({ title: `Delete “${resume.name}”?`, description: 'This removes the resume and its version history from this device.', confirmLabel: 'Delete', danger: true })) {
+    if (await confirm({ title: `Delete “${resume.name}”?`, description: `This removes the resume and its version history from this device.${deletionNote}`, confirmLabel: 'Delete', danger: true })) {
       await deleteResume(resume.id);
       toast.success('Resume deleted');
     }

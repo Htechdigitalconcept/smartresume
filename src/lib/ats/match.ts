@@ -5,6 +5,7 @@
 import { experienceMonths, experienceItems, resumeToPlainText, sectionsOfType } from '@/lib/model/query';
 import type { JobPosting, Resume } from '@/lib/model/schema';
 import {
+  alternativeGroups,
   containsTerm,
   DEGREE_LABELS,
   DEGREE_LEVELS,
@@ -36,6 +37,8 @@ export interface MatchResult {
   parts: ScorePart[];
   matched: Keyword[];
   missing: Keyword[];
+  /** not shown, but the advert accepts something the resume does show */
+  alternatives: { term: string; covered: string }[];
   requirements: RequirementCheck[];
 }
 
@@ -59,8 +62,18 @@ export function matchResume(resume: Resume, job: Pick<JobPosting, 'title' | 'des
   const stems = stemText(text);
   const keywords = extractKeywords(job.description, job.title);
   const matched = keywords.filter((k) => containsTerm(text, k.term, stems));
-  const missing = keywords.filter((k) => !matched.includes(k));
-  const total = keywords.reduce((sum, k) => sum + k.weight, 0);
+  const shown = new Set(matched.map((k) => k.term));
+  const groups = alternativeGroups(job.description, keywords.map((k) => k.term));
+  const alternatives = keywords
+    .filter((k) => !shown.has(k.term))
+    .flatMap((k) => {
+      const covered = groups.find((g) => g.includes(k.term) && g.some((t) => shown.has(t)))?.find((t) => shown.has(t));
+      return covered ? [{ term: k.term, covered }] : [];
+    });
+  const excused = new Set(alternatives.map((a) => a.term));
+  const missing = keywords.filter((k) => !shown.has(k.term) && !excused.has(k.term));
+  const counted = keywords.filter((k) => !excused.has(k.term));
+  const total = counted.reduce((sum, k) => sum + k.weight, 0);
   const covered = matched.reduce((sum, k) => sum + k.weight, 0);
   const keywordScore = total ? (covered / total) * 100 : 0;
 
@@ -100,7 +113,7 @@ export function matchResume(resume: Resume, job: Pick<JobPosting, 'title' | 'des
   const requirementScore = requirements.length ? (requirements.filter((r) => r.met).length / requirements.length) * 100 : null;
 
   const parts: ScorePart[] = [
-    { label: 'Skills and keywords', score: keywordScore, weight: 70, detail: `${matched.length} of ${keywords.length} found` },
+    { label: 'Skills and keywords', score: keywordScore, weight: 70, detail: `${matched.length} of ${counted.length} found` },
   ];
   if (titleScore !== null) parts.push({ label: 'Job title', score: titleScore, weight: 15, detail: `${titleHits.length} of ${wanted.length} title words` });
   if (requirementScore !== null) {
@@ -108,5 +121,5 @@ export function matchResume(resume: Resume, job: Pick<JobPosting, 'title' | 'des
   }
   const weight = parts.reduce((sum, p) => sum + p.weight, 0);
   const score = keywords.length ? Math.round(parts.reduce((sum, p) => sum + p.score * p.weight, 0) / weight) : 0;
-  return { score, parts, matched, missing, requirements };
+  return { score, parts, matched, missing, alternatives, requirements };
 }

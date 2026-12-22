@@ -15,7 +15,7 @@ export function sampleSections(): Section[] {
       title: 'Professional Summary',
       visible: true,
       content:
-        'Operations and customer service lead with 6 years of experience in fintech and retail. Skilled in process improvement, team coaching and reporting, with a record of faster issue resolution and higher customer satisfaction.',
+        'Operations and customer service lead with 8 years of experience in fintech and retail. Skilled in process improvement, team coaching and reporting, with a record of faster issue resolution and higher customer satisfaction.',
     },
     {
       id: id(),

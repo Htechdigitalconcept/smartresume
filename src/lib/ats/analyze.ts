@@ -6,6 +6,7 @@ import { parseDate } from '@/lib/model/dates';
 import { SECTION_LABELS } from '@/lib/model/factory';
 import { allBullets, allSkills, experienceMonths, sectionsOfType, summaryText, type BulletRef } from '@/lib/model/query';
 import type { Resume } from '@/lib/model/schema';
+import { grammarIssues } from '@/lib/writing/review';
 import { identifyVerb } from '@/lib/writing/verbs';
 
 export type CheckStatus = 'pass' | 'warn' | 'fail';
@@ -236,6 +237,18 @@ export function analyzeResume(resume: Resume, layout?: LayoutInfo): Analysis {
     status: cliches.length === 0 ? 'pass' : cliches.length <= 2 ? 'warn' : 'fail',
     title: cliches.length ? `Clichés: ${[...new Set(cliches.map((c) => c.toLowerCase()))].join(', ')}` : 'No common clichés',
     detail: cliches.length ? 'Show these qualities through achievements instead.' : undefined,
+  });
+
+  const slips = grammarIssues(resume);
+  add({
+    id: 'slips',
+    category: 'writing',
+    weight: 4,
+    target: slips[0]?.field.sectionId,
+    status: slips.length === 0 ? 'pass' : slips.length <= 2 ? 'warn' : 'fail',
+    title: slips.length ? `${slips.length} ${slips.length === 1 ? 'line has' : 'lines have'} spelling or grammar slips` : 'No common spelling or grammar slips',
+    detail: slips.length ? 'The Proofreading tab shows a fix for each.' : undefined,
+    examples: slips.slice(0, 2).map((s) => s.field.text),
   });
 
   // ── Layout and dates ──

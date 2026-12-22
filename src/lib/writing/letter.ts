@@ -3,13 +3,13 @@
  * user's own notes), and the document model used for preview and export.
  */
 import { containsTerm, extractKeywords } from '@/lib/ats/keywords';
+import { inSentence } from '@/lib/ats/lexicon';
 import { allSkills, experienceItems, experienceMonths, resumeToPlainText, sectionsOfType } from '@/lib/model/query';
 import type { CoverLetter, JobPosting, Resume } from '@/lib/model/schema';
 import { contactItems, type Block, type DocumentModel } from '@/lib/templates/document';
-import { asClause, bestAchievements, experiencePhrase, joinList, topSkills } from './summary';
+import { article, asClause, experiencePhrase, joinList, rankAchievements, topSkills } from './summary';
 import { identifyVerb } from './verbs';
 
-const article = (word: string) => (/^[aeiou]|^hr\b|^mba\b/i.test(word) ? 'an' : 'a');
 const sentence = (s: string) => {
   const text = s.trim().replace(/[.!?]+$/, '');
   return text ? `${text[0]!.toUpperCase()}${text.slice(1)}.` : '';
@@ -49,6 +49,60 @@ export function signOffFor(tone: CoverLetter['tone'], manager: string) {
   return 'Kind regards,';
 }
 
+/**
+ * First-person sentences about the strongest results, each credited to the role or
+ * project it actually belongs to.
+ */
+function achievementParagraph(resume: Resume, current: ReturnType<typeof experienceItems>[number] | undefined, limit: number) {
+  const picked = rankAchievements(resume, limit);
+  if (!picked.length) return '';
+  const roles = experienceItems(resume);
+  const projects = sectionsOfType(resume, 'projects').flatMap((s) => s.items);
+  const order = [current?.id, ...roles.map((r) => r.id), ...projects.map((p) => p.id)];
+  const groups = [...new Set(picked.map((a) => a.itemId))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+
+  const sentences = groups.flatMap((itemId) => {
+    const spoken = picked
+      .filter((a) => a.itemId === itemId)
+      .map((a) => firstPerson(a.text))
+      .filter((s): s is string => Boolean(s));
+    if (!spoken.length) return [];
+    const role = roles.find((r) => r.id === itemId);
+    const project = projects.find((p) => p.id === itemId);
+    const where = role?.title ? `${role.title}${role.organization ? ` at ${role.organization}` : ''}` : '';
+    const lead = where
+      ? role!.id === current?.id
+        ? `In my ${role!.current ? 'current' : 'most recent'} role as ${where}, `
+        : `Previously, as ${where}, `
+      : project?.name
+        ? `For ${project.name}, `
+        : '';
+    const [first, ...rest] = spoken;
+    return [`${lead}${first}`, ...rest.map((s, i) => (i === 0 ? s.replace(/^I /, 'I also ') : s))];
+  });
+  if (sentences.length) return sentences.join(' ');
+  return `Highlights of my experience include: ${picked.map((a) => a.text.replace(/[.;]+$/, '')).join('; ')}.`;
+}
+
+/** "I hold a B.Sc. in Economics from the University of Lagos, and …" — only what is listed. */
+function credentialSentence(resume: Resume, includeEducation: boolean) {
+  const education = sectionsOfType(resume, 'education')[0]?.items[0];
+  const certificates = sectionsOfType(resume, 'certifications')
+    .flatMap((s) => s.items.map((c) => c.name.trim()))
+    .filter(Boolean)
+    .slice(0, 2);
+  const parts: string[] = [];
+  if (includeEducation && education?.degree) {
+    const degree = [education.degree, education.field].filter(Boolean).join(' in ');
+    const school = /^(university|institute|college|school|academy|polytechnic) of\b/i.test(education.school) ? `the ${education.school}` : education.school;
+    const from = school ? ` ${education.current ? 'at' : 'from'} ${school}` : '';
+    parts.push(`${education.current ? 'I am studying for' : 'I hold'} ${article(degree)} ${degree}${from}`);
+  }
+  if (certificates.length) parts.push(`my certifications include ${joinList(certificates)}`);
+  const text = parts.join(', and ');
+  return text ? sentence(text) : '';
+}
+
 export function draftLetter(input: LetterInput): LetterDraft {
   const { resume, tone } = input;
   const role = input.role.trim() || input.job?.title.trim() || resume.target.role.trim();
@@ -59,7 +113,7 @@ export function draftLetter(input: LetterInput): LetterDraft {
   const text = resumeToPlainText(resume);
   const relevant = keywords.filter((k) => k.kind === 'skill' && containsTerm(text, k.term)).map((k) => k.term);
   const listed = new Set(allSkills(resume).map((s) => s.toLowerCase()));
-  const strengths = [...new Set([...relevant.filter((t) => listed.has(t.toLowerCase())), ...relevant, ...skills])].slice(0, 3);
+  const strengths = [...new Set([...relevant.filter((t) => listed.has(t.toLowerCase())), ...relevant, ...skills])].slice(0, 3).map(inSentence);
   const months = experienceMonths(resume);
   const experience = experiencePhrase(months);
   const education = sectionsOfType(resume, 'education')[0]?.items[0];
@@ -68,35 +122,37 @@ export function draftLetter(input: LetterInput): LetterDraft {
   const roleRef = role ? `the ${role} role` : 'this role';
   const atCompany = company ? ` at ${company}` : '';
 
-  // Opening: what connects the person to the role, without a generic first line.
+  // Opening: what connects the person to the role, without a generic first line. Skills
+  // are only tied to the current role when its own entry mentions them.
+  const currentText = current ? [current.title, ...current.bullets.map((b) => b.text)].join('\n') : '';
+  const inCurrent = relevant.filter((t) => containsTerm(currentText, t)).slice(0, 3);
   let opening: string;
-  if (relevant.length >= 2 && current?.title) {
-    opening = `The ${role || 'advertised'} role${atCompany} asks for ${joinList(relevant.slice(0, 3))} — work I ${current.current ? 'do' : 'have done'} as ${article(current.title)} ${current.title}${current.organization ? ` at ${current.organization}` : ''}.`;
+  let openingSkills: string[] = [];
+  let openingNamesEducation = false;
+  if (inCurrent.length >= 2 && current?.title) {
+    openingSkills = inCurrent.map(inSentence);
+    const where = `${article(current.title)} ${current.title}${current.organization ? ` at ${current.organization}` : ''}`;
+    opening = `The ${role || 'advertised'} role${atCompany} calls for ${joinList(openingSkills)} — ${current.current ? 'all part of my work' : 'all of which I worked with'} as ${where}.`;
   } else if ((months < 12 || resume.target.level === 'student' || resume.target.level === 'entry') && qualification) {
+    openingSkills = strengths;
+    openingNamesEducation = true;
     opening = `As ${article(qualification)} ${qualification} ${education!.current ? 'student' : 'graduate'}${education!.school ? ` of ${education!.school}` : ''}${strengths.length ? ` with skills in ${joinList(strengths)}` : ''}, I am keen to put them to work in ${roleRef}${atCompany}.`;
   } else {
-    const position = company ? `${company}’s ${role || 'open'} position` : `The ${role || 'open'} position`;
-    opening = `${position} is a strong match for my ${experience || 'background'}${strengths.length ? `, particularly in ${joinList(strengths)}` : ''}.`;
+    openingSkills = strengths;
+    const target = role ? `the ${role} position${atCompany}` : company ? `a position at ${company}` : 'this position';
+    const offer = [experience, strengths.length ? `particular strengths in ${joinList(strengths)}` : ''].filter(Boolean).join(' and ');
+    opening = `I am applying for ${target}${offer ? `, bringing ${offer}` : ''}.`;
   }
 
-  const achievements = bestAchievements(resume, tone === 'concise' ? 2 : 3);
-  const sentences = achievements.map(firstPerson);
-  let body = '';
-  if (achievements.length) {
-    const spoken = sentences.filter((s): s is string => Boolean(s));
-    const lead = current?.title ? `In my ${current.current ? 'current' : 'recent'} role as ${current.title}${current.organization ? ` at ${current.organization}` : ''}, ` : '';
-    if (spoken.length) {
-      const [first, ...rest] = spoken;
-      // "In my current role as X, I …" followed by further sentences.
-      body = `${lead}${first} ${rest.map((s, i) => (i === 0 ? s.replace(/^I /, 'I also ') : s)).join(' ')}`.trim();
-    } else {
-      body = `Highlights of my experience include: ${achievements.map((a) => a.replace(/[.;]+$/, '')).join('; ')}.`;
-    }
-  }
+  const body = achievementParagraph(resume, current, tone === 'concise' ? 2 : 3);
 
-  const fit = strengths.length
-    ? `I would bring ${joinList(strengths)} to your team${tone === 'enthusiastic' ? ', along with real energy for the work' : ''}.`
-    : '';
+  const extraStrengths = [...new Set([...relevant, ...skills].map(inSentence))]
+    .filter((s) => !openingSkills.some((o) => o.toLowerCase() === s.toLowerCase()))
+    .slice(0, 3);
+  const fit =
+    extraStrengths.length >= 2
+      ? `I would also bring strengths in ${joinList(extraStrengths)} to your team${tone === 'enthusiastic' ? ', along with real energy for the work' : ''}.`
+      : '';
   const notes = input.companyNotes.trim();
   const interest = notes ? sentence(notes) : '';
 
@@ -110,7 +166,7 @@ export function draftLetter(input: LetterInput): LetterDraft {
   const paragraphs =
     tone === 'concise'
       ? [opening, [body, interest].filter(Boolean).join(' '), closing]
-      : [opening, body, [interest, fit].filter(Boolean).join(' '), closing];
+      : [opening, body, [interest, fit, credentialSentence(resume, !openingNamesEducation)].filter(Boolean).join(' '), closing];
 
   return {
     greeting: greetingFor(input.hiringManager),

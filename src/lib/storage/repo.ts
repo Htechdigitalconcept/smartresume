@@ -146,8 +146,8 @@ export async function getJob(id: string): Promise<JobPosting | undefined> {
   return record ? jobPostingSchema.parse(record) : undefined;
 }
 
-export async function saveJob(job: JobPosting): Promise<JobPosting> {
-  const value = { ...job, updatedAt: nowIso() };
+export async function saveJob(job: JobPosting, options: { touch?: boolean } = {}): Promise<JobPosting> {
+  const value = options.touch === false ? job : { ...job, updatedAt: nowIso() };
   await (await database()).put('jobs', jobPostingSchema.parse(value));
   emitChange('jobs');
   return value;
@@ -170,8 +170,8 @@ export async function getLetter(id: string): Promise<CoverLetter | undefined> {
   return record ? coverLetterSchema.parse(record) : undefined;
 }
 
-export async function saveLetter(letter: CoverLetter): Promise<CoverLetter> {
-  const value = { ...letter, updatedAt: nowIso() };
+export async function saveLetter(letter: CoverLetter, options: { touch?: boolean } = {}): Promise<CoverLetter> {
+  const value = options.touch === false ? letter : { ...letter, updatedAt: nowIso() };
   await (await database()).put('letters', coverLetterSchema.parse(value));
   emitChange('letters');
   return value;

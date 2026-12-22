@@ -8,6 +8,7 @@ import { useConfirm } from '@/components/ui/confirm';
 import { Field, Input, Select, Switch, Textarea } from '@/components/ui/form';
 import { useDocumentTitle } from '@/hooks/use-media-query';
 import { useStored } from '@/hooks/use-stored';
+import { useDeletionNote } from '@/hooks/use-sync';
 import { matchResume } from '@/lib/ats/match';
 import { tailorResume } from '@/lib/ats/tailor';
 import { createJob } from '@/lib/model/factory';
@@ -26,7 +27,7 @@ export function MatchPage() {
 function Matcher({ resumes, jobs }: { resumes: Resume[]; jobs: JobPosting[] }) {
   const [params, setParams] = useSearchParams();
   const resumeId = params.get('resume') ?? resumes[0]?.id ?? '';
-  const jobId = params.get('job') ?? resumes.find((r) => r.id === resumeId)?.target.jobId ?? jobs[0]?.id ?? '';
+  const jobId = params.get('job') || resumes.find((r) => r.id === resumeId)?.target.jobId || jobs[0]?.id || '';
   const job = jobs.find((j) => j.id === jobId);
   const resume = resumes.find((r) => r.id === resumeId);
   const select = (key: 'resume' | 'job', value: string) => {
@@ -96,6 +97,7 @@ function Matcher({ resumes, jobs }: { resumes: Resume[]; jobs: JobPosting[] }) {
 function JobForm({ job, onSaved }: { job?: JobPosting; onSaved: (id: string) => void }) {
   const [draft, setDraft] = useState(() => job ?? createJob());
   const confirm = useConfirm();
+  const deletionNote = useDeletionNote();
   const dirty = !job || draft.title !== job.title || draft.company !== job.company || draft.description !== job.description;
 
   const save = async () => {
@@ -104,7 +106,8 @@ function JobForm({ job, onSaved }: { job?: JobPosting; onSaved: (id: string) => 
     toast.success('Job saved');
   };
   const remove = async () => {
-    if (job && (await confirm({ title: 'Delete this job description?', confirmLabel: 'Delete', danger: true }))) {
+    const description = deletionNote ? `This cannot be undone.${deletionNote}` : undefined;
+    if (job && (await confirm({ title: 'Delete this job description?', description, confirmLabel: 'Delete', danger: true }))) {
       await deleteJob(job.id);
       onSaved('new');
     }
@@ -238,6 +241,7 @@ function Results({ job, resume }: { job: JobPosting; resume: Resume }) {
                 >
                   {confirmed.has(k.term) ? <CheckCircle2 className="size-3.5" aria-hidden /> : <CircleDashed className="size-3.5" aria-hidden />}
                   {k.term}
+                  {k.optional && <span className="text-slate-400">· nice to have</span>}
                 </button>
               ))}
               {match.missing
@@ -261,6 +265,11 @@ function Results({ job, resume }: { job: JobPosting; resume: Resume }) {
             </Badge>
           ))}
           {!match.matched.length && <p className="text-sm text-slate-500">Nothing yet.</p>}
+          {match.alternatives.length > 0 && (
+            <p className="w-full pt-1 text-xs text-slate-500">
+              Also fine: {match.alternatives.map((a) => `${a.term} (the advert accepts ${a.covered}, which you show)`).join('; ')}.
+            </p>
+          )}
         </CardBody>
       </Card>
 

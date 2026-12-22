@@ -6,6 +6,7 @@ import { Card, CardBody, CardHeader, PageHeader, Spinner } from '@/components/ui
 import { useConfirm } from '@/components/ui/confirm';
 import { Field, Select } from '@/components/ui/form';
 import { useDocumentTitle } from '@/hooks/use-media-query';
+import { useSync } from '@/hooks/use-sync';
 import { useStored } from '@/hooks/use-stored';
 import { loadAiSettings } from '@/lib/ai/settings';
 import { downloadBytes } from '@/lib/export';
@@ -13,9 +14,11 @@ import { formatDate } from '@/lib/model/dates';
 import { DATE_FORMATS } from '@/lib/model/schema';
 import { exportBackup, parseBackup, restoreBackup, wipeAllData } from '@/lib/storage/backup';
 import { loadPreferences, savePreferences, type Preferences } from '@/lib/storage/settings';
+import { signOut } from '@/lib/sync/controller';
 import { debounce, errorMessage, plural } from '@/lib/utils';
 import { ProfileForm } from '../editor/profile-form';
 import { AiSettingsCard } from './ai-settings';
+import { SyncCard } from './sync-card';
 
 export function SettingsPage() {
   useDocumentTitle('Settings');
@@ -29,6 +32,7 @@ export function SettingsPage() {
       <div className="mx-auto grid max-w-3xl gap-4 lg:mx-0">
         {ai.data ? <AiSettingsCard initial={ai.data} /> : <Spinner />}
         {preferences.data ? <PreferencesCard initial={preferences.data} /> : <Spinner />}
+        <SyncCard />
         <DataCard onRestored={() => setGeneration((g) => g + 1)} />
         <PrivacyCard />
       </div>
@@ -92,6 +96,7 @@ function PreferencesCard({ initial }: { initial: Preferences }) {
 function DataCard({ onRestored }: { onRestored: () => void }) {
   const input = useRef<HTMLInputElement>(null);
   const confirm = useConfirm();
+  const sync = useSync();
   const [usage, setUsage] = useState<{ used: number; persisted: boolean } | null>(null);
   const [mode, setMode] = useState<'merge' | 'replace'>('merge');
 
@@ -114,7 +119,8 @@ function DataCard({ onRestored }: { onRestored: () => void }) {
     if (!file) return;
     try {
       const data = parseBackup(await file.text());
-      if (mode === 'replace' && !(await confirm({ title: 'Replace everything on this device?', description: 'Current resumes, letters and jobs will be removed and replaced with the backup.', confirmLabel: 'Replace', danger: true })))
+      const stays = sync.email ? ' Documents already in your account are kept, and will be downloaded again.' : '';
+      if (mode === 'replace' && !(await confirm({ title: 'Replace everything on this device?', description: `Current resumes, letters and jobs will be removed and replaced with the backup.${stays}`, confirmLabel: 'Replace', danger: true })))
         return;
       const summary = await restoreBackup(data, mode);
       onRestored();
@@ -134,7 +140,10 @@ function DataCard({ onRestored }: { onRestored: () => void }) {
   };
 
   const wipe = async () => {
-    if (await confirm({ title: 'Delete all data on this device?', description: 'Every resume, version, letter, job, setting and API key in this browser will be permanently removed. Download a backup first if you might need it.', confirmLabel: 'Delete everything', danger: true })) {
+    const cloud = sync.email ? ' You will be signed out. The copy in your account is kept.' : '';
+    if (await confirm({ title: 'Delete all data on this device?', description: `Every resume, version, letter, job, setting and API key in this browser will be permanently removed. Download a backup first if you might need it.${cloud}`, confirmLabel: 'Delete everything', danger: true })) {
+      // Signing out first stops other open tabs from downloading it all again.
+      if (sync.email) await signOut();
       await wipeAllData();
       // Start afresh so nothing deleted lingers in memory.
       window.location.assign(import.meta.env.BASE_URL);
@@ -143,7 +152,7 @@ function DataCard({ onRestored }: { onRestored: () => void }) {
 
   return (
     <Card>
-      <CardHeader icon={Database} title="Your data" description="Stored in this browser only. Clearing browser data removes it — keep a backup." />
+      <CardHeader icon={Database} title="Your data" description={sync.email ? 'Stored in this browser and synced to your account.' : 'Stored in this browser only. Clearing browser data removes it — keep a backup.'} />
       <CardBody className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" onClick={() => void backup()}>
@@ -182,13 +191,17 @@ function DataCard({ onRestored }: { onRestored: () => void }) {
 }
 
 function PrivacyCard() {
+  const sync = useSync();
   return (
     <Card>
       <CardHeader icon={ShieldCheck} title="Privacy" />
       <CardBody>
         <ul className="list-disc space-y-1.5 pl-5 text-[13px] text-slate-600">
-          <li>No account, tracking, analytics or advertising.</li>
-          <li>Resumes, job descriptions and letters are stored in your browser.</li>
+          <li>{sync.enabled ? 'No tracking, analytics or advertising. An account is optional.' : 'No account, tracking, analytics or advertising.'}</li>
+          <li>
+            Resumes, job descriptions and letters are stored in your browser.
+            {sync.enabled && ' If you sign in, a copy is also kept in this site’s database.'}
+          </li>
           <li>Imported files are read on your device; they are never uploaded.</li>
           <li>If you turn on AI, only the text needed for a task is sent to the provider you chose — not your name or contact details.</li>
         </ul>

@@ -78,7 +78,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     keyUrl: 'https://console.anthropic.com/settings/keys',
     baseUrl: 'https://api.anthropic.com/v1',
     defaultModel: 'claude-haiku-5-5',
-    models: ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'],
+    models: ['claude-haiku-5-5', 'claude-sonnet-5-6', 'claude-opus-5-6'],
     cost: 'Paid API only.',
     privacy: 'Review Anthropic’s commercial data policy.',
   },
@@ -193,7 +193,9 @@ export async function complete(id: ProviderId, config: ProviderConfig, req: Comp
   const model = (config.model || PROVIDERS[id].defaultModel).trim();
   const key = config.apiKey.trim();
   const signal = withTimeout(req.signal);
-  const maxTokens = req.maxTokens ?? 4096;
+  // Current Claude and GPT models think before answering and count that against the
+  // limit, so give them headroom. Free tiers elsewhere reject large limits.
+  const maxTokens = req.maxTokens ?? (id === 'anthropic' || id === 'openai' ? 16_000 : 4096);
   const post = (url: string, headers: Record<string, string>, body: Json) =>
     request(fetcher, url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal }, id);
   const messages = [

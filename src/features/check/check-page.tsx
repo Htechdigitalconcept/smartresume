@@ -255,7 +255,10 @@ function Proofreading({ resume }: { resume: Resume }) {
     }).then(() => toast.success(`Replaced “${word}”`));
   };
 
-  const misspelled = spelling.results?.filter((m) => !ignored.has(m.word)) ?? [];
+  // Words that a grammar fix above already corrects are not listed a second time.
+  const corrected = fields.map((f) => issues.find((i) => i.field.key === f.key)?.corrected ?? f.text);
+  const remaining = new Set(wordsToCheck(corrected, allSkills(resume)).map((w) => w.toLowerCase()));
+  const misspelled = spelling.results?.filter((m) => !ignored.has(m.word) && remaining.has(m.word.toLowerCase())) ?? [];
   const checkingSpelling = spelling.key !== key;
 
   return (

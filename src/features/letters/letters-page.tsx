@@ -8,6 +8,7 @@ import { useConfirm } from '@/components/ui/confirm';
 import { Field, Select, TextField, Textarea } from '@/components/ui/form';
 import { useDocumentTitle } from '@/hooks/use-media-query';
 import { useStored } from '@/hooks/use-stored';
+import { useDeletionNote } from '@/hooks/use-sync';
 import { createCoverLetter } from '@/lib/model/factory';
 import { LETTER_TONES, type CoverLetter, type JobPosting, type LetterTone, type Resume } from '@/lib/model/schema';
 import { deleteLetter, listJobs, listLetters, listResumes, logActivity, saveLetter } from '@/lib/storage/repo';
@@ -26,9 +27,11 @@ export function LettersPage() {
   useDocumentTitle('Cover letters');
   const letters = useStored(['letters'], listLetters);
   const confirm = useConfirm();
+  const deletionNote = useDeletionNote();
 
   const remove = async (letter: CoverLetter) => {
-    if (await confirm({ title: `Delete “${letter.name}”?`, confirmLabel: 'Delete', danger: true })) await deleteLetter(letter.id);
+    const description = deletionNote ? `This cannot be undone.${deletionNote}` : undefined;
+    if (await confirm({ title: `Delete “${letter.name}”?`, description, confirmLabel: 'Delete', danger: true })) await deleteLetter(letter.id);
   };
 
   return (

@@ -12,6 +12,7 @@ import { hasConcerns } from '@/lib/ai/guard';
 import { exportFileName } from '@/lib/export';
 import { renderText } from '@/lib/export/text';
 import { designSchema, LETTER_TONES, type CoverLetter, type JobPosting, type LetterTone, type Resume } from '@/lib/model/schema';
+import { onChange } from '@/lib/storage/events';
 import { getJob, getLetter, getResume, saveLetter } from '@/lib/storage/repo';
 import { loadPreferences } from '@/lib/storage/settings';
 import { debounce, errorMessage, plural } from '@/lib/utils';
@@ -65,6 +66,25 @@ export function LetterPage() {
   return <LetterEditor key={id} {...state.data} />;
 }
 
+function createAutosave(updatedAt: string) {
+  let savedAt = updatedAt;
+  const save = debounce((value: CoverLetter) => {
+    saveLetter(value).then(
+      (stored) => (savedAt = stored.updatedAt),
+      (e) => toast.error(errorMessage(e)),
+    );
+  }, 500);
+  return {
+    save,
+    /** True once for each newer version written by someone else. */
+    isNewer(stored: CoverLetter) {
+      if (save.pending() || stored.updatedAt <= savedAt) return false;
+      savedAt = stored.updatedAt;
+      return true;
+    },
+  };
+}
+
 function LetterEditor({ letter: initial, resume, job, locale }: Loaded) {
   const [letter, setLetter] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -73,7 +93,21 @@ function LetterEditor({ letter: initial, resume, job, locale }: Loaded) {
   const edited = useRef(false);
 
   // Autosave: debounced while typing, flushed when leaving the page.
-  const save = useMemo(() => debounce((value: CoverLetter) => void saveLetter(value).catch((e) => toast.error(errorMessage(e))), 500), []);
+  const [autosave] = useState(() => createAutosave(initial.updatedAt));
+  const { save } = autosave;
+  // Pick up changes made elsewhere (another tab or a sync) when nothing is waiting to be saved.
+  useEffect(
+    () =>
+      onChange((topic) => {
+        if (topic !== 'letters') return;
+        void getLetter(initial.id).then((stored) => {
+          if (!stored || !autosave.isNewer(stored)) return;
+          edited.current = false;
+          setLetter(stored);
+        });
+      }),
+    [initial.id, autosave],
+  );
   useEffect(() => {
     window.addEventListener('pagehide', save.flush);
     return () => {

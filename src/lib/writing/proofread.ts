@@ -44,6 +44,7 @@ export const COMMON_MISSPELLINGS: Record<string, string> = {
   succesful: 'successful',
   successfull: 'successful',
   supervison: 'supervision',
+  teh: 'the',
   thier: 'their',
   untill: 'until',
   wich: 'which',

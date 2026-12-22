@@ -49,6 +49,7 @@ export function debounce<A extends unknown[]>(fn: (...args: A) => void, ms: numb
     pending = null;
     fn(...args);
   };
+  debounced.pending = () => pending !== null;
   debounced.cancel = () => {
     clearTimeout(timer);
     pending = null;

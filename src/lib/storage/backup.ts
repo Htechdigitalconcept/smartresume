@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import { nowIso } from '@/lib/model/ids';
 import { coverLetterSchema, jobPostingSchema, resumeSchema, resumeVersionSchema } from '@/lib/model/schema';
+import { forgetSyncBase } from '@/lib/sync/memory';
 import { database, destroyDatabase } from './db';
 import { emitChange } from './events';
 import { listJobs, listLetters, listResumes, listVersions } from './repo';
@@ -90,7 +91,10 @@ export async function restoreBackup(backup: Backup, mode: 'merge' | 'replace'): 
   }
   for (const version of backup.versions) await tx.objectStore('versions').put(version);
   await tx.done;
-  if (mode === 'replace' && backup.preferences) await savePreferences(backup.preferences);
+  if (mode === 'replace') {
+    if (backup.preferences) await savePreferences(backup.preferences);
+    await forgetSyncBase();
+  }
   for (const topic of ['resumes', 'versions', 'jobs', 'letters'] as const) emitChange(topic);
   return summary;
 }

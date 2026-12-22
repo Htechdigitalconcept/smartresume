@@ -21,7 +21,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['e2e/**/*.mjs', '*.config.{js,ts}', 'scripts/**/*.mjs'],
+    files: ['e2e/**/*.mjs', '*.config.{js,ts}', 'scripts/**/*.{mjs,ts}'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
     rules: { 'no-console': 'off' },
   },

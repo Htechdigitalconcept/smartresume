@@ -10,6 +10,8 @@ export interface Keyword {
   weight: number;
   /** mentions in the job description */
   count: number;
+  /** only ever mentioned as "nice to have" / "an advantage" */
+  optional?: boolean;
 }
 
 export const STOPWORDS = new Set(
@@ -46,20 +48,82 @@ export function containsTerm(text: string, term: string, stems = stemText(text))
   return needle.length > 0 && stems.includes(` ${needle.join(' ')} `);
 }
 
+const OPTIONAL = /\b(advantage|a plus|is a plus|preferred|preferably|desirable|nice[- ]to[- ]have|an asset|bonus)\b/i;
+const OPTIONAL_HEADING = /^\W*(nice[- ]to[- ]haves?|preferred( (qualifications|skills))?|desirable( skills)?|bonus( points)?|added advantages?)\s*:?\s*$/i;
+
+const clausesOf = (text: string) => text.split(/\n|;|•|(?<=[^\s])[.!?](?=\s|$)/);
+
+/** Splits the advert into clauses the employer requires and ones they merely prefer. */
+function splitByPriority(description: string) {
+  const required: string[] = [];
+  const preferred: string[] = [];
+  let inPreferredList = false;
+  for (const line of description.split('\n')) {
+    if (OPTIONAL_HEADING.test(line)) {
+      inPreferredList = true;
+      continue;
+    }
+    // A blank line or another heading ends a "nice to have" list.
+    if (!line.trim() || /:\s*$/.test(line)) inPreferredList = false;
+    for (const clause of clausesOf(line)) (inPreferredList || OPTIONAL.test(clause) ? preferred : required).push(clause);
+  }
+  return { required: required.join('\n'), preferred: preferred.join('\n') };
+}
+
+/**
+ * Terms the advert offers as alternatives ("Excel, Sage or QuickBooks"), so that
+ * showing one of them is enough.
+ */
+export function alternativeGroups(description: string, terms: string[]): string[][] {
+  const groups: string[][] = [];
+  for (const clause of clausesOf(description)) {
+    const lower = clause.toLowerCase();
+    const spans = terms
+      .flatMap((term) =>
+        variantsOf(term).flatMap((v) => [...lower.matchAll(termPattern(v))].map((m) => ({ term, start: m.index, end: m.index + m[0].length }))),
+      )
+      .sort((a, b) => a.start - b.start || b.end - a.end)
+      .filter((span, i, all) => !all.slice(0, i).some((other) => span.start < other.end && span.end > other.start));
+    let chain: string[] = [];
+    let either = false;
+    const close = () => {
+      if (either && new Set(chain).size > 1) groups.push([...new Set(chain)]);
+    };
+    spans.forEach((span, i) => {
+      const gap = i > 0 ? lower.slice(spans[i - 1]!.end, span.start).trim() : null;
+      if (gap !== null && /^(,|or|,\s*or|\/|and\/or)$/.test(gap)) {
+        chain.push(span.term);
+        either ||= gap !== ',';
+      } else {
+        close();
+        chain = [span.term];
+        either = false;
+      }
+    });
+    close();
+  }
+  return groups;
+}
+
 export function extractKeywords(description: string, title = '', limit = 30): Keyword[] {
   const text = `${title}\n${description}`;
   const found = new Map<string, Keyword>();
+  const { required, preferred } = splitByPriority(description);
+  const requiredText = `${title}\n${required}`;
   const add = (term: string, kind: KeywordKind, base: number, count: number) => {
     const key = term.toLowerCase();
     if (found.has(key)) return;
     const inTitle = title && containsTerm(title, term) ? 2 : 0;
     const repeat = Math.min(3, Math.max(0, count - 1)) * 0.5;
-    found.set(key, { term, kind, count, weight: base + repeat + inTitle });
+    const optional = !containsTerm(requiredText, term) && containsTerm(preferred, term);
+    found.set(key, { term, kind, count, weight: (base + repeat + inTitle) * (optional ? 0.5 : 1), ...(optional && { optional }) });
   };
 
   const skills = findSkills(text);
   for (const hit of skills) add(hit.entry.name, hit.entry.kind === 'hard' ? 'skill' : 'soft', hit.entry.kind === 'hard' ? 3 : 1, hit.count);
-  const covered = (term: string) => skills.some((h) => variantsOf(h.entry.name).some((v) => termPattern(v).test(term.toLowerCase())));
+  // A candidate that contains a known skill, or is a word of one ("success"), adds nothing.
+  const covered = (term: string) =>
+    skills.some((h) => variantsOf(h.entry.name).some((v) => termPattern(v).test(term.toLowerCase()) || termPattern(term).test(v.toLowerCase())));
 
   // Acronyms (IFRS, SLA, POS…), ignoring lines written entirely in capitals.
   const acronyms = new Map<string, number>();
