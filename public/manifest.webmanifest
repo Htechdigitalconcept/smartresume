@@ -1,7 +1,7 @@
 {
   "name": "SmartResume",
   "short_name": "SmartResume",
-  "description": "Build ATS-friendly resumes and cover letters. Free, private, and your data stays in your browser.",
+  "description": "Build ATS-friendly resumes and cover letters. Free, private, and your data is saved in your browser.",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#f8fafc",

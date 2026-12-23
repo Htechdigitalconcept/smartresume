@@ -4,15 +4,18 @@ A resume and cover letter builder that runs in the browser. It is free to host, 
 
 ## What it does
 
-- **Editor** with a live preview that matches the PDF, 8 single-column templates, drag to reorder, undo and version history. Works on phones.
-- **Import** an existing CV from PDF, Word (.docx) or plain text.
+- **Editor** with a live preview that matches the PDF, 14 templates, drag to reorder, undo and version history. Works on phones.
+- **Import** an existing CV from PDF, Word (.docx), plain text, or a photo or scan, which is read on your device.
 - **Download** as PDF, Word or plain text.
 - **Resume check**: a score with reasons, grammar and spelling (British or American), and a test that reads the PDF back as text to show what screening software will find.
-- **Job match**: paste an advert to see missing keywords and requirements, then make a tailored copy.
+- **Job match**: paste an advert to see missing keywords and requirements, then make a tailored copy. You approve every change of wording.
 - **Cover letters** drafted from your resume, the advert and your own notes.
+- **Applications**: track each job from saved to offer, with follow-up reminders.
+- **Interview prep**: likely questions for a job, with talking points from your resume.
+- **Works offline** after the first visit, and can be installed like an app.
 - **Backup and restore** to a single file.
 
-The writing help works without AI, using built-in rules. It never adds facts or numbers you did not give it.
+The writing help works without AI, using built-in rules. It never adds facts or numbers you did not give it. AI suggestions are checked against your resume, and figures or names that are not in it are pointed out.
 
 ## Run it
 
@@ -33,7 +36,13 @@ npm run dev        # http://localhost:5173
 
 No environment variables are needed. The optional ones are described in [`.env.example`](.env.example).
 
+Every pull request runs `npm run verify` and `npm run e2e` ([`ci.yml`](.github/workflows/ci.yml)). To stop a pull request from being merged while they fail, require both checks for `main` under **Settings → Rules** on GitHub.
+
 ## AI assistant (optional)
+
+There are two ways to get AI help: your own key, or the built-in AI if the site's owner has set it up.
+
+### Your own key
 
 In **Settings**, choose a provider and paste your own key: Google Gemini, Groq or OpenRouter (all have free tiers), OpenAI, Anthropic, a local [Ollama](https://ollama.com) model, or any OpenAI-compatible endpoint.
 
@@ -42,9 +51,40 @@ In **Settings**, choose a provider and paste your own key: Google Gemini, Groq o
 - Read the provider's data policy first. Google's free Gemini tier, for example, may use your text to improve its products.
 - With Ollama and a hosted site, add the site's address to `OLLAMA_ORIGINS`.
 
+### Built-in AI
+
+A small server that lets visitors use AI without a key, up to a daily limit. People switch it on themselves, and the app names the company that will process their text before anything is sent. The server accepts only this app's own tasks, not free-form prompts, and logs none of the text.
+
+| Host | AI service | How to set it up |
+| --- | --- | --- |
+| Cloudflare | Workers AI | On by default through [`wrangler.jsonc`](wrangler.jsonc). Remove its `ai` block to switch it off |
+| Vercel | Google Gemini | Off until you set `GEMINI_API_KEY`, as below |
+
+On Vercel, add these under **Settings → Environment Variables**, then redeploy. They are secrets of the server: never give them a `VITE_` prefix.
+
+| Variable | |
+| --- | --- |
+| `GEMINI_API_KEY` | Required. A key from [Google AI Studio](https://aistudio.google.com/apikey) |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Strongly recommended. A [Redis database](https://vercel.com/marketplace/category/storage) that counts requests. The names `KV_REST_API_URL` and `KV_REST_API_TOKEN` work too |
+| `GEMINI_MODEL` | Optional. Default `gemini-3.5-flash-lite` |
+
+**Without Redis the limits are only approximate.** Vercel runs several copies of the server and each counts only what it has seen, so set a spending limit with Google as well.
+
+**On Google's free tier, Google may use the text to improve its products and have people read it.** Resumes are personal, so a paid key is the better choice. Google requires one for apps offered to people in the EEA, Switzerland or the UK.
+
+The daily limits can be changed on either host, as environment variables on Vercel or under `vars` in `wrangler.jsonc`:
+
+| Variable | Counts | Cloudflare | Vercel |
+| --- | --- | --- | --- |
+| `AI_DEVICE_LIMIT` | each browser | 10 | 15 |
+| `AI_NETWORK_LIMIT` | each internet address, which mobile users may share | 40 | 40 |
+| `AI_DAILY_LIMIT` | everyone together | 250 | 250 |
+
 ## Put it online for free
 
-It is a static site: `npm run build` puts it in `dist/`.
+It is a static site: `npm run build` puts it in `dist/`. The built-in AI is the only part that needs a server, so it works on Cloudflare and Vercel only.
+
+Set `SITE_URL` (for example `https://cv.example.com`) where the site is built. Search engines and link previews are sent to that address; without it they are sent to `https://smartcvs.vercel.app`.
 
 **Cloudflare (recommended).** It is free for a site like this, allows business use and has a data centre in Lagos.
 
@@ -92,10 +132,10 @@ Without the two variables there is no sync and no account: nothing else changes.
 
 ## Privacy
 
-Documents are stored in the browser (IndexedDB). There are no analytics or ads, and the built site blocks third-party scripts. Data leaves the device only if you set up an AI provider or sync. Clearing browser data removes local documents, so keep a backup file.
+Documents are stored in the browser (IndexedDB). There are no analytics or ads, and the built site blocks third-party scripts. Data leaves the device only if you switch on AI help or sync. With AI, the text needed for each suggestion goes to the service named on screen, without your name and contact details. The built-in AI's server keeps no text, only request counts under scrambled identifiers. Clearing browser data removes local documents, so keep a backup file.
 
 ## Limits
 
-- Scanned (image-only) PDFs cannot be imported, and old `.doc` files need saving as `.docx` first.
+- Photos and scans are read in English only, so check the result. Old `.doc` files need saving as `.docx` first.
 - The score and job match are guides. No tool can promise how an employer's software will rank you.
 - Read every suggestion before you use it, especially the wording from the built-in rules.

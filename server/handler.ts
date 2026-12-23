@@ -1,0 +1,135 @@
+/**
+ * The built-in AI's request handling, shared by every host: worker/ (Cloudflare) and
+ * api/ (Vercel) only supply a model and somewhere to count requests.
+ *
+ * It accepts the app's own resume tasks, never free-form prompts, applies daily limits
+ * and logs none of the text it handles.
+ *
+ * Imports here need the ".js" ending: Vercel runs these files as plain Node modules.
+ */
+import { buildPrompt, isTaskKind, RETRY_NOTE, type TaskKind } from '../src/lib/ai/prompts.js';
+import type { LimitReply, LimitRequest, Limits } from '../worker/limiter.js';
+
+/** Who processes the text. The app names it to the user before anything is sent. */
+export type ServiceId = 'cloudflare' | 'gemini';
+
+export interface AiService {
+  id: ServiceId;
+  limits: Limits;
+  count(request: LimitRequest): Promise<LimitReply>;
+  /** Throws when nothing was produced; AllowanceError when the provider's own allowance is used up. */
+  generate(kind: TaskKind, prompt: { system: string; prompt: string }): Promise<{ text: string; cutOff: boolean }>;
+}
+
+export class AllowanceError extends Error {}
+
+/**
+ * Daily requests. The total keeps a day within Cloudflare's free allowance of 10,000
+ * neurons; the network limit is generous because mobile networks share addresses.
+ */
+export const DEFAULT_LIMITS: Limits = { device: 10, network: 40, total: 250 };
+const MAX_BODY_CHARS = 60_000;
+
+export interface LimitSettings {
+  AI_DEVICE_LIMIT?: string;
+  AI_NETWORK_LIMIT?: string;
+  AI_DAILY_LIMIT?: string;
+}
+
+export function limitsFrom(env: LimitSettings, defaults = DEFAULT_LIMITS): Limits {
+  const read = (value: string | undefined, fallback: number) => (value && /^\d+$/.test(value.trim()) ? Number(value) : fallback);
+  return {
+    device: read(env.AI_DEVICE_LIMIT, defaults.device),
+    network: read(env.AI_NETWORK_LIMIT, defaults.network),
+    total: read(env.AI_DAILY_LIMIT, defaults.total),
+  };
+}
+
+export const json = (body: unknown, status = 200) =>
+  Response.json(body, { status, headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
+
+const nextMidnightUtc = (now: Date) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)).toISOString();
+
+const BLOCKED: Record<keyof Limits, string> = {
+  device: 'You’ve used today’s free AI requests on this device.',
+  network: 'Today’s free AI requests for your network are used up.',
+  total: 'Today’s free AI allowance, shared by everyone, is used up.',
+};
+
+const UNAVAILABLE = 'The free AI is busy or unavailable. Try again in a moment.';
+
+/** Browsers send Origin on every POST; refusing others stops other sites using the allowance. */
+function fromThisSite(request: Request): boolean {
+  try {
+    return new URL(request.headers.get('origin') ?? '').host === (request.headers.get('host') ?? new URL(request.url).host);
+  } catch {
+    return false;
+  }
+}
+
+const logFailure = (what: string, error: unknown) => console.error(`${what}:`, (error instanceof Error ? error.message : String(error)).slice(0, 200));
+
+/** `service` is null where the site's owner has not set the built-in AI up. */
+export async function handleAi(request: Request, service: AiService | null, ip: string, now = new Date()): Promise<Response> {
+  const count = (action: LimitRequest['action']) =>
+    service!.count({
+      action,
+      day: now.toISOString().slice(0, 10),
+      ip,
+      device: (request.headers.get('x-device-id') ?? '').slice(0, 64),
+      limits: service!.limits,
+    });
+
+  if (request.method === 'GET') {
+    if (!service) return json({ available: false });
+    try {
+      const { remaining } = await count('peek');
+      return json({ available: true, service: service.id, remaining, limit: service.limits.device, resetsAt: nextMidnightUtc(now) });
+    } catch (error) {
+      logFailure('Counting AI requests failed', error);
+      return json({ available: false });
+    }
+  }
+  if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
+  if (!service) return json({ error: 'The free AI is not set up on this site.' }, 404);
+  if (!fromThisSite(request)) return json({ error: 'Requests must come from this site.' }, 403);
+  if (!request.headers.get('content-type')?.includes('application/json')) return json({ error: 'Send JSON.' }, 415);
+  const raw = await request.text();
+  if (raw.length > MAX_BODY_CHARS) return json({ error: 'That is too much text for one request.' }, 413);
+
+  let kind: TaskKind;
+  let built: { system: string; prompt: string };
+  try {
+    const body = JSON.parse(raw) as { task?: unknown; input?: unknown; retry?: unknown };
+    if (!isTaskKind(body.task)) return json({ error: 'Unknown task.' }, 400);
+    kind = body.task;
+    built = buildPrompt(kind, body.input);
+    if (body.retry) built.prompt += `\n\n${RETRY_NOTE}`;
+  } catch {
+    return json({ error: 'The request was not understood. Reload the page and try again.' }, 400);
+  }
+
+  let taken: LimitReply;
+  try {
+    taken = await count('take');
+  } catch (error) {
+    // Without a count there is no limit, so refuse rather than run up a bill.
+    logFailure('Counting AI requests failed', error);
+    return json({ error: UNAVAILABLE }, 503);
+  }
+  if (!taken.ok) return json({ error: BLOCKED[taken.blockedBy ?? 'total'], resetsAt: nextMidnightUtc(now) }, 429);
+
+  let reply: { text: string; cutOff: boolean };
+  try {
+    reply = await service.generate(kind, built);
+  } catch (error) {
+    logFailure('Built-in AI failed', error);
+    // Nothing was produced, so it doesn't count against anyone.
+    await count('refund').catch((e: unknown) => logFailure('Refund failed', e));
+    if (error instanceof AllowanceError) return json({ error: BLOCKED.total, resetsAt: nextMidnightUtc(now) }, 429);
+    return json({ error: UNAVAILABLE }, 502);
+  }
+  if (reply.cutOff) return json({ error: 'The answer was cut off. Try with less text, such as fewer bullet points.' }, 502);
+  if (!reply.text) return json({ error: 'The free AI gave an empty answer. Try again.' }, 502);
+  return json({ text: reply.text, remaining: taken.remaining });
+}

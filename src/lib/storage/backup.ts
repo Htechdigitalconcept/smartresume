@@ -8,7 +8,7 @@ import { coverLetterSchema, jobPostingSchema, resumeSchema, resumeVersionSchema 
 import { forgetSyncBase } from '@/lib/sync/memory';
 import { database, destroyDatabase } from './db';
 import { emitChange } from './events';
-import { listJobs, listLetters, listResumes, listVersions } from './repo';
+import { listAllVersions, listJobs, listLetters, listResumes, listUnreadable } from './repo';
 import { loadPreferences, preferencesSchema, savePreferences } from './settings';
 
 export const backupSchema = z.object({
@@ -20,21 +20,22 @@ export const backupSchema = z.object({
   jobs: z.array(jobPostingSchema).default([]),
   letters: z.array(coverLetterSchema).default([]),
   preferences: preferencesSchema.optional(),
+  /** exactly as stored: documents this version of the app can't open, kept so they aren't lost */
+  unreadable: z.array(z.object({ store: z.enum(['resumes', 'versions', 'jobs', 'letters']), record: z.looseObject({ id: z.string() }) })).default([]),
 });
 export type Backup = z.infer<typeof backupSchema>;
 
 export async function exportBackup(): Promise<Backup> {
-  const resumes = await listResumes();
-  const versions = (await Promise.all(resumes.map((r) => listVersions(r.id)))).flat();
   return {
     app: 'smartresume',
     format: 1,
     exportedAt: nowIso(),
-    resumes,
-    versions,
+    resumes: await listResumes(),
+    versions: await listAllVersions(),
     jobs: await listJobs(),
     letters: await listLetters(),
     preferences: await loadPreferences(),
+    unreadable: await listUnreadable(),
   };
 }
 
@@ -48,7 +49,7 @@ export function parseBackup(json: string): Backup {
   // A single exported resume is also accepted.
   const single = resumeSchema.safeParse(data);
   if (single.success && typeof data === 'object' && data && 'sections' in data) {
-    return { app: 'smartresume', format: 1, exportedAt: nowIso(), resumes: [single.data], versions: [], jobs: [], letters: [] };
+    return { app: 'smartresume', format: 1, exportedAt: nowIso(), resumes: [single.data], versions: [], jobs: [], letters: [], unreadable: [] };
   }
   const parsed = backupSchema.safeParse(data);
   if (!parsed.success) throw new Error('That file is not a SmartResume backup, or it was edited and no longer matches the format.');
@@ -90,6 +91,10 @@ export async function restoreBackup(backup: Backup, mode: 'merge' | 'replace'): 
     }
   }
   for (const version of backup.versions) await tx.objectStore('versions').put(version);
+  // Never over a document that is there: the copy on this device may be the good one.
+  for (const { store, record } of backup.unreadable) {
+    if (!(await tx.objectStore(store).get(record.id))) await tx.objectStore(store).put(record as never);
+  }
   await tx.done;
   if (mode === 'replace') {
     if (backup.preferences) await savePreferences(backup.preferences);

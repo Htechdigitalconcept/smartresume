@@ -1,6 +1,6 @@
 /**
- * Counts built-in AI requests per day, in one Durable Object so the limits hold across
- * Cloudflare's locations. Only today's counts are kept, and addresses are stored as
+ * Counts built-in AI requests per day. On Cloudflare it runs in one Durable Object so the
+ * limits hold across locations. Only today's counts are kept, and addresses are stored as
  * salted hashes with a salt that is thrown away each day.
  */
 
@@ -53,7 +53,7 @@ export function networkOf(ip: string): string {
     .join(':');
 }
 
-async function fingerprint(value: string): Promise<string> {
+export async function fingerprint(value: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return [...new Uint8Array(digest).slice(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
@@ -103,4 +103,30 @@ export class AiLimiter {
   async fetch(request: Request): Promise<Response> {
     return Response.json(await this.count((await request.json()) as LimitRequest));
   }
+}
+
+function memoryStorage(): LimiterStorage {
+  const data = new Map<string, unknown>();
+  return {
+    get: (async (key: string | string[]) =>
+      Array.isArray(key) ? new Map(key.filter((k) => data.has(k)).map((k) => [k, data.get(k)])) : data.get(key)) as LimiterStorage['get'],
+    async put(entries) {
+      for (const [key, value] of Object.entries(entries)) data.set(key, value);
+    },
+    async deleteAll() {
+      data.clear();
+    },
+  };
+}
+
+/** The same counts held in memory, for hosts without Durable Objects. Lost when the process stops. */
+export function memoryCounter(): (request: LimitRequest) => Promise<LimitReply> {
+  const limiter = new AiLimiter({ storage: memoryStorage() });
+  // A Durable Object handles one request at a time; here they have to queue.
+  let last: Promise<unknown> = Promise.resolve();
+  return (request) => {
+    const reply = last.then(() => limiter.count(request));
+    last = reply.catch(() => undefined);
+    return reply;
+  };
 }

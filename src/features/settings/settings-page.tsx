@@ -9,15 +9,15 @@ import { useDocumentTitle } from '@/hooks/use-media-query';
 import { useSync } from '@/hooks/use-sync';
 import { useStored } from '@/hooks/use-stored';
 import { loadAiSettings } from '@/lib/ai/settings';
-import { downloadBytes } from '@/lib/export';
 import { formatDate } from '@/lib/model/dates';
 import { DATE_FORMATS } from '@/lib/model/schema';
-import { exportBackup, parseBackup, restoreBackup, wipeAllData } from '@/lib/storage/backup';
+import { parseBackup, restoreBackup, wipeAllData } from '@/lib/storage/backup';
 import { loadPreferences, savePreferences, type Preferences } from '@/lib/storage/settings';
 import { signOut } from '@/lib/sync/controller';
 import { debounce, errorMessage, plural } from '@/lib/utils';
 import { ProfileForm } from '../editor/profile-form';
 import { AiSettingsCard } from './ai-settings';
+import { downloadBackup } from './download-backup';
 import { SyncCard } from './sync-card';
 
 export function SettingsPage() {
@@ -109,9 +109,7 @@ function DataCard({ onRestored }: { onRestored: () => void }) {
   }, []);
 
   const backup = async () => {
-    const data = await exportBackup();
-    const name = `smartresume-backup-${data.exportedAt.slice(0, 10)}.json`;
-    downloadBytes(new TextEncoder().encode(JSON.stringify(data, null, 2)), name, 'application/json');
+    const data = await downloadBackup();
     toast.success(`Backed up ${plural(data.resumes.length, 'resume')}`);
   };
 

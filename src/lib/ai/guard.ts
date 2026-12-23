@@ -9,24 +9,64 @@ export interface FactCheck {
   newTerms: string[];
 }
 
-const WORD_NUMBERS: Record<string, number> = {
-  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
-  twenty: 20, thirty: 30, forty: 40, fifty: 50, dozen: 12, hundred: 100, thousand: 1000, million: 1e6, half: 50,
+const UNITS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+const TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+const SCALES: Record<string, number> = { hundred: 100, thousand: 1e3, k: 1e3, million: 1e6, m: 1e6, billion: 1e9, bn: 1e9 };
+
+/** What a figure measures: "40 staff" is no support for "40%". */
+type Measure = 'count' | 'percent' | 'money' | 'time' | 'times';
+
+interface Figure {
+  raw: string;
+  value: number;
+  measure: Measure;
+}
+
+const wordValue = (word: string): number => {
+  const [first = '', second = ''] = word.split(/[\s-]+/);
+  if (first === 'half') return 50;
+  if (first === 'dozen') return 12;
+  if (first in SCALES) return SCALES[first]!;
+  if (TENS.includes(first)) return (TENS.indexOf(first) + 2) * 10 + (second ? UNITS.indexOf(second) : 0);
+  return UNITS.indexOf(first);
 };
 
-function numbersIn(text: string): Map<string, number> {
-  const found = new Map<string, number>();
-  for (const m of text.matchAll(/(\d[\d,]*(?:\.\d+)?)\s*(k\b|m\b|bn\b|million\b|thousand\b|billion\b)?/gi)) {
-    const scale = { k: 1e3, thousand: 1e3, m: 1e6, million: 1e6, bn: 1e9, billion: 1e9 }[m[2]?.toLowerCase() ?? ''] ?? 1;
-    found.set(m[0].trim(), Number(m[1]!.replace(/,/g, '')) * scale);
+const WORDS = `(?:${TENS.join('|')})(?:[\\s-](?:${UNITS.slice(1, 10).join('|')}))?|${UNITS.slice(1).join('|')}|half|dozen|hundred|thousand|million`;
+const CURRENCY = 'us\\$|\\$|£|€|₦|₵|₹|\\b(?:ngn|usd|gbp|eur|ghs|kes|zar|inr)\\s?|\\bn(?=\\d)';
+const FIGURE = new RegExp(
+  `(?<money>${CURRENCY})?\\s?(?:(?<![\\p{L}\\d])(?<word>${WORDS})\\b|(?<digits>\\d[\\d,]*(?:\\.\\d+)?))` +
+    `(?:[\\s-]?(?<scale>k|m|bn|hundred|thousand|million|billion)\\b)?\\+?` +
+    `(?:(?<range>\\s?(?:-|–|—|to)\\s?\\d[\\d,.]*\\s?)?(?<percent>\\s?%|[\\s-]per\\s?cent)` +
+    `|\\s?(?<times>x\\b|×|-?fold\\b|times\\b)` +
+    `|[\\s-](?<time>(?:year|yr|month|week|day|hour|hr|minute|min)s?\\b)` +
+    `|\\s(?<moneyAfter>naira|dollars?|pounds?|euros?|cedis?|shillings?|rand|rupees?)\\b)?`,
+  'giu',
+);
+
+function figuresIn(text: string): Figure[] {
+  const found: Figure[] = [];
+  FIGURE.lastIndex = 0;
+  for (let m = FIGURE.exec(text); m; m = FIGURE.exec(text)) {
+    const g = m.groups!;
+    // "30-40%" is two percentages: go back for the second.
+    if (g.range) FIGURE.lastIndex = m.index + m[0].length - g.range.length - g.percent!.length;
+    const word = g.word?.toLowerCase();
+    const number = word ? wordValue(word) : Number(g.digits!.replace(/,/g, ''));
+    const measure: Measure =
+      g.percent || word === 'half' ? 'percent' : g.times ? 'times' : g.money || g.moneyAfter ? 'money' : g.time ? 'time' : 'count';
+    found.push({ raw: m[0].trim(), value: number * (SCALES[g.scale?.toLowerCase() ?? ''] ?? 1), measure });
   }
   return found;
 }
 
 export function newNumbers(source: string, output: string): string[] {
-  const known = new Set(numbersIn(source).values());
-  for (const word of source.toLowerCase().match(/\b[a-z]+\b/g) ?? []) if (word in WORD_NUMBERS) known.add(WORD_NUMBERS[word]!);
-  return [...numbersIn(output)].filter(([, value]) => !known.has(value)).map(([raw]) => raw);
+  const known = new Set(figuresIn(source).map((f) => `${f.measure}:${f.value}`));
+  const supported = ({ measure, value }: Figure) =>
+    known.has(`${measure}:${value}`) ||
+    // "₦5 million" may be repeated as "5 million", but not the other way round.
+    (measure === 'count' && known.has(`money:${value}`));
+  const invented = figuresIn(output).filter((f) => !supported(f) && !/^one$/i.test(f.raw));
+  return [...new Set(invented.map((f) => f.raw))];
 }
 
 const COMMON_CAPITALS = new Set(

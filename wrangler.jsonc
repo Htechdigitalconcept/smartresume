@@ -17,6 +17,6 @@
   // Counts requests so one person can't use up the day's free allowance.
   "durable_objects": { "bindings": [{ "name": "AI_LIMITER", "class_name": "AiLimiter" }] },
   "exports": { "AiLimiter": { "type": "durable-object", "storage": "sqlite" } }
-  // Optional overrides of the daily limits and model (defaults are in worker/index.ts):
+  // Optional overrides of the daily limits and model (defaults are in server/handler.ts and worker/index.ts):
   // "vars": { "AI_DEVICE_LIMIT": "10", "AI_NETWORK_LIMIT": "40", "AI_DAILY_LIMIT": "250", "AI_MODEL": "@cf/google/gemma-4-26b-a4b-it" }
 }

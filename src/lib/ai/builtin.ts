@@ -1,6 +1,6 @@
 /**
- * The site's own free AI, served by worker/. It exists only where that server is deployed:
- * elsewhere the status check fails and the app doesn't offer it.
+ * The site's own free AI, served by worker/ (Cloudflare) or api/ (Vercel). It exists only
+ * where one of those is set up: elsewhere the status check fails and the app doesn't offer it.
  */
 import { newId } from '@/lib/model/ids';
 import type { TaskKind } from './prompts';
@@ -8,7 +8,20 @@ import { AiError, type Fetcher } from './providers';
 
 export const BUILTIN_URL = `${import.meta.env.BASE_URL}api/ai`;
 
+/** Who processes the text, which depends on where the site is hosted. */
+export type BuiltinService = 'cloudflare' | 'gemini' | 'unknown';
+
+export const SERVICES: Record<BuiltinService, { name: string; privacy: string }> = {
+  cloudflare: { name: 'Cloudflare’s AI service', privacy: 'Cloudflare says it does not store this text or train on it.' },
+  gemini: {
+    name: 'Google’s Gemini AI',
+    privacy: 'Google may keep this text, use it to improve its products and have people review it, so leave out anything confidential.',
+  },
+  unknown: { name: 'the AI service this site uses', privacy: 'Ask whoever runs this site how that service handles your text.' },
+};
+
 export interface BuiltinStatus {
+  service: BuiltinService;
   /** requests this device has left today */
   remaining: number;
   limit: number;
@@ -34,8 +47,9 @@ export async function builtinStatus(fetcher: Fetcher = fetch): Promise<BuiltinSt
     const response = await fetcher(BUILTIN_URL, { headers: { 'x-device-id': deviceId() }, signal: AbortSignal.timeout(8000) });
     // A static host answers with a 404 or the app's own HTML page.
     if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return null;
-    const body = (await response.json()) as BuiltinStatus & { available?: boolean };
-    return body.available ? { remaining: body.remaining, limit: body.limit, resetsAt: body.resetsAt } : null;
+    const body = (await response.json()) as Omit<BuiltinStatus, 'service'> & { service?: string; available?: boolean };
+    const service = body.service === 'cloudflare' || body.service === 'gemini' ? body.service : 'unknown';
+    return body.available ? { service, remaining: body.remaining, limit: body.limit, resetsAt: body.resetsAt } : null;
   } catch {
     return null;
   }
@@ -59,6 +73,7 @@ export async function runBuiltin(
     });
   } catch (error) {
     if ((error as Error).name === 'AbortError') throw error;
+    if ((error as Error).name === 'TimeoutError') throw new AiError('network', 'The free AI took too long to answer. Try again.', { cause: error });
     throw new AiError('network', 'Could not reach the free AI. Check your internet connection.', { cause: error });
   }
   const body = (await response.json().catch(() => null)) as { text?: string; error?: string; resetsAt?: string } | null;

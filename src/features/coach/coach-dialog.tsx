@@ -249,7 +249,7 @@ function Coach({ target, item, resume, update, onClose }: { target: CoachTarget;
         {ai.active && (
           <p className="mt-2 text-xs text-slate-500">
             Your answers, this job’s title and bullets{resume.target.jobId ? ' and the target job advert' : ''} are sent to{' '}
-            {ai.active.id === 'builtin' ? 'Cloudflare’s AI service' : ai.label}.
+            {ai.sentTo}.
           </p>
         )}
       </div>

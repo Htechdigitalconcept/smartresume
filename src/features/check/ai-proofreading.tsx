@@ -95,7 +95,7 @@ export function AiProofreading({
                 {state.status === 'idle' ? 'Proofread with AI' : 'Check again'}
               </Button>
               <p className="text-xs text-slate-500">
-                Sends your resume’s text lines, not your name or contact details, to {ai.active.id === 'builtin' ? 'Cloudflare’s AI service' : ai.label}.
+                Sends your resume’s text lines, not your name or contact details, to {ai.sentTo}.
               </p>
             </div>
           </>

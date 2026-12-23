@@ -1,38 +1,23 @@
-import { HelpCircle, RefreshCw, ShieldAlert, Sparkles, Wand2 } from 'lucide-react';
+import { RefreshCw, Sparkles, Wand2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Badge, Callout, Spinner } from '@/components/ui/card';
-import { Textarea } from '@/components/ui/form';
 import { Dialog } from '@/components/ui/overlay';
 import { findSection, type AssistantRequest, type Update } from '@/features/editor/actions';
-import type { FactCheck } from '@/lib/ai/guard';
-import { PROVIDERS } from '@/lib/ai/providers';
 import type { ActiveProvider } from '@/lib/ai/settings';
 import type { JobPosting, Resume, Section } from '@/lib/model/schema';
 import { getJob, saveVersion } from '@/lib/storage/repo';
 import { errorMessage, plural } from '@/lib/utils';
 import { BuiltinOffer } from './builtin-offer';
-import { DiffText } from './diff-text';
 import { buildProposal, type Proposal } from './proposals';
+import { acceptedBullets, BulletReview, draftBullets, draftSummary, SummaryReview } from './review';
 import { useAiProvider } from './use-ai';
 
 const titles = { summary: 'Professional summary', bullets: 'Improve bullet points', skills: 'Organise skills' };
 
 /** The coach has its own dialog. */
 export type WritingRequest = Exclude<AssistantRequest, { kind: 'coach' }>;
-
-function Concerns({ check }: { check: FactCheck | null }) {
-  if (!check || (!check.newNumbers.length && !check.newTerms.length)) return null;
-  return (
-    <p className="flex items-start gap-1.5 text-xs font-medium text-amber-700">
-      <ShieldAlert className="mt-px size-3.5 shrink-0" aria-hidden />
-      Not found in your resume: {[...check.newNumbers, ...check.newTerms].join(', ')}. Only keep these if they are true.
-    </p>
-  );
-}
-
-const concerning = (check: FactCheck | null) => Boolean(check && (check.newNumbers.length || check.newTerms.length));
 
 export function AssistantDialog({
   request,
@@ -55,7 +40,7 @@ export function AssistantDialog({
       className="max-w-2xl"
     >
       {request && !ai.loading && (
-        <AssistantBody key={JSON.stringify(request)} request={request} resume={resume} update={update} onClose={onClose} active={ai.active} label={ai.label} />
+        <AssistantBody key={JSON.stringify(request)} request={request} resume={resume} update={update} onClose={onClose} active={ai.active} label={ai.label} sentTo={ai.sentTo} />
       )}
     </Dialog>
   );
@@ -68,6 +53,7 @@ function AssistantBody({
   onClose,
   active,
   label,
+  sentTo,
 }: {
   request: WritingRequest;
   resume: Resume;
@@ -75,6 +61,7 @@ function AssistantBody({
   onClose: () => void;
   active: ActiveProvider | null;
   label: string;
+  sentTo: string;
 }) {
   const [useRules, setUseRules] = useState(!active);
   const [attempt, setAttempt] = useState(0);
@@ -99,7 +86,6 @@ function AssistantBody({
   }, [key, request, useRules, active]);
 
   const loading = state.key !== key;
-  const provider = !useRules && active ? PROVIDERS[active.id] : null;
 
   const applied = async () => {
     await saveVersion(snapshot.current, 'before-ai', useRules ? 'Before writing suggestions' : 'Before AI changes');
@@ -127,9 +113,9 @@ function AssistantBody({
         </span>
       </div>
 
-      {provider && (
+      {!useRules && active && (
         <p className="text-xs text-slate-500">
-          The text needed for this task is sent to {provider.id === 'builtin' ? 'Cloudflare’s AI service' : provider.label}. Your name and contact details are
+          The text needed for this task is sent to {sentTo}. Your name and contact details are
           not included.
         </p>
       )}
@@ -172,43 +158,24 @@ function SummaryProposal({
   sectionId: string;
   onApplied: () => Promise<void>;
 }) {
-  const [choice, setChoice] = useState(0);
-  const [drafts, setDrafts] = useState(() => proposal.options.map((o) => o.text));
+  const [value, setValue] = useState(() => draftSummary(proposal.options));
+  const text = value.drafts[value.choice ?? 0]?.trim();
 
   const apply = async () => {
     await onApplied();
     update((d) => {
       const section = findSection(d, sectionId);
-      if (section?.type === 'summary') section.content = drafts[choice]!.trim();
+      if (section?.type === 'summary' && text) section.content = text;
     });
     toast.success('Summary updated');
   };
 
   return (
     <div className="space-y-3">
-      {proposal.current.trim() && (
-        <div className="rounded-lg bg-slate-50 p-3">
-          <p className="mb-1 text-xs font-semibold text-slate-500">Current</p>
-          <p className="text-[13px] text-slate-600">{proposal.current}</p>
-        </div>
-      )}
-      <fieldset className="space-y-3">
-        <legend className="sr-only">Choose a summary</legend>
-        {proposal.options.map((option, i) => (
-          <label key={i} className={`block space-y-2 rounded-lg border p-3 ${choice === i ? 'border-brand-500 bg-brand-50/40' : 'border-slate-200'}`}>
-            <span className="flex items-center gap-2 text-[13px] font-semibold text-slate-800">
-              <input type="radio" name="summary" checked={choice === i} onChange={() => setChoice(i)} className="accent-brand-600" />
-              Option {i + 1}
-              <span className="font-normal text-slate-400">{plural(drafts[i]!.trim().split(/\s+/).length, 'word')}</span>
-            </span>
-            <Textarea aria-label={`Option ${i + 1} text`} value={drafts[i]} onChange={(e) => setDrafts(drafts.map((d, j) => (j === i ? e.target.value : d)))} onFocus={() => setChoice(i)} />
-            <Concerns check={option.check} />
-          </label>
-        ))}
-      </fieldset>
+      <SummaryReview current={proposal.current} options={proposal.options} value={value} onChange={setValue} />
       <div className="flex justify-end">
-        <Button variant="primary" onClick={() => void apply()} disabled={!drafts[choice]?.trim()}>
-          Use option {choice + 1}
+        <Button variant="primary" onClick={() => void apply()} disabled={!text}>
+          Use option {(value.choice ?? 0) + 1}
         </Button>
       </div>
     </div>
@@ -226,50 +193,29 @@ function BulletProposal({
   request: AssistantRequest;
   onApplied: () => Promise<void>;
 }) {
-  const [rows, setRows] = useState(() => proposal.rows.map((r) => ({ ...r, use: r.text !== r.original && !concerning(r.check) })));
-  const selected = rows.filter((r) => r.use);
+  const [rows, setRows] = useState(() => draftBullets(proposal.rows));
+  const accepted = acceptedBullets(rows);
 
   const apply = async () => {
     if (request.kind !== 'bullets') return;
     await onApplied();
-    const texts = new Map(selected.map((r) => [r.id, r.text.trim()]));
     update((d) => {
       const section = findSection(d, request.sectionId);
       if (!section || section.type === 'summary') return;
       for (const item of section.items) {
         if (item.id !== request.itemId || !('bullets' in item)) continue;
-        for (const b of item.bullets) b.text = texts.get(b.id) || b.text;
+        for (const b of item.bullets) b.text = accepted.get(b.id) ?? b.text;
       }
     });
-    toast.success(`${plural(selected.length, 'bullet')} updated`);
+    toast.success(`${plural(accepted.size, 'bullet')} updated`);
   };
-
-  const patch = (index: number, value: Partial<(typeof rows)[number]>) => setRows(rows.map((r, i) => (i === index ? { ...r, ...value } : r)));
 
   return (
     <div className="space-y-3">
-      {rows.map((row, i) => (
-        <div key={row.id} className="space-y-2 rounded-lg border border-slate-200 p-3">
-          <label className="flex items-center gap-2 text-[13px] font-semibold text-slate-800">
-            <input type="checkbox" checked={row.use} onChange={(e) => patch(i, { use: e.target.checked })} className="size-4 accent-brand-600" />
-            Apply to bullet {i + 1}
-            {row.text === row.original && <span className="font-normal text-slate-400">· already clear</span>}
-          </label>
-          {row.text !== row.original && <DiffText before={row.original} after={row.text} />}
-          <Textarea aria-label={`Suggested bullet ${i + 1}`} rows={2} value={row.text} onChange={(e) => patch(i, { text: e.target.value, use: true })} />
-          {row.changes.length > 0 && <p className="text-xs text-slate-500">{row.changes.join(' · ')}</p>}
-          <Concerns check={row.check} />
-          {row.questions.map((q) => (
-            <p key={q} className="flex items-start gap-1.5 text-xs text-sky-700">
-              <HelpCircle className="mt-px size-3.5 shrink-0" aria-hidden />
-              {q} Edit the line above to add it if you know.
-            </p>
-          ))}
-        </div>
-      ))}
+      <BulletReview rows={rows} onChange={setRows} />
       <div className="flex justify-end">
-        <Button variant="primary" onClick={() => void apply()} disabled={!selected.length}>
-          Apply {plural(selected.length, 'change')}
+        <Button variant="primary" onClick={() => void apply()} disabled={!accepted.size}>
+          Apply {plural(accepted.size, 'change')}
         </Button>
       </div>
     </div>
