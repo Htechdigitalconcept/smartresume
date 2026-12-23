@@ -245,6 +245,12 @@ export function AppShell() {
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
           <Outlet />
         </div>
+        <footer className="border-t border-slate-200/70 px-4 py-4 text-center text-xs text-slate-500 sm:px-6 lg:px-8">
+          Built by{' '}
+          <a href="https://htechdc.vercel.app/" target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 hover:underline">
+            Htech
+          </a>
+        </footer>
       </main>
     </div>
   );
