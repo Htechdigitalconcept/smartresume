@@ -10,8 +10,11 @@ import { useDocumentTitle } from '@/hooks/use-media-query';
 import { useStored } from '@/hooks/use-stored';
 import { useDeletionNote } from '@/hooks/use-sync';
 import { STATUS_LABELS } from '@/lib/applications';
+import { runTask, bulletsTask, summaryTask } from '@/lib/ai/tasks';
 import { matchResume } from '@/lib/ats/match';
 import { tailorResume } from '@/lib/ats/tailor';
+import { useAiProvider } from '../ai/use-ai';
+import { experienceItems } from '@/lib/model/query';
 import { createJob } from '@/lib/model/factory';
 import type { JobPosting, Resume } from '@/lib/model/schema';
 import { deleteJob, getJob, listJobs, listResumes, logActivity, saveJob, saveResume, saveVersion } from '@/lib/storage/repo';
@@ -159,17 +162,76 @@ function JobForm({ job, onSaved }: { job?: JobPosting; onSaved: (id: string) => 
 
 function Results({ job, resume }: { job: JobPosting; resume: Resume }) {
   const match = useMemo(() => matchResume(resume, job), [resume, job]);
+  const ai = useAiProvider();
   const navigate = useNavigate();
   const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
   const [reorderBullets, setReorderBullets] = useState(true);
   const [reorderSkills, setReorderSkills] = useState(true);
+  const [updateHeadline, setUpdateHeadline] = useState(true);
+  const [rewriteSummary, setRewriteSummary] = useState(true);
+  const [enrichExperience, setEnrichExperience] = useState(true);
   const [busy, setBusy] = useState(false);
   const addable = match.missing.filter((k) => k.kind !== 'soft');
 
   const tailor = async () => {
     setBusy(true);
     try {
-      const copy = tailorResume(resume, job, [...match.matched, ...match.missing], { addSkills: [...confirmed], reorderBullets, reorderSkills });
+      let summaryOverride: string | undefined;
+      let addExperienceBullets: { itemId: string; bullets: string[] } | undefined;
+
+      if (rewriteSummary) {
+        if (ai.active) {
+          try {
+            const generated = await runTask(ai.active, summaryTask(resume, { job }));
+            const first = generated.data.summaries[0];
+            if (first?.trim()) summaryOverride = first.trim();
+          } catch {
+            // Fall through to rule-based summary below if AI fails.
+          }
+        }
+        if (!summaryOverride) {
+          const topSkills = [...confirmed, ...match.matched.map((k) => k.term)].slice(0, 4);
+          const role = job.title.trim() || resume.profile.headline.trim() || 'professional';
+          const company = job.company.trim() ? ` at ${job.company.trim()}` : '';
+          summaryOverride = topSkills.length
+            ? `Results-driven ${role} bringing proven strengths in ${topSkills.join(', ')}. Eager to contribute measurable impact${company}.`
+            : `Results-driven ${role} focused on delivering strong outcomes aligned with the requirements${company}.`;
+        }
+      }
+
+      if (enrichExperience && ai.active) {
+        const latest = experienceItems(resume)[0];
+        if (latest) {
+          try {
+            const currentBullets = latest.bullets.map((b) => b.text).filter(Boolean);
+            const result = await runTask(
+              ai.active,
+              bulletsTask({
+                title: latest.title,
+                organization: latest.organization,
+                current: latest.current,
+                bullets: currentBullets,
+                job,
+              }),
+            );
+            const suggested = result.data.bullets.map((b) => b.improved.trim()).filter(Boolean);
+            if (suggested.length) {
+              addExperienceBullets = { itemId: latest.id, bullets: suggested.slice(0, 2) };
+            }
+          } catch {
+            // Keep existing bullets intact if AI call fails.
+          }
+        }
+      }
+
+      const copy = tailorResume(resume, job, [...match.matched, ...match.missing], {
+        addSkills: [...confirmed],
+        reorderBullets,
+        reorderSkills,
+        updateHeadline,
+        summaryOverride,
+        addExperienceBullets,
+      });
       const saved = await saveResume(copy);
       await saveVersion(saved, 'before-tailor', 'Tailored copy, before edits');
       await logActivity('tailor', `Tailored “${resume.name}” for ${job.title || 'a job'}`, saved.id);
@@ -283,6 +345,17 @@ function Results({ job, resume }: { job: JobPosting; resume: Resume }) {
       <Card>
         <CardHeader title="Tailor a copy" description="Your original stays exactly as it is." />
         <CardBody className="space-y-3">
+          <Switch checked={updateHeadline} onCheckedChange={setUpdateHeadline} label="Update resume headline to match the job title" />
+          <Switch checked={rewriteSummary} onCheckedChange={setRewriteSummary} label="Rewrite professional summary for this job post" />
+          <Switch
+            checked={enrichExperience}
+            onCheckedChange={setEnrichExperience}
+            label={
+              ai.active
+                ? 'Add job-related task bullets to latest experience (keeps title & company)'
+                : 'Add job-related task bullets to latest experience (requires AI)'
+            }
+          />
           <Switch checked={reorderBullets} onCheckedChange={setReorderBullets} label="Put the most relevant bullets first" />
           <Switch checked={reorderSkills} onCheckedChange={setReorderSkills} label="Put the most relevant skills first" />
           <div className="flex flex-wrap gap-2 pt-1">
