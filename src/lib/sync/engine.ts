@@ -56,8 +56,10 @@ export interface SyncResult {
   removed: number;
   /** copies preserved because both sides had changed */
   kept: number;
-  /** documents that could not be read or are too large to upload */
+  /** documents from the server that could not be read */
   skipped: number;
+  /** names of documents that exist only here because the server would refuse their size */
+  tooLarge: string[];
 }
 
 type LocalDoc = Resume | JobPosting | CoverLetter;
@@ -74,6 +76,7 @@ const time = (iso: string) => Date.parse(iso);
 const toIso = (value: string | number) => new Date(value).toISOString();
 const keyOf = (item: DocRef) => `${item.kind}:${item.id}`;
 const sameVersion = (a: string, b: string | undefined) => Boolean(b) && time(a) === time(b!);
+const nameOf = (doc: LocalDoc) => ('name' in doc ? doc.name : doc.title || doc.company) || 'Untitled';
 const tooLarge = (doc: LocalDoc) => new TextEncoder().encode(JSON.stringify(doc)).length > MAX_BYTES;
 
 const sameContent = (a: object, b: object) => stable({ ...a, updatedAt: '' }) === stable({ ...b, updatedAt: '' });
@@ -129,7 +132,7 @@ async function keepCopy(kind: SyncKind, doc: LocalDoc, from: 'this' | 'other'): 
 }
 
 export async function syncDocuments(remote: RemoteStore, base: SyncBase = {}): Promise<{ result: SyncResult; base: SyncBase }> {
-  const result: SyncResult = { downloaded: 0, uploaded: 0, removed: 0, kept: 0, skipped: 0 };
+  const result: SyncResult = { downloaded: 0, uploaded: 0, removed: 0, kept: 0, skipped: 0, tooLarge: [] };
   const [meta, local, tombstones] = await Promise.all([remote.list(), localDocuments(), listTombstones()]);
   const deletedHere = new Map(tombstones.map((t) => [keyOf(t), t.at]));
 
@@ -145,8 +148,10 @@ export async function syncDocuments(remote: RemoteStore, base: SyncBase = {}): P
     const updatedAt = over && time(doc.updatedAt) <= time(over) ? toIso(time(over) + 1) : doc.updatedAt;
     const data = { ...doc, updatedAt };
     if (tooLarge(data)) {
-      result.skipped++;
-      next[key] = doc.updatedAt;
+      result.tooLarge.push(nameOf(doc));
+      // Still unsent. Remember only which remote version it is ahead of, or the next run
+      // would take that older version for news and download it over this one.
+      if (over) next[key] = over;
       return;
     }
     if (updatedAt !== doc.updatedAt) {
@@ -173,7 +178,9 @@ export async function syncDocuments(remote: RemoteStore, base: SyncBase = {}): P
       } else pull.push({ item });
       continue;
     }
-    const localChanged = !sameVersion(mine.doc.updatedAt, known);
+    // Older versions of the app marked documents too large to upload as in step; the server's
+    // copy being the older one gives those away.
+    const localChanged = !sameVersion(mine.doc.updatedAt, known) || time(mine.doc.updatedAt) > time(item.updatedAt);
     if (item.deleted) {
       if (localChanged) await upload(mine, mine.doc, item.updatedAt);
       else remove.push({ ...mine, deletedAt: item.updatedAt });
@@ -248,6 +255,7 @@ export function describeResult(r: SyncResult) {
     r.removed && `${r.removed} removed`,
     r.kept && `${r.kept} kept as a second copy`,
     r.skipped && `${r.skipped} could not be synced`,
+    r.tooLarge.length && `too large to sync, so only on this device: ${r.tooLarge.map((name) => `“${name}”`).join(', ')}`,
   ].filter(Boolean);
   return parts.length ? parts.join(', ') : 'Everything is up to date';
 }
