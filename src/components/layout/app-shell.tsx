@@ -1,6 +1,7 @@
-import { BriefcaseBusiness, Cloud, CloudAlert, FileText, FileUp, LayoutTemplate, Mail, Menu, Settings, ShieldCheck, Sparkles, Target, Wand2, type LucideIcon } from 'lucide-react';
+import { BriefcaseBusiness, Cloud, CloudAlert, FileText, FileUp, LayoutTemplate, Mail, Menu, Settings, Share2, ShieldCheck, Sparkles, Target, Wand2, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigation } from 'react-router';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/overlay';
@@ -91,6 +92,36 @@ function AssistantStatus() {
   );
 }
 
+function ShareButton() {
+  const share = async () => {
+    const url = window.location.origin;
+    const data = {
+      title: 'SmartResume',
+      text: 'Build ATS-friendly resumes, cover letters and track applications — free and private. Created by Htech.',
+      url,
+    };
+    if (navigator.share) {
+      try {
+        await navigator.share(data);
+        return;
+      } catch (err) {
+        if ((err as DOMException)?.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success('App link copied to clipboard');
+    } catch {
+      toast.error('Could not copy link');
+    }
+  };
+  return (
+    <Button variant="ghost" size="icon-sm" aria-label="Share SmartResume" title="Share SmartResume" onClick={() => void share()}>
+      <Share2 className="size-4" />
+    </Button>
+  );
+}
+
 export function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false);
   const loading = useNavigation().state === 'loading';
@@ -103,8 +134,9 @@ export function AppShell() {
 
       <aside className="hidden w-60 shrink-0 flex-col justify-between border-r border-slate-200 bg-white p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh">
         <div className="space-y-6">
-          <div className="px-1">
+          <div className="flex items-center justify-between px-1">
             <Logo />
+            <ShareButton />
           </div>
           <Navigation />
         </div>
@@ -113,9 +145,12 @@ export function AppShell() {
 
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur lg:hidden">
         <Logo />
-        <Button variant="ghost" size="icon" aria-label="Open menu" onClick={() => setMenuOpen(true)}>
-          <Menu />
-        </Button>
+        <div className="flex items-center gap-1">
+          <ShareButton />
+          <Button variant="ghost" size="icon" aria-label="Open menu" onClick={() => setMenuOpen(true)}>
+            <Menu />
+          </Button>
+        </div>
       </header>
       <Dialog open={menuOpen} onOpenChange={setMenuOpen} title="Menu" variant="sheet" className="max-w-xs">
         <div className="space-y-6">
