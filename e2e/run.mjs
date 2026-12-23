@@ -216,6 +216,85 @@ try {
     await card(laptop, resumeId).waitFor();
   });
 
+  await step('tailor a copy without AI, choosing the wording', async () => {
+    await go(laptop, `/match?resume=${resumeId}`);
+    await laptop.getByRole('button', { name: 'Review a tailored copy' }).click();
+    const review = laptop.getByRole('dialog');
+    await review.getByRole('radio', { name: /Keep my current summary/ }).check();
+    await review.getByRole('button', { name: 'Create tailored copy' }).click();
+    assert.notEqual(await openEditor(laptop), resumeId);
+    await preview_(laptop).getByText('Edited on the phone today.').first().waitFor();
+    assert.equal(await preview_(laptop).getByText('Customer Success Manager').count(), 0, 'the job title was presented as the person’s own');
+  });
+
+  await step('tailor a copy with the built-in AI, which invents things', async () => {
+    const sent = [];
+    await laptop.route('**/api/ai', async (route) => {
+      if (route.request().method() === 'GET')
+        return route.fulfill({ json: { available: true, service: 'gemini', remaining: 9, limit: 15, resetsAt: '2030-01-01T00:00:00.000Z' } });
+      const { task, input } = route.request().postDataJSON();
+      sent.push(task);
+      const answer =
+        task === 'summary'
+          ? { summaries: ['Manager who served 987654 customers at Zylotronics.'] }
+          : { bullets: input.bullets.map((b, i) => ({ improved: i === 0 ? `Proudly ${b}` : `${b} and raised revenue by 73%` })) };
+      await route.fulfill({ json: { text: JSON.stringify(answer), remaining: 8 } });
+    });
+    await go(laptop, `/match?resume=${resumeId}`);
+    await laptop.getByText(/sent to Google’s Gemini AI/).waitFor();
+    await laptop.getByRole('button', { name: 'Use free AI' }).click();
+    await laptop.getByText(/are sent to Google’s Gemini AI/).waitFor();
+    assert.deepEqual(sent, [], 'text was sent before the user asked for suggestions');
+    await laptop.getByRole('button', { name: 'Review a tailored copy' }).click();
+    const review = laptop.getByRole('dialog');
+    await review.getByText(/Not found in your resume: 987654, Zylotronics/).waitFor();
+    assert.ok(await review.getByRole('radio', { name: /Keep my current summary/ }).isChecked());
+    await review.getByText(/Not found in your resume: 73%/).first().waitFor();
+    assert.ok(await review.getByRole('checkbox', { name: 'Apply to bullet 1' }).isChecked());
+    assert.ok(!(await review.getByRole('checkbox', { name: 'Apply to bullet 2' }).isChecked()));
+    await review.getByRole('button', { name: 'Create tailored copy' }).click();
+    await openEditor(laptop);
+    await preview_(laptop).getByText('Proudly').first().waitFor();
+    const text = await preview_(laptop).textContent();
+    assert.ok(!/73%|987654|Zylotronics/.test(text), 'an invented claim reached the resume');
+    await laptop.unroute('**/api/ai');
+  });
+
+  await step('say when a saved document cannot be opened', async () => {
+    await laptop.evaluate(
+      () =>
+        new Promise((resolve, reject) => {
+          const open = indexedDB.open('smartresume');
+          open.onerror = reject;
+          open.onsuccess = () => {
+            const put = open.result.transaction('resumes', 'readwrite').objectStore('resumes').put({ id: 'damaged', name: 'Damaged' });
+            put.onsuccess = () => (open.result.close(), resolve());
+          };
+        }),
+    );
+    await go(laptop, '/');
+    await laptop.getByText(/1 resume: damaged/).waitFor();
+    await laptop.getByRole('button', { name: 'Remove them' }).click();
+    await laptop.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
+    await laptop.getByText(/1 resume: damaged/).waitFor({ state: 'hidden' });
+  });
+
+  await step('open the app offline after one visit', async () => {
+    const visitor = await device('visitor', { width: 390, height: 844 });
+    await go(visitor, '/');
+    await visitor.evaluate(() => navigator.serviceWorker.ready);
+    await eventually(() => visitor.evaluate(() => Boolean(navigator.serviceWorker.controller)), 'the service worker never took over');
+    await visitor.context().setOffline(true);
+    const known = errors.length;
+    await go(visitor, '/match');
+    // Polled, because waitFor() needs painted frames and some headless browsers pause those.
+    await eventually(() => visitor.getByRole('heading', { name: 'Job match' }).isVisible(), 'a page did not open offline');
+    await go(visitor, '/');
+    await eventually(() => visitor.getByRole('button', { name: /sample resume/i }).isVisible(), 'the start page did not open offline');
+    errors.length = known; // requests that need the internet are expected to fail here
+    await visitor.context().close();
+  });
+
   assert.deepEqual(errors, [], 'the browser console reported errors');
   console.log('All end-to-end checks passed.');
 } catch (error) {

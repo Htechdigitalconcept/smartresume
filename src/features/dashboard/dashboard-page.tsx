@@ -30,6 +30,7 @@ import { deleteResume, duplicateAndSave, listActivity, listJobs, listResumes, sa
 import { errorMessage, plural, timeAgo } from '@/lib/utils';
 import { download, resumeExport } from '../export/export-menu';
 import { createSample, NewResumeDialog } from './new-resume';
+import { UnreadableNotice } from './unreadable-notice';
 
 function QuickAction({ to, icon: Icon, title, children }: { to: string; icon: LucideIcon; title: string; children: string }) {
   return (
@@ -79,6 +80,7 @@ export function DashboardPage() {
 
       {resumes.error && <p className="mb-4 text-sm text-rose-600">Could not read saved resumes: {resumes.error.message}</p>}
 
+      <UnreadableNotice />
       <FollowUps />
 
       {resumes.loading ? (

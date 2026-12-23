@@ -234,6 +234,11 @@ function LetterEditor({ letter: initial, resume, job, locale }: Loaded) {
                   </Button>
                 </div>
               )}
+              {resume && ai.active && (
+                <p className="text-xs text-slate-500 sm:col-span-2">
+                  “Rewrite with AI” sends your resume, without your name or contact details, your notes and the job advert to {ai.sentTo}.
+                </p>
+              )}
               {resume && !ai.active && !ai.loading && (
                 <div className="sm:col-span-2">
                   <BuiltinOffer fallback={null} />

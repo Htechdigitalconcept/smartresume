@@ -31,11 +31,11 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     label: 'Built-in AI (free)',
     keyRequired: false,
     baseUrl: '',
-    defaultModel: 'Gemma 4',
+    defaultModel: 'built-in',
     models: [],
     cost: 'Free. Everyone using this site shares a daily allowance, so each device gets a limited number of requests a day.',
-    privacy:
-      'The text needed for each suggestion is processed by Cloudflare’s AI service, which says it does not store it or train on it. Your name and contact details are not sent.',
+    // Who processes it depends on the host: see SERVICES in builtin.ts.
+    privacy: 'Only the text needed for each suggestion is sent. Your name and contact details are not.',
   },
   gemini: {
     id: 'gemini',

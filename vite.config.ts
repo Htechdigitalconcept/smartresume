@@ -1,6 +1,8 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve, sep } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 
@@ -76,6 +78,48 @@ function contentSecurityPolicy(): Plugin {
   };
 }
 
+/** Parts of jsPDF that this app never calls. */
+const UNUSED = /^assets\/(html2canvas|purify\.es|index\.es)-/;
+
+/** What the app needs to start: the page, its code and the typeface of the interface. */
+const CORE = /^(index\.html|favicon\.svg|manifest\.webmanifest|assets\/.+\.(js|css)|assets\/inter-latin-wght-normal.+\.woff2)$/;
+
+/** Writes sw.js, telling it every file in this build. */
+function serviceWorker(): Plugin {
+  let outDir = '';
+  return {
+    name: 'smartresume:service-worker',
+    apply: 'build',
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir);
+    },
+    writeBundle: {
+      order: 'post',
+      handler() {
+        const files: Record<string, string> = {};
+        for (const entry of readdirSync(outDir, { recursive: true, withFileTypes: true })) {
+          const path = join(entry.parentPath, entry.name).slice(outDir.length + 1).split(sep).join('/');
+          if (!entry.isFile() || /LICENSE/.test(path) || UNUSED.test(path) || path === 'sw.js') continue;
+          files[path] = path.startsWith('assets/') ? '' : createHash('sha256').update(readFileSync(join(outDir, path))).digest('hex').slice(0, 12);
+        }
+        const core = Object.keys(files).filter((path) => CORE.test(path));
+        const source = readFileSync(new URL('./src/sw.js', import.meta.url), 'utf8');
+        writeFileSync(join(outDir, 'sw.js'), source.replace('__FILES__', JSON.stringify(files)).replace('__CORE__', JSON.stringify(core)));
+      },
+    },
+  };
+}
+
+/** Where this copy of the site lives. Search engines and link previews need the full address. */
+const siteUrl = (process.env.SITE_URL?.trim() || 'https://smartcvs.vercel.app').replace(/\/+$/, '');
+
+function siteAddress(): Plugin {
+  return {
+    name: 'smartresume:site-address',
+    transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll('__SITE_URL__', siteUrl) },
+  };
+}
+
 /** A secret Supabase key in a VITE_ variable would be published to every visitor. */
 function refuseSecretKeys(env: Record<string, string>) {
   for (const name of ['VITE_SUPABASE_PUBLISHABLE_KEY', 'VITE_SUPABASE_ANON_KEY']) {
@@ -94,7 +138,7 @@ export default defineConfig(({ mode }) => {
   return {
     // Set VITE_BASE_PATH=/repo-name/ when deploying to GitHub Pages project sites.
     base: process.env.VITE_BASE_PATH || '/',
-    plugins: [react(), tailwindcss(), contentSecurityPolicy(), ocrAssets()],
+    plugins: [react(), tailwindcss(), contentSecurityPolicy(), siteAddress(), ocrAssets(), serviceWorker()],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),

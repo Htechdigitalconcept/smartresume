@@ -138,7 +138,7 @@ function Prep({ job, resumes }: { job: JobPosting; resumes: Resume[] }) {
               )}
               {ai.active && (
                 <p className="text-xs text-slate-500">
-                  The job advert and your resume, without your name or contact details, are sent to {ai.active.id === 'builtin' ? 'Cloudflare’s AI service' : ai.label}.
+                  The job advert and your resume, without your name or contact details, are sent to {ai.sentTo}.
                 </p>
               )}
               {error && <Callout tone="error">{error}</Callout>}

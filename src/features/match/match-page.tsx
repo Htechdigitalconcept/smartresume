@@ -10,15 +10,16 @@ import { useDocumentTitle } from '@/hooks/use-media-query';
 import { useStored } from '@/hooks/use-stored';
 import { useDeletionNote } from '@/hooks/use-sync';
 import { STATUS_LABELS } from '@/lib/applications';
-import { runTask, bulletsTask, summaryTask } from '@/lib/ai/tasks';
 import { matchResume } from '@/lib/ats/match';
-import { tailorResume } from '@/lib/ats/tailor';
-import { useAiProvider } from '../ai/use-ai';
+import { applyWording, tailorResume, type ReviewedWording } from '@/lib/ats/tailor';
 import { experienceItems } from '@/lib/model/query';
 import { createJob } from '@/lib/model/factory';
 import type { JobPosting, Resume } from '@/lib/model/schema';
 import { deleteJob, getJob, listJobs, listResumes, logActivity, saveJob, saveResume, saveVersion } from '@/lib/storage/repo';
 import { errorMessage, plural } from '@/lib/utils';
+import { BuiltinOffer } from '../ai/builtin-offer';
+import { useAiProvider } from '../ai/use-ai';
+import { planTailoring, TailorDialog, type TailorPlan } from './tailor-dialog';
 
 export function MatchPage() {
   useDocumentTitle('Job match');
@@ -167,76 +168,32 @@ function Results({ job, resume }: { job: JobPosting; resume: Resume }) {
   const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
   const [reorderBullets, setReorderBullets] = useState(true);
   const [reorderSkills, setReorderSkills] = useState(true);
-  const [updateHeadline, setUpdateHeadline] = useState(true);
+  const [useJobTitle, setUseJobTitle] = useState(false);
   const [rewriteSummary, setRewriteSummary] = useState(true);
-  const [enrichExperience, setEnrichExperience] = useState(true);
+  const [rewordBullets, setRewordBullets] = useState(true);
+  const [reviewing, setReviewing] = useState<TailorPlan | null>(null);
   const [busy, setBusy] = useState(false);
+  const latest = experienceItems(resume)[0];
+  const canReword = Boolean(ai.active && latest?.bullets.some((b) => b.text.trim()));
+  const jobTitle = job.title.trim();
   const addable = match.missing.filter((k) => k.kind !== 'soft');
 
-  const tailor = async () => {
+  const save = async (copy: Resume, wording: ReviewedWording) => {
+    const headline = useJobTitle ? jobTitle : undefined;
+    const saved = await saveResume(applyWording(copy, { ...wording, headline }));
+    await saveVersion(copy, 'before-tailor', 'Tailored copy with your own wording');
+    await logActivity('tailor', `Tailored “${resume.name}” for ${job.title || 'a job'}`, saved.id);
+    toast.success('Tailored copy created. Your original is unchanged.');
+    await navigate(`/resumes/${saved.id}`);
+  };
+
+  const start = async () => {
+    const copy = tailorResume(resume, job, [...match.matched, ...match.missing], { addSkills: [...confirmed], reorderBullets, reorderSkills });
+    const bullets = rewordBullets && canReword;
+    if (rewriteSummary || bullets) return setReviewing(planTailoring(copy, { summary: rewriteSummary, bullets }));
     setBusy(true);
     try {
-      let summaryOverride: string | undefined;
-      let addExperienceBullets: { itemId: string; bullets: string[] } | undefined;
-
-      if (rewriteSummary) {
-        if (ai.active) {
-          try {
-            const generated = await runTask(ai.active, summaryTask(resume, { job }));
-            const first = generated.data.summaries[0];
-            if (first?.trim()) summaryOverride = first.trim();
-          } catch {
-            // Fall through to rule-based summary below if AI fails.
-          }
-        }
-        if (!summaryOverride) {
-          const topSkills = [...confirmed, ...match.matched.map((k) => k.term)].slice(0, 4);
-          const role = job.title.trim() || resume.profile.headline.trim() || 'professional';
-          const company = job.company.trim() ? ` at ${job.company.trim()}` : '';
-          summaryOverride = topSkills.length
-            ? `Results-driven ${role} bringing proven strengths in ${topSkills.join(', ')}. Eager to contribute measurable impact${company}.`
-            : `Results-driven ${role} focused on delivering strong outcomes aligned with the requirements${company}.`;
-        }
-      }
-
-      if (enrichExperience && ai.active) {
-        const latest = experienceItems(resume)[0];
-        if (latest) {
-          try {
-            const currentBullets = latest.bullets.map((b) => b.text).filter(Boolean);
-            const result = await runTask(
-              ai.active,
-              bulletsTask({
-                title: latest.title,
-                organization: latest.organization,
-                current: latest.current,
-                bullets: currentBullets,
-                job,
-              }),
-            );
-            const suggested = result.data.bullets.map((b) => b.improved.trim()).filter(Boolean);
-            if (suggested.length) {
-              addExperienceBullets = { itemId: latest.id, bullets: suggested.slice(0, 2) };
-            }
-          } catch {
-            // Keep existing bullets intact if AI call fails.
-          }
-        }
-      }
-
-      const copy = tailorResume(resume, job, [...match.matched, ...match.missing], {
-        addSkills: [...confirmed],
-        reorderBullets,
-        reorderSkills,
-        updateHeadline,
-        summaryOverride,
-        addExperienceBullets,
-      });
-      const saved = await saveResume(copy);
-      await saveVersion(saved, 'before-tailor', 'Tailored copy, before edits');
-      await logActivity('tailor', `Tailored “${resume.name}” for ${job.title || 'a job'}`, saved.id);
-      toast.success('Tailored copy created. Your original is unchanged.');
-      await navigate(`/resumes/${saved.id}`);
+      await save(copy, {});
     } catch (error) {
       toast.error(errorMessage(error));
       setBusy(false);
@@ -345,22 +302,32 @@ function Results({ job, resume }: { job: JobPosting; resume: Resume }) {
       <Card>
         <CardHeader title="Tailor a copy" description="Your original stays exactly as it is." />
         <CardBody className="space-y-3">
-          <Switch checked={updateHeadline} onCheckedChange={setUpdateHeadline} label="Update resume headline to match the job title" />
-          <Switch checked={rewriteSummary} onCheckedChange={setRewriteSummary} label="Rewrite professional summary for this job post" />
+          <Switch checked={rewriteSummary} onCheckedChange={setRewriteSummary} label="Suggest a professional summary for this job" description="You choose the wording before the copy is made." />
           <Switch
-            checked={enrichExperience}
-            onCheckedChange={setEnrichExperience}
-            label={
-              ai.active
-                ? 'Add job-related task bullets to latest experience (keeps title & company)'
-                : 'Add job-related task bullets to latest experience (requires AI)'
+            checked={rewordBullets && canReword}
+            disabled={!canReword}
+            onCheckedChange={setRewordBullets}
+            label="Suggest wording for the bullets in your latest job"
+            description={
+              canReword
+                ? 'Rewrites what is there to suit the advert. You approve each one.'
+                : ai.active
+                  ? 'Add bullet points to your latest job first.'
+                  : 'Needs AI.'
             }
+          />
+          <Switch
+            checked={useJobTitle && Boolean(jobTitle)}
+            disabled={!jobTitle}
+            onCheckedChange={setUseJobTitle}
+            label="Use the job title as your headline"
+            description={`Only if it describes you truthfully.${resume.profile.headline.trim() ? ` It replaces “${resume.profile.headline.trim()}”.` : ''}`}
           />
           <Switch checked={reorderBullets} onCheckedChange={setReorderBullets} label="Put the most relevant bullets first" />
           <Switch checked={reorderSkills} onCheckedChange={setReorderSkills} label="Put the most relevant skills first" />
           <div className="flex flex-wrap gap-2 pt-1">
-            <Button variant="primary" loading={busy} onClick={() => void tailor()}>
-              <FileEdit /> Create tailored copy{confirmed.size > 0 && ` with ${plural(confirmed.size, 'skill')}`}
+            <Button variant="primary" loading={busy} disabled={ai.loading} onClick={() => void start()}>
+              <FileEdit /> {rewriteSummary || (rewordBullets && canReword) ? 'Review a tailored copy' : 'Create tailored copy'}{confirmed.size > 0 && ` with ${plural(confirmed.size, 'skill')}`}
             </Button>
             <Button asChild>
               <Link to={`/letters/new?resume=${resume.id}&job=${job.id}`}>
@@ -378,11 +345,19 @@ function Results({ job, resume }: { job: JobPosting; resume: Resume }) {
               </Link>
             </Button>
           </div>
-          <p className="text-xs text-slate-500">
-            In the copy, use “Improve all” on any role to reword bullets for this job with the writing assistant.
-          </p>
+          {ai.active && (rewriteSummary || rewordBullets) && (
+            <p className="text-xs text-slate-500">
+              For suggestions, the job advert and your resume, without your name or contact details, are sent to {ai.sentTo}.
+            </p>
+          )}
+          {!ai.loading && !ai.active && <BuiltinOffer />}
+          <p className="text-xs text-slate-500">In the copy, “Improve all” on any role suggests wording for its bullets too.</p>
         </CardBody>
       </Card>
+
+      {reviewing && (
+        <TailorDialog plan={reviewing} job={job} active={ai.active} onClose={() => setReviewing(null)} onCreate={(wording) => save(reviewing.copy, wording)} />
+      )}
     </>
   );
 }

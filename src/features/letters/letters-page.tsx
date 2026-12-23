@@ -208,6 +208,11 @@ function NewLetter({ resumes, jobs }: { resumes: Resume[]; jobs: JobPosting[] })
               {ai.active ? 'Use rule-based draft' : 'Create draft'}
             </Button>
           </div>
+          {ai.active && (
+            <p className="text-xs text-slate-500">
+              “Write with AI” sends your resume, without your name or contact details, your notes and the job advert to {ai.sentTo}.
+            </p>
+          )}
           {!ai.active && (
             <BuiltinOffer
               fallback={

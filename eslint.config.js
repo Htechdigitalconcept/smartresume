@@ -21,6 +21,11 @@ export default tseslint.config(
     },
   },
   {
+    // Filled in by the build.
+    files: ['src/sw.js'],
+    languageOptions: { globals: { __FILES__: 'readonly', __CORE__: 'readonly' } },
+  },
+  {
     files: ['e2e/**/*.mjs', '*.config.{js,ts}', 'scripts/**/*.{mjs,ts}'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
     rules: { 'no-console': 'off' },

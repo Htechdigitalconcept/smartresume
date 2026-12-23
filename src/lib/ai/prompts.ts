@@ -28,6 +28,8 @@ type Job = z.output<typeof optionalJob>;
 
 /** Limits that the screens respect too, so a request is never refused for its size. */
 export const MAX_BULLETS = 20;
+/** Generous, because the rewrite of a shortened bullet would lose the rest of it. */
+const MAX_BULLET_CHARS = 1500;
 export const MAX_PROOFREAD_LINES = 60;
 export const MAX_PROOFREAD_CHARS = 8000;
 /** Longer lines are left out: a correction of a shortened line would delete the rest. */
@@ -37,7 +39,7 @@ export const MAX_COACH_ANSWERS = 8;
 export const INPUTS = {
   summary: z.object({ role: text(150), industry: text(100), level: text(40), job: optionalJob, facts: text(6000) }),
   bullets: z.object({
-    bullets: z.array(text(500)).min(1).max(MAX_BULLETS),
+    bullets: z.array(text(MAX_BULLET_CHARS)).min(1).max(MAX_BULLETS),
     title: text(200),
     organization: text(200),
     current: z.boolean().default(false),

@@ -1,14 +1,12 @@
 /** Builds professional summaries strictly from facts already in the resume. */
 import { findSkills, inSentence } from '@/lib/ats/lexicon';
 import { allBullets, allSkills, experienceItems, experienceMonths, sectionsOfType } from '@/lib/model/query';
-import type { CareerLevel, Resume, SectionType } from '@/lib/model/schema';
+import type { Resume, SectionType } from '@/lib/model/schema';
 import { identifyVerb } from './verbs';
 
-export interface SummaryContext {
-  role?: string;
-  industry?: string;
-  level?: CareerLevel | '';
-}
+/** How well a skill or achievement fits the job applied for; higher is better. */
+export type Relevance = (text: string) => number;
+const anyJob: Relevance = () => 0;
 
 export function experiencePhrase(months: number): string {
   if (months >= 24) return `${Math.floor(months / 12)}+ years of experience`;
@@ -22,14 +20,14 @@ export function joinList(items: string[]): string {
   return `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 }
 
-/** Skills listed by the user, those backed by their experience first. */
-export function topSkills(resume: Resume, limit = 4): string[] {
+/** Skills listed by the user: those the job wants first, then those backed by their experience. */
+export function topSkills(resume: Resume, limit = 4, relevance = anyJob): string[] {
   const evidence = allBullets(resume)
     .map((b) => b.bullet.text.toLowerCase())
     .join('\n');
   const listed = allSkills(resume);
   const score = (s: string) => (evidence.includes(s.toLowerCase()) ? 1 : 0);
-  const ranked = [...listed].sort((a, b) => score(b) - score(a));
+  const ranked = [...listed].sort((a, b) => relevance(b) - relevance(a) || score(b) - score(a));
   if (ranked.length) return ranked.slice(0, limit);
   return findSkills(evidence)
     .filter((h) => h.entry.kind === 'hard')
@@ -54,7 +52,7 @@ export interface Achievement {
 }
 
 /** The strongest achievements: prefers figures, recent roles and concise wording. */
-export function rankAchievements(resume: Resume, limit = 2): Achievement[] {
+export function rankAchievements(resume: Resume, limit = 2, relevance = anyJob): Achievement[] {
   const roleOrder = experienceItems(resume).map((i) => i.id);
   return allBullets(resume)
     .filter((b) => b.sectionType === 'experience' || b.sectionType === 'projects')
@@ -67,24 +65,17 @@ export function rankAchievements(resume: Resume, limit = 2): Achievement[] {
       if (words < 5) score -= 3;
       const position = roleOrder.indexOf(b.itemId);
       score += position === 0 ? 2 : position === 1 ? 1 : 0;
-      return { text, score, itemId: b.itemId, sectionType: b.sectionType };
+      return { text, score, fit: relevance(text), itemId: b.itemId, sectionType: b.sectionType };
     })
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => b.fit - a.fit || b.score - a.score)
     .slice(0, limit)
     .map(({ text, itemId, sectionType }) => ({ text, itemId, sectionType }));
 }
 
-export const bestAchievements = (resume: Resume, limit = 2): string[] => rankAchievements(resume, limit).map((a) => a.text);
+export const bestAchievements = (resume: Resume, limit = 2, relevance = anyJob): string[] => rankAchievements(resume, limit, relevance).map((a) => a.text);
 
-export function headlineFor(resume: Resume, context: SummaryContext = {}): string {
-  return (
-    resume.profile.headline.trim() ||
-    experienceItems(resume)[0]?.title.trim() ||
-    context.role?.trim() ||
-    resume.target.role.trim() ||
-    ''
-  );
-}
+/** What the person is. The role they are aiming for doesn't count: they may not hold it yet. */
+const headlineFor = (resume: Resume): string => resume.profile.headline.trim() || experienceItems(resume)[0]?.title.trim() || 'Professional';
 
 function educationPhrase(resume: Resume): string {
   const education = sectionsOfType(resume, 'education')[0]?.items[0];
@@ -104,15 +95,15 @@ export function article(word: string): 'a' | 'an' {
   return /^(hour|honou?r|honest)/i.test(first) || (/^[aeiou]/i.test(first) && !/^(uni(?!nsur|mag)|use|usa|eu)/i.test(first)) ? 'an' : 'a';
 }
 
-export function buildSummaries(resume: Resume, context: SummaryContext = {}): string[] {
-  const level = context.level || resume.target.level;
-  const industry = (context.industry || resume.target.industry).trim();
-  const role = (context.role || resume.target.role).trim();
-  const headline = headlineFor(resume, context) || 'Professional';
+export function buildSummaries(resume: Resume, relevance = anyJob): string[] {
+  const { level } = resume.target;
+  const industry = resume.target.industry.trim();
+  const role = resume.target.role.trim();
+  const headline = headlineFor(resume);
   const months = experienceMonths(resume);
   const experience = experiencePhrase(months);
-  const skills = topSkills(resume).map(inSentence);
-  const [first, second] = bestAchievements(resume);
+  const skills = topSkills(resume, 4, relevance).map(inSentence);
+  const [first, second] = bestAchievements(resume, 2, relevance);
   const clause = first ? asClause(first) : null;
   const education = educationPhrase(resume);
   const early = level === 'student' || level === 'entry' || months < 12;

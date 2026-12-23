@@ -23,7 +23,7 @@ const MAX_ACTIVITY = 150;
 
 type Parser<T> = { safeParse(input: unknown): { success: true; data: T } | { success: false } };
 
-/** Skips records that no longer validate rather than breaking the whole list. */
+/** Skips records that no longer validate rather than breaking the whole list; see listUnreadable. */
 const valid = <T>(schema: Parser<T>, records: unknown[]): T[] =>
   records.flatMap((r) => {
     const parsed = schema.safeParse(r);
@@ -84,12 +84,41 @@ export async function duplicateAndSave(id: string): Promise<Resume> {
   return copy;
 }
 
+// ───────────────────────────── Unreadable records ─────────────────────────────
+
+const DOCUMENTS = { resumes: resumeSchema, versions: resumeVersionSchema, jobs: jobPostingSchema, letters: coverLetterSchema } as const;
+export type DocumentStore = keyof typeof DOCUMENTS;
+
+export interface UnreadableRecord {
+  store: DocumentStore;
+  record: { id: string };
+}
+
+/** Saved documents the lists leave out because they are damaged or from a newer version of the app. */
+export async function listUnreadable(): Promise<UnreadableRecord[]> {
+  const db = await database();
+  const found: UnreadableRecord[] = [];
+  for (const store of Object.keys(DOCUMENTS) as DocumentStore[]) {
+    for (const record of await db.getAll(store)) if (!DOCUMENTS[store].safeParse(record).success) found.push({ store, record });
+  }
+  return found;
+}
+
+/** Leaves no deletion marker, so a good copy in the user's account is downloaded again. */
+export async function deleteUnreadable(): Promise<void> {
+  const db = await database();
+  for (const { store, record } of await listUnreadable()) await db.delete(store, record.id);
+  for (const topic of Object.keys(DOCUMENTS) as DocumentStore[]) emitChange(topic);
+}
+
 // ───────────────────────────── Versions ─────────────────────────────
 
 export async function listVersions(resumeId: string): Promise<ResumeVersion[]> {
   const records = await (await database()).getAllFromIndex('versions', 'resumeId', resumeId);
   return valid(resumeVersionSchema, records).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
+
+export const listAllVersions = async (): Promise<ResumeVersion[]> => valid(resumeVersionSchema, await (await database()).getAll('versions'));
 
 export async function getVersion(id: string): Promise<ResumeVersion | undefined> {
   const record = await (await database()).get('versions', id);

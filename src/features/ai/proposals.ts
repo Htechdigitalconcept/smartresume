@@ -1,4 +1,6 @@
 /** Builds writing proposals with either the configured AI provider or the built-in rules. */
+import { extractKeywords } from '@/lib/ats/keywords';
+import { relevance } from '@/lib/ats/tailor';
 import { factCheck, newNumbers, newTerms, type FactCheck } from '@/lib/ai/guard';
 import { bulletsTask, resumeFacts, runTask, skillsTask, summaryTask } from '@/lib/ai/tasks';
 import type { ActiveProvider } from '@/lib/ai/settings';
@@ -44,6 +46,11 @@ export function targetItem(resume: Resume, request: Extract<AssistantRequest, { 
   };
 }
 
+function relevanceTo(job: JobPosting) {
+  const keywords = extractKeywords(job.description, job.title);
+  return (text: string) => relevance(text, keywords);
+}
+
 export async function buildProposal(
   resume: Resume,
   request: WritingRequest,
@@ -51,13 +58,14 @@ export async function buildProposal(
   job: JobPosting | null,
   signal?: AbortSignal,
 ): Promise<Proposal> {
-  const facts = active ? `${resumeFacts(resume, 20000)}\n${resumeToPlainText(resume)}\n${resume.target.role} ${resume.target.industry}` : '';
+  // Not the target role: aiming for a job title isn't the same as having held it.
+  const facts = active ? `${resumeFacts(resume, 20000)}\n${resumeToPlainText(resume)}\n${resume.target.industry}` : '';
 
   if (request.kind === 'summary') {
     const section = resume.sections.find((s) => s.id === request.sectionId);
     const current = section?.type === 'summary' ? section.content : '';
     if (!active) {
-      const options = buildSummaries(resume).map((text) => ({ text, check: null }));
+      const options = buildSummaries(resume, job ? relevanceTo(job) : undefined).map((text) => ({ text, check: null }));
       if (!options.length) throw new Error('Add your job title, some experience and a few skills first, then try again.');
       return { kind: 'summary', current, options };
     }

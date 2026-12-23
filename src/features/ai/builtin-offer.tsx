@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Callout } from '@/components/ui/card';
+import { SERVICES } from '@/lib/ai/builtin';
 import { loadAiSettings, saveAiSettings } from '@/lib/ai/settings';
 import { errorMessage } from '@/lib/utils';
 import { useBuiltinStatus } from './use-ai';
@@ -45,8 +46,8 @@ export function BuiltinOffer({ onEnabled, fallback }: { onEnabled?: () => void; 
         </Button>
       }
     >
-      The text needed for each suggestion (never your name or contact details) is sent to Cloudflare’s AI, which says it doesn’t store it or train on it.
-      You get {status.limit} requests a day.
+      The text needed for each suggestion (never your name or contact details) is sent to {SERVICES[status.service].name}.{' '}
+      {SERVICES[status.service].privacy} You get {status.limit} requests a day.
     </Callout>
   );
 }

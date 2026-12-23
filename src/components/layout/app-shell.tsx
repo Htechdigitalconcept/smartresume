@@ -85,7 +85,7 @@ function AssistantStatus() {
       ) : (
         <p className="flex items-center gap-2 px-1">
           <ShieldCheck className="size-4 shrink-0 text-emerald-600" aria-hidden />
-          Your data stays on this device
+          Saved on this device
         </p>
       )}
     </div>
@@ -95,7 +95,7 @@ function AssistantStatus() {
 function ShareButton() {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const url = typeof window !== 'undefined' ? window.location.origin : 'https://smartcvs.vercel.app';
+  const url = window.location.origin + import.meta.env.BASE_URL;
   const text = 'Build ATS-friendly resumes, cover letters and track applications — free and private. Created by Htech.';
   const encodedUrl = encodeURIComponent(url);
   const encodedText = encodeURIComponent(text);

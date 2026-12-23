@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Callout, Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Field, Input, Select, Switch } from '@/components/ui/form';
 import { useBuiltinStatus } from '@/features/ai/use-ai';
-import { clockTime } from '@/lib/ai/builtin';
+import { clockTime, SERVICES } from '@/lib/ai/builtin';
 import { AiError, listModels, PROVIDER_IDS, PROVIDERS, type ProviderId } from '@/lib/ai/providers';
 import { configFor, saveAiSettings, type AiSettings } from '@/lib/ai/settings';
 import { errorMessage, plural } from '@/lib/utils';
@@ -84,7 +84,10 @@ export function AiSettingsCard({ initial }: { initial: AiSettings }) {
         {info && (
           <Callout tone="info" title="Cost and privacy">
             <p>{info.cost}</p>
-            <p>{info.privacy}</p>
+            <p>
+              {info.privacy}
+              {id === 'builtin' && ` It goes to ${SERVICES[builtin?.service ?? 'unknown'].name}. ${SERVICES[builtin?.service ?? 'unknown'].privacy}`}
+            </p>
           </Callout>
         )}
         {id === 'builtin' && builtin !== undefined && (

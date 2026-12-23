@@ -1,0 +1,102 @@
+/** When the app syncs, and when it must not. Supabase is replaced; storage and the sync engine are real. */
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createResume } from '@/lib/model/factory';
+import { wipeAllData } from '@/lib/storage/backup';
+import { listResumes, saveResume } from '@/lib/storage/repo';
+import type { RemoteDoc, RemoteStore } from '@/lib/sync/engine';
+import type * as Controller from '@/lib/sync/controller';
+import { saveSyncMemory } from '@/lib/sync/memory';
+
+type Session = { user: { id: string; email: string } } | null;
+const cloud = vi.hoisted(() => ({ rows: [] as RemoteDoc[], failure: null as Error | null, signIn: (_: Session) => {}, erased: [] as string[] }));
+
+vi.mock('@/lib/sync/config', () => ({ syncConfig: { url: 'https://db.example', key: 'k' } }));
+vi.mock('@/lib/sync/supabase', () => ({
+  supabase: () => ({
+    auth: {
+      onAuthStateChange: (listener: (event: string, session: Session) => void) => (cloud.signIn = (session) => listener('', session)),
+      signOut: async () => (cloud.signIn(null), { error: null }),
+    },
+    from: () => ({ delete: () => ({ eq: async (_: string, id: string) => (cloud.failure ? { error: cloud.failure } : (cloud.erased.push(id), { error: null })) }) }),
+  }),
+  supabaseStore: (): RemoteStore => ({
+    list: async () => {
+      if (cloud.failure) throw cloud.failure;
+      return cloud.rows;
+    },
+    fetch: async (items) => cloud.rows.filter((r) => items.some((i) => i.id === r.id)),
+    upsert: async (docs) => (cloud.rows.push(...docs), docs),
+  }),
+}));
+
+const me: Session = { user: { id: 'me', email: 'me@example.com' } };
+let controller: typeof Controller;
+const settled = (check: () => void) => vi.waitFor(check, { timeout: 3000 });
+
+beforeEach(async () => {
+  await wipeAllData();
+  Object.assign(cloud, { rows: [], failure: null, erased: [] });
+  vi.stubGlobal('window', { location: { hash: '', search: '', origin: 'https://cv.example' }, addEventListener: () => undefined });
+  vi.stubGlobal('document', { visibilityState: 'visible', addEventListener: () => undefined });
+  vi.stubGlobal('navigator', { onLine: true });
+  vi.resetModules();
+  controller = await import('@/lib/sync/controller');
+  await controller.startSync();
+});
+
+describe('sync', () => {
+  it('uploads after sign-in', async () => {
+    await saveResume(createResume({ name: 'Mine' }));
+    cloud.signIn(me);
+    await settled(() => expect(controller.getSyncState()).toMatchObject({ status: 'idle', email: 'me@example.com', lastSyncedAt: expect.stringMatching(/^20/) }));
+    expect(cloud.rows.map((r) => (r.data as { name: string }).name)).toEqual(['Mine']);
+  });
+
+  it('never uploads another person’s documents without asking', async () => {
+    await saveResume(createResume({ name: 'Someone else’s' }));
+    await saveSyncMemory({ userId: 'someone-else', lastSyncedAt: '', base: {} });
+    cloud.signIn(me);
+    await settled(() => expect(controller.getSyncState().status).toBe('other-account'));
+    expect(cloud.rows).toEqual([]);
+
+    await controller.syncNow({ adopt: true });
+    expect(cloud.rows).toHaveLength(1);
+  });
+
+  it('says why it failed, and recovers', async () => {
+    cloud.failure = new Error('Database is paused');
+    cloud.signIn(me);
+    await settled(() => expect(controller.getSyncState()).toMatchObject({ status: 'error', message: 'Database is paused' }));
+    vi.stubGlobal('navigator', { onLine: false });
+    await controller.syncNow();
+    expect(controller.getSyncState().message).toMatch(/offline/);
+    cloud.failure = null;
+    await controller.syncNow();
+    expect(controller.getSyncState().status).toBe('idle');
+  });
+
+  it('does nothing when signed out', async () => {
+    await saveResume(createResume());
+    await controller.syncNow();
+    expect(cloud.rows).toEqual([]);
+  });
+
+  it('deletes the cloud copy, keeps the documents here and signs out', async () => {
+    await saveResume(createResume());
+    cloud.signIn(me);
+    await settled(() => expect(controller.getSyncState().lastSyncedAt).not.toBe(''));
+    await controller.deleteCloudCopy();
+    expect(cloud.erased).toEqual(['me']);
+    expect(controller.getSyncState()).toMatchObject({ email: null, lastSyncedAt: '' });
+    expect(await listResumes()).toHaveLength(1);
+  });
+
+  it('stays signed in when the cloud copy could not be deleted', async () => {
+    cloud.signIn(me);
+    await settled(() => expect(controller.getSyncState().lastSyncedAt).not.toBe(''));
+    cloud.failure = new Error('no');
+    await expect(controller.deleteCloudCopy()).rejects.toThrow('no');
+    expect(controller.getSyncState().email).toBe('me@example.com');
+  });
+});
