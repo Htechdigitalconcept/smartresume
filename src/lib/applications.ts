@@ -35,6 +35,19 @@ export const followUpDue = (job: JobPosting, today = localDate()) => waiting(job
 export const dueFollowUps = (jobs: JobPosting[], today = localDate()) =>
   jobs.filter((job) => followUpDue(job, today)).sort((a, b) => a.followUpOn.localeCompare(b.followUpOn));
 
+/** Number of calendar days from today until a YYYY-MM-DD date (negative if past). */
+export function daysUntil(date: string, today = localDate()): number {
+  const toMs = (d: string) => {
+    const [y = 0, m = 1, day = 1] = d.split('-').map(Number);
+    return Date.UTC(y, m - 1, day);
+  };
+  return Math.round((toMs(date) - toMs(today)) / 86_400_000);
+}
+
+/** Open jobs whose closing date is today or within the next `days` days. */
+export const closingSoon = (job: JobPosting, today = localDate(), days = 7) =>
+  job.status === 'saved' && job.closingOn !== '' && daysUntil(job.closingOn, today) >= 0 && daysUntil(job.closingOn, today) <= days;
+
 /**
  * What changes when the stage does. Moving past "saved" records the date, and the resume
  * and letter written for this job if there are any; the user can change all of them.

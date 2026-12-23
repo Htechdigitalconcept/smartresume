@@ -256,6 +256,9 @@ export const jobPostingSchema = z.object({
   title: text,
   company: text,
   description: text,
+  /** optional job advert URL and closing date (YYYY-MM-DD) */
+  url: text,
+  closingOn: text,
   status: z.enum(APPLICATION_STATUSES).default('saved'),
   /** dates as YYYY-MM-DD, or '' */
   appliedOn: text,

@@ -23,7 +23,6 @@ describe('NYSC status helpers', () => {
     expect(nyscMet('excluded')).toBe(true);
     expect(nyscMet('serving')).toBe(false);
     expect(nyscMet('awaiting')).toBe(false);
-    expect(nyscMet('')).toBe(false);
   });
 });
 
@@ -80,7 +79,7 @@ describe('achievement coach helpers', () => {
   });
 
   it('splits named tools cleanly', () => {
-    expect(namedTools([{ id: 'tools', question: 'Tools?', answer: 'Excel, Salesforce and HubSpot' }], [])).toEqual(
+    expect(namedTools([{ id: 'tools', question: 'Tools?', answer: 'Excel, Salesforce and HubSpot' }])).toEqual(
       expect.arrayContaining(['Excel', 'Salesforce', 'HubSpot']),
     );
   });

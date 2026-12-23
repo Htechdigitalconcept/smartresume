@@ -1,4 +1,4 @@
-import { BellRing, BriefcaseBusiness, ChevronDown, Download, MessageCircleQuestion, Plus, Target, Trash2 } from 'lucide-react';
+import { BellRing, BriefcaseBusiness, ChevronDown, Download, ExternalLink, Mail, MessageCircleQuestion, Plus, Target, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -10,12 +10,13 @@ import { Dialog } from '@/components/ui/overlay';
 import { useDocumentTitle } from '@/hooks/use-media-query';
 import { useStored } from '@/hooks/use-stored';
 import { useDeletionNote } from '@/hooks/use-sync';
-import { addDays, dueFollowUps, followUpDue, FOLLOW_UP_DAYS, formatDay, jobLabel, localDate, moveTo, STATUS_LABELS } from '@/lib/applications';
+import { addDays, closingSoon, daysUntil, dueFollowUps, followUpDue, FOLLOW_UP_DAYS, formatDay, jobLabel, localDate, moveTo, STATUS_LABELS } from '@/lib/applications';
 import { createJob } from '@/lib/model/factory';
 import { APPLICATION_STATUSES, type ApplicationStatus, type CoverLetter, type JobPosting, type Resume } from '@/lib/model/schema';
 import { deleteJob, getJob, getVersion, listJobs, listLetters, listResumes, saveJob, saveVersion } from '@/lib/storage/repo';
 import { errorMessage } from '@/lib/utils';
 import { download, resumeExport } from '../export/export-menu';
+import { MessageDialog } from './message-dialog';
 
 const TONES: Record<ApplicationStatus, Tone> = { saved: 'neutral', applied: 'brand', interview: 'amber', offer: 'green', closed: 'neutral' };
 
@@ -48,12 +49,14 @@ async function changeJob(id: string, change: (job: JobPosting) => JobPosting, li
 function Tracker({ jobs, library }: { jobs: JobPosting[]; library: Library }) {
   const [params] = useSearchParams();
   const focus = params.get('job') ?? '';
-  const [filter, setFilter] = useState<ApplicationStatus | 'all'>('all');
+  const [filter, setFilter] = useState<ApplicationStatus | 'all' | 'closing'>('all');
   const [adding, setAdding] = useState(false);
   const due = dueFollowUps(jobs);
-  const shown = jobs.filter((j) => filter === 'all' || j.status === filter);
-  // The job linked to comes first.
-  shown.sort((a, b) => Number(b.id === focus) - Number(a.id === focus));
+  const closingCount = jobs.filter((j) => closingSoon(j)).length;
+  const shown = jobs.filter((j) => (filter === 'all' ? true : filter === 'closing' ? closingSoon(j) : j.status === filter));
+  // The job linked to comes first; in "Closes soon", sort earliest deadline first.
+  if (filter === 'closing') shown.sort((a, b) => a.closingOn.localeCompare(b.closingOn));
+  else shown.sort((a, b) => Number(b.id === focus) - Number(a.id === focus));
 
   const run = (id: string, change: (job: JobPosting) => JobPosting) => changeJob(id, change, library).catch((e: unknown) => toast.error(errorMessage(e)));
 
@@ -127,6 +130,16 @@ function Tracker({ jobs, library }: { jobs: JobPosting[]; library: Library }) {
                 {status === 'all' ? 'All' : STATUS_LABELS[status]} {status === 'all' ? jobs.length : jobs.filter((j) => j.status === status).length}
               </button>
             ))}
+            {closingCount > 0 && (
+              <button
+                type="button"
+                aria-pressed={filter === 'closing'}
+                onClick={() => setFilter('closing')}
+                className={`rounded-full border px-3 py-1 text-[13px] ${filter === 'closing' ? 'border-amber-500 bg-amber-50 text-amber-900' : 'border-amber-300 text-amber-800 hover:bg-amber-50'}`}
+              >
+                Closes soon {closingCount}
+              </button>
+            )}
           </div>
           <ul className="grid gap-3 lg:grid-cols-2">
             {shown.map((job) => (
@@ -186,6 +199,7 @@ function Application({
   run: (id: string, change: (job: JobPosting) => JobPosting) => Promise<unknown>;
 }) {
   const [open, setOpen] = useState(startOpen);
+  const [messaging, setMessaging] = useState(false);
   const confirm = useConfirm();
   const deletionNote = useDeletionNote();
   const version = useStored(['versions'], async () => (job.sentVersionId ? await getVersion(job.sentVersionId) : undefined), [job.sentVersionId]);
@@ -216,6 +230,9 @@ function Application({
             <h3 className="truncate text-sm font-semibold text-slate-900">{job.title || 'Untitled job'}</h3>
             <p className="truncate text-[13px] text-slate-500">{job.company || 'No company given'}</p>
           </div>
+          {closingSoon(job) && (
+            <Badge tone="amber">{daysUntil(job.closingOn) === 0 ? 'Closes today' : `Closes in ${daysUntil(job.closingOn)}d`}</Badge>
+          )}
           {followUpDue(job) && <Badge tone="amber">Follow up</Badge>}
           <Badge tone={TONES[job.status]}>{STATUS_LABELS[job.status]}</Badge>
         </div>
@@ -237,6 +254,16 @@ function Application({
           <Button size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
             <ChevronDown className={open ? '' : '-rotate-90'} /> Details
           </Button>
+          <Button size="sm" variant="ghost" onClick={() => setMessaging(true)}>
+            <Mail /> Draft message
+          </Button>
+          {job.url && (
+            <Button asChild size="sm" variant="ghost">
+              <a href={job.url} target="_blank" rel="noopener noreferrer">
+                <ExternalLink /> Open advert
+              </a>
+            </Button>
+          )}
           {job.status !== 'closed' && (
             <Button asChild size="sm" variant="ghost" className="ml-auto">
               <Link to={`/interview/${job.id}`}>
@@ -246,12 +273,25 @@ function Application({
           )}
         </div>
 
+        {messaging && (
+          <MessageDialog
+            job={job}
+            resume={resume}
+            initialKind={job.status === 'interview' ? 'thank-you' : job.status === 'saved' ? 'apply' : 'follow-up'}
+            onClose={() => setMessaging(false)}
+          />
+        )}
+
         {open && (
           <div className="grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">
             <Field label="Job title">{(a11y) => <SavedInput {...a11y} value={job.title} commit={(title) => patch({ title })} />}</Field>
             <Field label="Company">{(a11y) => <SavedInput {...a11y} value={job.company} commit={(company) => patch({ company })} />}</Field>
             <Field label="Applied on">{(a11y) => <Input {...a11y} type="date" value={job.appliedOn} onChange={(e) => patch({ appliedOn: e.target.value })} />}</Field>
             <Field label="Follow up on">{(a11y) => <Input {...a11y} type="date" value={job.followUpOn} onChange={(e) => patch({ followUpOn: e.target.value })} />}</Field>
+            <Field label="Closing date">{(a11y) => <Input {...a11y} type="date" value={job.closingOn} onChange={(e) => patch({ closingOn: e.target.value })} />}</Field>
+            <Field label="Application URL">
+              {(a11y) => <SavedInput {...a11y} type="url" value={job.url} commit={(url) => patch({ url })} placeholder="https://…" />}
+            </Field>
             <Field label="Resume sent">
               {(a11y) => (
                 <Select {...a11y} value={resume?.id ?? ''} onChange={(e) => patch({ resumeId: e.target.value })}>
@@ -309,7 +349,7 @@ function Application({
   );
 }
 
-const blank = { title: '', company: '', description: '', status: 'applied' as ApplicationStatus };
+const blank = { title: '', company: '', description: '', url: '', closingOn: '', status: 'applied' as ApplicationStatus };
 
 function AddDialog({ open, onOpenChange, library }: { open: boolean; onOpenChange: (open: boolean) => void; library: Library }) {
   const [form, setForm] = useState(blank);
@@ -350,6 +390,10 @@ function AddDialog({ open, onOpenChange, library }: { open: boolean; onOpenChang
             </Select>
           )}
         </Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <TextField label="Closing date (optional)" type="date" value={form.closingOn} onValue={(closingOn) => set({ closingOn })} />
+          <TextField label="Application URL (optional)" type="url" value={form.url} onValue={(url) => set({ url })} placeholder="https://…" />
+        </div>
         <Field label="Job advert (optional)" hint="Needed for matching and interview prep.">
           {(a11y) => <Textarea {...a11y} rows={4} value={form.description} onChange={(e) => set({ description: e.target.value })} />}
         </Field>
