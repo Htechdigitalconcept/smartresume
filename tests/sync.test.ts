@@ -77,7 +77,7 @@ async function sync() {
   return outcome.result;
 }
 
-const nothing = { downloaded: 0, uploaded: 0, removed: 0, kept: 0, skipped: 0 };
+const nothing = { downloaded: 0, uploaded: 0, removed: 0, kept: 0, skipped: 0, tooLarge: [] as string[] };
 const addResume = (name: string, updatedAt = at(-60)) => saveResume({ ...createResume({ name }), updatedAt }, { touch: false });
 const editResume = async (id: string, name: string, updatedAt = at(0)) =>
   saveResume({ ...(await getResume(id))!, name, updatedAt }, { touch: false });
@@ -244,5 +244,56 @@ describe('syncDocuments', () => {
     expect(await sync()).toEqual({ ...nothing, skipped: 1 });
     expect(await listResumes()).toHaveLength(0);
     expect(server.writes).toBe(0);
+  });
+
+  describe('a document too large to upload', () => {
+    const grow = async (id: string, updatedAt = at(-10)) => {
+      const resume = (await getResume(id))!;
+      return saveResume({ ...resume, name: 'Huge', profile: { ...resume.profile, headline: 'x'.repeat(800_000) }, updatedAt }, { touch: false });
+    };
+
+    it('is never replaced by the older cloud copy', async () => {
+      const { id } = await addResume('Small');
+      await sync();
+      await grow(id);
+      for (let i = 0; i < 3; i++) expect(await sync()).toEqual({ ...nothing, tooLarge: ['Huge'] });
+      expect((await getResume(id))?.name).toBe('Huge');
+      expect(server.name(id)).toBe('Small');
+      expect(await listVersions(id)).toHaveLength(0);
+      expect(await hasPendingChanges(base)).toBe(true);
+    });
+
+    it('is uploaded once it is small enough', async () => {
+      const { id } = await addResume('Small');
+      await sync();
+      await grow(id);
+      await sync();
+      const { headline: _, ...profile } = (await getResume(id))!.profile;
+      await saveResume({ ...(await getResume(id))!, name: 'Trimmed', profile: { ...profile, headline: '' }, updatedAt: at(-5) }, { touch: false });
+      expect(await sync()).toEqual({ ...nothing, uploaded: 1 });
+      expect(server.name(id)).toBe('Trimmed');
+    });
+
+    it('keeps an edit from another device once, not at every sync', async () => {
+      const resume = await addResume('Small');
+      await sync();
+      await grow(resume.id);
+      server.edit(resume, 'From phone', at(-20));
+      expect(await sync()).toEqual({ ...nothing, kept: 1, tooLarge: ['Huge'] });
+      expect(await sync()).toEqual({ ...nothing, tooLarge: ['Huge'] });
+      expect((await listVersions(resume.id)).map((v) => v.data.name)).toEqual(['From phone']);
+      expect((await getResume(resume.id))?.name).toBe('Huge');
+    });
+
+    it.each(['an older copy', 'a deletion'])('survives %s when an earlier version of the app wrongly marked it as synced', async (cloud) => {
+      const resume = await addResume('Small');
+      await sync();
+      await grow(resume.id);
+      if (cloud === 'a deletion') server.remove(resume.id, at(-20));
+      base = { [`resume:${resume.id}`]: (await getResume(resume.id))!.updatedAt };
+      await sync();
+      await sync();
+      expect((await getResume(resume.id))?.name).toBe('Huge');
+    });
   });
 });

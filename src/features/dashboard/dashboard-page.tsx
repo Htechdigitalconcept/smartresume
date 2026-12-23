@@ -27,6 +27,7 @@ import { useDeletionNote, useSync } from '@/hooks/use-sync';
 import { dueFollowUps, jobLabel } from '@/lib/applications';
 import type { Resume } from '@/lib/model/schema';
 import { deleteResume, duplicateAndSave, listActivity, listJobs, listResumes, saveResume } from '@/lib/storage/repo';
+import { TEMPLATE_LIST } from '@/lib/templates/registry';
 import { errorMessage, plural, timeAgo } from '@/lib/utils';
 import { download, resumeExport } from '../export/export-menu';
 import { createSample, NewResumeDialog } from './new-resume';
@@ -161,7 +162,7 @@ function Welcome({ onCreate, onSample }: { onCreate: () => void; onSample: () =>
         ATS-friendly templates, a live preview that matches the PDF exactly, and honest writing help. Free, private, and it works on your phone.
       </EmptyState>
       <div className="grid gap-3 sm:grid-cols-3">
-        <QuickAction to="/templates" icon={LayoutTemplate} title="8 clean templates">
+        <QuickAction to="/templates" icon={LayoutTemplate} title={`${TEMPLATE_LIST.length} clean templates`}>
           Single-column layouts that screening software can read
         </QuickAction>
         <QuickAction to="/match" icon={Target} title="Tailor to each job">
