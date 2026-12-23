@@ -1,14 +1,17 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { TextField } from '@/components/ui/form';
+import { Field, Select, TextField } from '@/components/ui/form';
 import { newId } from '@/lib/model/ids';
-import type { Profile } from '@/lib/model/schema';
+import { NYSC_LABELS, nyscMet } from '@/lib/model/nysc';
+import { NYSC_STATUSES, type Profile } from '@/lib/model/schema';
 
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function ProfileForm({ profile, onChange }: { profile: Profile; onChange: (patch: Partial<Profile>) => void }) {
-  const [more, setMore] = useState(() => Boolean(profile.timezone || profile.workAuthorization || profile.availability || profile.extras.length));
+  const [more, setMore] = useState(() =>
+    Boolean(profile.nysc || profile.timezone || profile.workAuthorization || profile.availability || profile.extras.length),
+  );
   const field = (key: Exclude<keyof Profile, 'extras'>, label: string, extra: Partial<Parameters<typeof TextField>[0]> = {}) => (
     <TextField label={label} value={profile[key]} onValue={(v) => onChange({ [key]: v })} {...extra} />
   );
@@ -30,7 +33,7 @@ export function ProfileForm({ profile, onChange }: { profile: Profile; onChange:
 
       {!more ? (
         <Button variant="link" size="inline" onClick={() => setMore(true)}>
-          Add time zone, work authorisation or other details
+          Add NYSC status, work authorisation or other details
         </Button>
       ) : (
         <div className="space-y-3 border-t border-slate-100 pt-3">
@@ -38,6 +41,23 @@ export function ProfileForm({ profile, onChange }: { profile: Profile; onChange:
             Useful for remote or international roles. Leave out age, gender, marital status and religion unless an employer requires them.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="NYSC status (Nigeria)">
+              {(a11y) => (
+                <Select {...a11y} value={profile.nysc} onChange={(e) => onChange({ nysc: e.target.value as Profile['nysc'] })}>
+                  <option value="">Don’t show</option>
+                  {NYSC_STATUSES.map((status) => (
+                    <option key={status} value={status}>
+                      {NYSC_LABELS[status]}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            {profile.nysc && nyscMet(profile.nysc) ? (
+              field('nyscYear', 'Year (optional)', { inputMode: 'numeric', placeholder: 'e.g. 2023' })
+            ) : (
+              <span className="hidden sm:block" />
+            )}
             {field('timezone', 'Time zone', { placeholder: 'e.g. WAT (UTC+1)' })}
             {field('availability', 'Availability', { placeholder: 'e.g. Available for remote work' })}
             {field('workAuthorization', 'Work authorisation', { placeholder: 'e.g. Right to work in the UK', className: 'sm:col-span-2' })}

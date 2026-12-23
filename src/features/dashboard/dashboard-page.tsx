@@ -18,14 +18,15 @@ import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { ResumeThumbnail } from '@/components/resume/preview';
 import { Button } from '@/components/ui/button';
-import { Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner } from '@/components/ui/card';
+import { Callout, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner } from '@/components/ui/card';
 import { useConfirm, usePrompt } from '@/components/ui/confirm';
 import { Dropdown, MenuItem, MenuSeparator } from '@/components/ui/overlay';
 import { useDocumentTitle } from '@/hooks/use-media-query';
 import { useStored } from '@/hooks/use-stored';
 import { useDeletionNote, useSync } from '@/hooks/use-sync';
+import { dueFollowUps, jobLabel } from '@/lib/applications';
 import type { Resume } from '@/lib/model/schema';
-import { deleteResume, duplicateAndSave, listActivity, listResumes, saveResume } from '@/lib/storage/repo';
+import { deleteResume, duplicateAndSave, listActivity, listJobs, listResumes, saveResume } from '@/lib/storage/repo';
 import { errorMessage, plural, timeAgo } from '@/lib/utils';
 import { download, resumeExport } from '../export/export-menu';
 import { createSample, NewResumeDialog } from './new-resume';
@@ -78,6 +79,8 @@ export function DashboardPage() {
 
       {resumes.error && <p className="mb-4 text-sm text-rose-600">Could not read saved resumes: {resumes.error.message}</p>}
 
+      <FollowUps />
+
       {resumes.loading ? (
         <Spinner />
       ) : list.length === 0 ? (
@@ -107,6 +110,27 @@ export function DashboardPage() {
       )}
       <NewResumeDialog open={creating} onOpenChange={setCreating} />
     </>
+  );
+}
+
+function FollowUps() {
+  const jobs = useStored(['jobs'], listJobs);
+  const due = dueFollowUps(jobs.data ?? []);
+  const first = due[0];
+  if (!first) return null;
+  return (
+    <Callout
+      tone="warning"
+      className="mb-4"
+      title={due.length === 1 ? 'An application is due a follow-up' : `${due.length} applications are due a follow-up`}
+      action={
+        <Button asChild size="sm">
+          <Link to={`/applications?job=${first.id}`}>See applications</Link>
+        </Button>
+      }
+    >
+      {due.slice(0, 3).map(jobLabel).join('; ')}
+    </Callout>
   );
 }
 

@@ -1,8 +1,35 @@
 import { extractDocxText } from './docx';
-import { extractPdfText } from './pdf';
+import { extractPdfText, renderPdfPages } from './pdf';
 import { toLine, type ExtractedDocument, type ImportedLine } from './types';
 
 export const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
+/** Camera photos are large, and are shrunk before reading. */
+export const MAX_IMAGE_BYTES = 30 * 1024 * 1024;
+
+export const isImage = (file: { name: string; type?: string }) => file.type?.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(file.name);
+
+/**
+ * Reads what the person chose: one document, or one or more photos of pages. Photos and
+ * scanned PDFs are recognised in the browser.
+ */
+export async function extractCv(files: File[], onProgress: (message: string) => void): Promise<ExtractedDocument> {
+  const first = files[0]!;
+  if (files.every(isImage)) {
+    const ocr = await import('./ocr');
+    if (files.length > ocr.MAX_OCR_PAGES) throw new Error(`Choose up to ${ocr.MAX_OCR_PAGES} photos, one for each page.`);
+    if (files.some((f) => f.size > MAX_IMAGE_BYTES)) throw new Error('That picture is larger than 30 MB.');
+    const pages = [];
+    for (const file of files) pages.push(await ocr.imageToCanvas(file));
+    return ocr.recognisePages(pages, onProgress);
+  }
+  if (files.length > 1) throw new Error('Choose one document at a time, or several photos of its pages.');
+  const doc = await extractFile(first);
+  if (!doc.scanned) return doc;
+  onProgress('This PDF is a scan. Reading its pages…');
+  const ocr = await import('./ocr');
+  const pages = await renderPdfPages(new Uint8Array(await first.arrayBuffer()), ocr.MAX_OCR_PAGES);
+  return ocr.recognisePages(pages, onProgress);
+}
 
 export function extractPlainText(raw: string): ExtractedDocument {
   const lines: ImportedLine[] = [];

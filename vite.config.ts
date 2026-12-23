@@ -1,7 +1,51 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
+
+/**
+ * Files for reading photos and scans of CVs, served from this site: the CSP forbids
+ * third-party scripts, and images stay on the device. Copied from node_modules so no
+ * binaries are kept in git. Browsers only fetch them when a picture is imported.
+ */
+const OCR_FILES: Record<string, string> = Object.fromEntries(
+  [
+    'tesseract.js/dist/worker.min.js',
+    'tesseract.js/dist/worker.min.js.LICENSE.txt',
+    'tesseract.js-core/tesseract-core-lstm.wasm.js',
+    'tesseract.js-core/tesseract-core-simd-lstm.wasm.js',
+    'tesseract.js-core/tesseract-core-relaxedsimd-lstm.wasm.js',
+    'tesseract.js-core/LICENSE',
+    '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz',
+    // Image decoders some scanned PDFs need.
+    'pdfjs-dist/wasm/jbig2.wasm',
+    'pdfjs-dist/wasm/openjpeg.wasm',
+    'pdfjs-dist/wasm/qcms_bg.wasm',
+    'pdfjs-dist/wasm/LICENSE_JBIG2',
+    'pdfjs-dist/wasm/LICENSE_OPENJPEG',
+    'pdfjs-dist/wasm/LICENSE_QCMS',
+  ].map((path) => [path.split('/').at(-1)!, fileURLToPath(new URL(`./node_modules/${path}`, import.meta.url))]),
+);
+
+const contentType = (name: string) => (name.endsWith('.js') ? 'text/javascript' : name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream');
+
+function ocrAssets(): Plugin {
+  return {
+    name: 'smartresume:ocr-assets',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const name = /\/ocr\/([\w.-]+)$/.exec(req.url?.split('?')[0] ?? '')?.[1];
+        if (!name || !OCR_FILES[name]) return next();
+        res.setHeader('content-type', contentType(name));
+        res.end(readFileSync(OCR_FILES[name]));
+      });
+    },
+    generateBundle() {
+      for (const [name, path] of Object.entries(OCR_FILES)) this.emitFile({ type: 'asset', fileName: `ocr/${name}`, source: readFileSync(path) });
+    },
+  };
+}
 
 /**
  * Content-Security-Policy for production builds. Resume data lives in the browser,
@@ -50,7 +94,7 @@ export default defineConfig(({ mode }) => {
   return {
     // Set VITE_BASE_PATH=/repo-name/ when deploying to GitHub Pages project sites.
     base: process.env.VITE_BASE_PATH || '/',
-    plugins: [react(), tailwindcss(), contentSecurityPolicy()],
+    plugins: [react(), tailwindcss(), contentSecurityPolicy(), ocrAssets()],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),

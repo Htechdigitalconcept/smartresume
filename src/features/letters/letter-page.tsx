@@ -17,6 +17,7 @@ import { getJob, getLetter, getResume, saveLetter } from '@/lib/storage/repo';
 import { loadPreferences } from '@/lib/storage/settings';
 import { debounce, errorMessage, plural } from '@/lib/utils';
 import { buildLetterDocument, letterDate } from '@/lib/writing/letter';
+import { BuiltinOffer } from '../ai/builtin-offer';
 import { useAiProvider } from '../ai/use-ai';
 import { ExportMenu } from '../export/export-menu';
 import { generateLetter, letterConcerns } from './generate';
@@ -231,6 +232,11 @@ function LetterEditor({ letter: initial, resume, job, locale }: Loaded) {
                   <Button size="sm" variant="outline" disabled={busy} onClick={() => void regenerate('rules')}>
                     <RefreshCw /> {ai.active ? 'Rule-based draft' : 'Regenerate draft'}
                   </Button>
+                </div>
+              )}
+              {resume && !ai.active && !ai.loading && (
+                <div className="sm:col-span-2">
+                  <BuiltinOffer fallback={null} />
                 </div>
               )}
             </CardBody>

@@ -81,6 +81,8 @@ const router = createBrowserRouter(
             { path: '/templates', lazy: lazyPage(() => import('@/features/templates/templates-page'), (m) => m.TemplatesPage) },
             { path: '/import', lazy: lazyPage(() => import('@/features/import/import-page'), (m) => m.ImportPage) },
             { path: '/match', lazy: lazyPage(() => import('@/features/match/match-page'), (m) => m.MatchPage) },
+            { path: '/applications', lazy: lazyPage(() => import('@/features/applications/applications-page'), (m) => m.ApplicationsPage) },
+            { path: '/interview/:id', lazy: lazyPage(() => import('@/features/interview/interview-page'), (m) => m.InterviewPage) },
             { path: '/letters', lazy: lazyPage(() => import('@/features/letters/letters-page'), (m) => m.LettersPage) },
             { path: '/letters/new', lazy: lazyPage(() => import('@/features/letters/letters-page'), (m) => m.NewLetterPage) },
             { path: '/letters/:id', lazy: lazyPage(() => import('@/features/letters/letter-page'), (m) => m.LetterPage) },

@@ -4,6 +4,8 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Callout, Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Field, Input, Select, Switch } from '@/components/ui/form';
+import { useBuiltinStatus } from '@/features/ai/use-ai';
+import { clockTime } from '@/lib/ai/builtin';
 import { AiError, listModels, PROVIDER_IDS, PROVIDERS, type ProviderId } from '@/lib/ai/providers';
 import { configFor, saveAiSettings, type AiSettings } from '@/lib/ai/settings';
 import { errorMessage, plural } from '@/lib/utils';
@@ -14,6 +16,7 @@ export function AiSettingsCard({ initial }: { initial: AiSettings }) {
   const [testing, setTesting] = useState(false);
   const [models, setModels] = useState<string[] | null>(null);
   const [testError, setTestError] = useState('');
+  const builtin = useBuiltinStatus();
 
   const id = settings.provider === 'none' ? null : settings.provider;
   const info = id ? PROVIDERS[id] : null;
@@ -69,7 +72,7 @@ export function AiSettingsCard({ initial }: { initial: AiSettings }) {
               }}
             >
               <option value="none">Built-in rules only (no AI)</option>
-              {PROVIDER_IDS.map((p: ProviderId) => (
+              {PROVIDER_IDS.filter((p) => p !== 'builtin' || builtin || settings.provider === 'builtin').map((p: ProviderId) => (
                 <option key={p} value={p}>
                   {PROVIDERS[p].label}
                 </option>
@@ -78,12 +81,22 @@ export function AiSettingsCard({ initial }: { initial: AiSettings }) {
           )}
         </Field>
 
-        {info && config && id && (
+        {info && (
+          <Callout tone="info" title="Cost and privacy">
+            <p>{info.cost}</p>
+            <p>{info.privacy}</p>
+          </Callout>
+        )}
+        {id === 'builtin' && builtin !== undefined && (
+          <p className="text-sm text-slate-600" role="status">
+            {builtin
+              ? `${builtin.remaining} of ${builtin.limit} requests left on this device today. They renew at ${clockTime(builtin.resetsAt)}.`
+              : 'The free AI can’t be reached from here right now. The built-in rules still work.'}
+          </p>
+        )}
+
+        {info && config && id && id !== 'builtin' && (
           <>
-            <Callout tone="info" title="Cost and privacy">
-              <p>{info.cost}</p>
-              <p>{info.privacy}</p>
-            </Callout>
             {info.editableBaseUrl && (
               <Field
                 label="Server address"

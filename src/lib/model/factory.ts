@@ -1,6 +1,7 @@
 import { newId, nowIso } from './ids';
 import {
   designSchema,
+  jobPostingSchema,
   profileSchema,
   targetSchema,
   type CoverLetter,
@@ -115,7 +116,7 @@ export function duplicateResume(source: Resume, name: string): Resume {
 
 export function createJob(partial: Partial<JobPosting> = {}): JobPosting {
   const now = nowIso();
-  return { id: newId(), title: '', company: '', description: '', createdAt: now, updatedAt: now, ...partial };
+  return jobPostingSchema.parse({ id: newId(), createdAt: now, updatedAt: now, ...partial });
 }
 
 export function createCoverLetter(partial: Partial<CoverLetter> = {}): CoverLetter {

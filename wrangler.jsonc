@@ -1,10 +1,22 @@
 {
-  // Cloudflare Workers, serving the built site as static files. See "Put it online" in README.md.
+  // Cloudflare Workers: serves the built site, plus a small server for the free built-in AI.
+  // See "Put it online" in README.md.
   "name": "smartresume",
+  "main": "./worker/index.ts",
   "compatibility_date": "2026-12-22",
   "assets": {
     "directory": "./dist/",
+    "binding": "ASSETS",
     // The app uses real URLs (/resumes/…), so any path without a file serves the app.
-    "not_found_handling": "single-page-application"
-  }
+    "not_found_handling": "single-page-application",
+    // Everything else is served as a file without running the Worker.
+    "run_worker_first": ["/api/*"]
+  },
+  // Built-in AI. Remove this block to switch it off; the app then offers only the user's own keys.
+  "ai": { "binding": "AI" },
+  // Counts requests so one person can't use up the day's free allowance.
+  "durable_objects": { "bindings": [{ "name": "AI_LIMITER", "class_name": "AiLimiter" }] },
+  "exports": { "AiLimiter": { "type": "durable-object", "storage": "sqlite" } }
+  // Optional overrides of the daily limits and model (defaults are in worker/index.ts):
+  // "vars": { "AI_DEVICE_LIMIT": "10", "AI_NETWORK_LIMIT": "40", "AI_DAILY_LIMIT": "250", "AI_MODEL": "@cf/google/gemma-4-26b-a4b-it" }
 }

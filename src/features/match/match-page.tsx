@@ -1,4 +1,4 @@
-import { CheckCircle2, CircleDashed, FileEdit, Mail, Plus, Save, Target, Trash2, XCircle } from 'lucide-react';
+import { BriefcaseBusiness, CheckCircle2, CircleDashed, FileEdit, Mail, MessageCircleQuestion, Plus, Save, Target, Trash2, XCircle } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -9,11 +9,12 @@ import { Field, Input, Select, Switch, Textarea } from '@/components/ui/form';
 import { useDocumentTitle } from '@/hooks/use-media-query';
 import { useStored } from '@/hooks/use-stored';
 import { useDeletionNote } from '@/hooks/use-sync';
+import { STATUS_LABELS } from '@/lib/applications';
 import { matchResume } from '@/lib/ats/match';
 import { tailorResume } from '@/lib/ats/tailor';
 import { createJob } from '@/lib/model/factory';
 import type { JobPosting, Resume } from '@/lib/model/schema';
-import { deleteJob, listJobs, listResumes, logActivity, saveJob, saveResume, saveVersion } from '@/lib/storage/repo';
+import { deleteJob, getJob, listJobs, listResumes, logActivity, saveJob, saveResume, saveVersion } from '@/lib/storage/repo';
 import { errorMessage, plural } from '@/lib/utils';
 
 export function MatchPage() {
@@ -95,13 +96,19 @@ function Matcher({ resumes, jobs }: { resumes: Resume[]; jobs: JobPosting[] }) {
 }
 
 function JobForm({ job, onSaved }: { job?: JobPosting; onSaved: (id: string) => void }) {
-  const [draft, setDraft] = useState(() => job ?? createJob());
+  const [blank] = useState(createJob);
+  // Only what was typed here; the rest follows the stored job, which sync or the tracker may change.
+  const [edits, setEdits] = useState<Partial<Pick<JobPosting, 'title' | 'company' | 'description'>>>({});
+  const draft = { ...(job ?? blank), ...edits };
+  const setDraft = (next: JobPosting) => setEdits({ title: next.title, company: next.company, description: next.description });
   const confirm = useConfirm();
   const deletionNote = useDeletionNote();
   const dirty = !job || draft.title !== job.title || draft.company !== job.company || draft.description !== job.description;
 
   const save = async () => {
-    const saved = await saveJob(draft);
+    const latest = job && (await getJob(job.id));
+    const saved = await saveJob({ ...(latest ?? blank), ...edits });
+    setEdits({});
     onSaved(saved.id);
     toast.success('Job saved');
   };
@@ -285,6 +292,16 @@ function Results({ job, resume }: { job: JobPosting; resume: Resume }) {
             <Button asChild>
               <Link to={`/letters/new?resume=${resume.id}&job=${job.id}`}>
                 <Mail /> Write a cover letter
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link to={`/interview/${job.id}?resume=${resume.id}`}>
+                <MessageCircleQuestion /> Interview prep
+              </Link>
+            </Button>
+            <Button asChild variant="ghost">
+              <Link to={`/applications?job=${job.id}`}>
+                <BriefcaseBusiness /> {job.status === 'saved' ? 'Track this application' : `Tracked: ${STATUS_LABELS[job.status]}`}
               </Link>
             </Button>
           </div>

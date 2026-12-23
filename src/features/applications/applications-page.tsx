@@ -1,0 +1,408 @@
+import { BellRing, BriefcaseBusiness, ChevronDown, Download, ExternalLink, Mail, MessageCircleQuestion, Plus, Target, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Badge, Callout, Card, CardBody, EmptyState, PageHeader, Spinner, type Tone } from '@/components/ui/card';
+import { useConfirm } from '@/components/ui/confirm';
+import { Field, Input, Select, Textarea, TextField } from '@/components/ui/form';
+import { Dialog } from '@/components/ui/overlay';
+import { useDocumentTitle } from '@/hooks/use-media-query';
+import { useStored } from '@/hooks/use-stored';
+import { useDeletionNote } from '@/hooks/use-sync';
+import { addDays, closingSoon, daysUntil, dueFollowUps, followUpDue, FOLLOW_UP_DAYS, formatDay, jobLabel, localDate, moveTo, STATUS_LABELS } from '@/lib/applications';
+import { createJob } from '@/lib/model/factory';
+import { APPLICATION_STATUSES, type ApplicationStatus, type CoverLetter, type JobPosting, type Resume } from '@/lib/model/schema';
+import { deleteJob, getJob, getVersion, listJobs, listLetters, listResumes, saveJob, saveVersion } from '@/lib/storage/repo';
+import { errorMessage } from '@/lib/utils';
+import { download, resumeExport } from '../export/export-menu';
+import { MessageDialog } from './message-dialog';
+
+const TONES: Record<ApplicationStatus, Tone> = { saved: 'neutral', applied: 'brand', interview: 'amber', offer: 'green', closed: 'neutral' };
+
+interface Library {
+  resumes: Resume[];
+  letters: CoverLetter[];
+}
+
+export function ApplicationsPage() {
+  useDocumentTitle('Applications');
+  const jobs = useStored(['jobs'], listJobs);
+  const resumes = useStored(['resumes'], listResumes);
+  const letters = useStored(['letters'], listLetters);
+  if (jobs.loading || resumes.loading || letters.loading) return <Spinner />;
+  return <Tracker jobs={jobs.data ?? []} library={{ resumes: resumes.data ?? [], letters: letters.data ?? [] }} />;
+}
+
+/** Saves only what changed onto the latest copy, keeping a copy of the resume that was sent. */
+async function changeJob(id: string, change: (job: JobPosting) => JobPosting, library: Library) {
+  const current = await getJob(id);
+  if (!current) return;
+  const next = change(current);
+  const sent = library.resumes.find((r) => r.id === next.resumeId);
+  const newlySent = next.status !== 'saved' && sent && (current.status === 'saved' || current.resumeId !== next.resumeId);
+  if (newlySent) next.sentVersionId = (await saveVersion(sent, 'manual', `Sent to ${next.company || next.title || 'an employer'}`)).id;
+  else if (next.status === 'saved' || !next.resumeId) next.sentVersionId = '';
+  await saveJob(next);
+}
+
+function Tracker({ jobs, library }: { jobs: JobPosting[]; library: Library }) {
+  const [params] = useSearchParams();
+  const focus = params.get('job') ?? '';
+  const [filter, setFilter] = useState<ApplicationStatus | 'all' | 'closing'>('all');
+  const [adding, setAdding] = useState(false);
+  const due = dueFollowUps(jobs);
+  const closingCount = jobs.filter((j) => closingSoon(j)).length;
+  const shown = jobs.filter((j) => (filter === 'all' ? true : filter === 'closing' ? closingSoon(j) : j.status === filter));
+  // The job linked to comes first; in "Closes soon", sort earliest deadline first.
+  if (filter === 'closing') shown.sort((a, b) => a.closingOn.localeCompare(b.closingOn));
+  else shown.sort((a, b) => Number(b.id === focus) - Number(a.id === focus));
+
+  const run = (id: string, change: (job: JobPosting) => JobPosting) => changeJob(id, change, library).catch((e: unknown) => toast.error(errorMessage(e)));
+
+  return (
+    <>
+      <PageHeader
+        title="Applications"
+        description="Where you’ve applied, what you sent and when to follow up."
+        actions={
+          <Button variant="primary" onClick={() => setAdding(true)}>
+            <Plus /> Add application
+          </Button>
+        }
+      />
+
+      {due.length > 0 && (
+        <Card className="mb-4 border-amber-200">
+          <CardBody className="space-y-2">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-amber-900">
+              <BellRing className="size-4" aria-hidden /> Time to follow up
+            </h2>
+            <ul className="space-y-2">
+              {due.map((job) => (
+                <li key={job.id} className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="mr-auto">
+                    {jobLabel(job)} <span className="text-slate-500">· due {formatDay(job.followUpOn)}</span>
+                  </span>
+                  <Button size="sm" variant="secondary" onClick={() => void run(job.id, (j) => ({ ...j, followUpOn: '' }))}>
+                    Done
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => void run(job.id, (j) => ({ ...j, followUpOn: addDays(localDate(), FOLLOW_UP_DAYS) }))}>
+                    Remind me in a week
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </CardBody>
+        </Card>
+      )}
+
+      {jobs.length === 0 ? (
+        <EmptyState
+          icon={BriefcaseBusiness}
+          title="No applications yet"
+          action={
+            <>
+              <Button variant="primary" onClick={() => setAdding(true)}>
+                <Plus /> Add application
+              </Button>
+              <Button asChild>
+                <Link to="/match">
+                  <Target /> Match a job advert
+                </Link>
+              </Button>
+            </>
+          }
+        >
+          Jobs you save on the Job match page appear here too.
+        </EmptyState>
+      ) : (
+        <>
+          <div role="group" aria-label="Show" className="mb-3 flex flex-wrap gap-1.5">
+            {(['all', ...APPLICATION_STATUSES] as const).map((status) => (
+              <button
+                key={status}
+                type="button"
+                aria-pressed={filter === status}
+                onClick={() => setFilter(status)}
+                className={`rounded-full border px-3 py-1 text-[13px] ${filter === status ? 'border-brand-500 bg-brand-50 text-brand-800' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}
+              >
+                {status === 'all' ? 'All' : STATUS_LABELS[status]} {status === 'all' ? jobs.length : jobs.filter((j) => j.status === status).length}
+              </button>
+            ))}
+            {closingCount > 0 && (
+              <button
+                type="button"
+                aria-pressed={filter === 'closing'}
+                onClick={() => setFilter('closing')}
+                className={`rounded-full border px-3 py-1 text-[13px] ${filter === 'closing' ? 'border-amber-500 bg-amber-50 text-amber-900' : 'border-amber-300 text-amber-800 hover:bg-amber-50'}`}
+              >
+                Closes soon {closingCount}
+              </button>
+            )}
+          </div>
+          <ul className="grid gap-3 lg:grid-cols-2">
+            {shown.map((job) => (
+              <li key={job.id}>
+                <Application job={job} library={library} startOpen={job.id === focus} run={run} />
+              </li>
+            ))}
+          </ul>
+          {!shown.length && <p className="text-sm text-slate-500">Nothing at this stage.</p>}
+        </>
+      )}
+      <AddDialog open={adding} onOpenChange={setAdding} library={library} />
+    </>
+  );
+}
+
+/** Keeps what is being typed locally and saves it when the field is left. */
+function useDraft(value: string, commit: (next: string) => void) {
+  const [draft, setDraft] = useState(value);
+  const [seen, setSeen] = useState(value);
+  if (value !== seen) {
+    // Changed elsewhere, for example by sync.
+    setSeen(value);
+    setDraft(value);
+  }
+  const latest = useRef({ draft, value, commit });
+  useEffect(() => {
+    latest.current = { draft, value, commit };
+  });
+  const flush = () => {
+    const { draft, value, commit } = latest.current;
+    if (draft !== value) commit(draft);
+  };
+  useEffect(() => () => flush(), []);
+  return { value: draft, onChange: (next: string) => setDraft(next), onBlur: flush };
+}
+
+function SavedInput({ value, commit, ...props }: Omit<ComponentProps<typeof Input>, 'value' | 'onChange' | 'onBlur'> & { value: string; commit: (next: string) => void }) {
+  const draft = useDraft(value, commit);
+  return <Input {...props} value={draft.value} onChange={(e) => draft.onChange(e.target.value)} onBlur={draft.onBlur} />;
+}
+
+function SavedTextarea({ value, commit, ...props }: Omit<ComponentProps<typeof Textarea>, 'value' | 'onChange' | 'onBlur'> & { value: string; commit: (next: string) => void }) {
+  const draft = useDraft(value, commit);
+  return <Textarea {...props} value={draft.value} onChange={(e) => draft.onChange(e.target.value)} onBlur={draft.onBlur} />;
+}
+
+function Application({
+  job,
+  library,
+  startOpen,
+  run,
+}: {
+  job: JobPosting;
+  library: Library;
+  startOpen: boolean;
+  run: (id: string, change: (job: JobPosting) => JobPosting) => Promise<unknown>;
+}) {
+  const [open, setOpen] = useState(startOpen);
+  const [messaging, setMessaging] = useState(false);
+  const confirm = useConfirm();
+  const deletionNote = useDeletionNote();
+  const version = useStored(['versions'], async () => (job.sentVersionId ? await getVersion(job.sentVersionId) : undefined), [job.sentVersionId]);
+  const patch = (values: Partial<JobPosting>) => void run(job.id, (j) => ({ ...j, ...values }));
+  const resume = library.resumes.find((r) => r.id === job.resumeId);
+  const letter = library.letters.find((l) => l.id === job.letterId);
+  const sent = version.data;
+
+  const summary = [
+    job.appliedOn && `Applied ${formatDay(job.appliedOn)}`,
+    job.followUpOn && `follow up ${formatDay(job.followUpOn)}`,
+    job.status !== 'saved' && resume && `sent “${resume.name}”`,
+    job.status !== 'saved' && letter && 'with a letter',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  const remove = async () => {
+    const description = `The job advert, notes and interview prep are deleted. This cannot be undone.${deletionNote}`;
+    if (await confirm({ title: 'Delete this application?', description, confirmLabel: 'Delete', danger: true })) await deleteJob(job.id);
+  };
+
+  return (
+    <Card>
+      <CardBody className="space-y-3">
+        <div className="flex flex-wrap items-start gap-2">
+          <div className="mr-auto min-w-0">
+            <h3 className="truncate text-sm font-semibold text-slate-900">{job.title || 'Untitled job'}</h3>
+            <p className="truncate text-[13px] text-slate-500">{job.company || 'No company given'}</p>
+          </div>
+          {closingSoon(job) && (
+            <Badge tone="amber">{daysUntil(job.closingOn) === 0 ? 'Closes today' : `Closes in ${daysUntil(job.closingOn)}d`}</Badge>
+          )}
+          {followUpDue(job) && <Badge tone="amber">Follow up</Badge>}
+          <Badge tone={TONES[job.status]}>{STATUS_LABELS[job.status]}</Badge>
+        </div>
+        {summary && <p className="text-xs text-slate-500">{summary}</p>}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            aria-label={`Stage of ${jobLabel(job)}`}
+            className="w-auto"
+            value={job.status}
+            onChange={(e) => void run(job.id, (j) => moveTo(j, e.target.value as ApplicationStatus, library.resumes, library.letters))}
+          >
+            {APPLICATION_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {STATUS_LABELS[status]}
+              </option>
+            ))}
+          </Select>
+          <Button size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
+            <ChevronDown className={open ? '' : '-rotate-90'} /> Details
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setMessaging(true)}>
+            <Mail /> Draft message
+          </Button>
+          {job.url && (
+            <Button asChild size="sm" variant="ghost">
+              <a href={job.url} target="_blank" rel="noopener noreferrer">
+                <ExternalLink /> Open advert
+              </a>
+            </Button>
+          )}
+          {job.status !== 'closed' && (
+            <Button asChild size="sm" variant="ghost" className="ml-auto">
+              <Link to={`/interview/${job.id}`}>
+                <MessageCircleQuestion /> Interview prep
+              </Link>
+            </Button>
+          )}
+        </div>
+
+        {messaging && (
+          <MessageDialog
+            job={job}
+            resume={resume}
+            initialKind={job.status === 'interview' ? 'thank-you' : job.status === 'saved' ? 'apply' : 'follow-up'}
+            onClose={() => setMessaging(false)}
+          />
+        )}
+
+        {open && (
+          <div className="grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">
+            <Field label="Job title">{(a11y) => <SavedInput {...a11y} value={job.title} commit={(title) => patch({ title })} />}</Field>
+            <Field label="Company">{(a11y) => <SavedInput {...a11y} value={job.company} commit={(company) => patch({ company })} />}</Field>
+            <Field label="Applied on">{(a11y) => <Input {...a11y} type="date" value={job.appliedOn} onChange={(e) => patch({ appliedOn: e.target.value })} />}</Field>
+            <Field label="Follow up on">{(a11y) => <Input {...a11y} type="date" value={job.followUpOn} onChange={(e) => patch({ followUpOn: e.target.value })} />}</Field>
+            <Field label="Closing date">{(a11y) => <Input {...a11y} type="date" value={job.closingOn} onChange={(e) => patch({ closingOn: e.target.value })} />}</Field>
+            <Field label="Application URL">
+              {(a11y) => <SavedInput {...a11y} type="url" value={job.url} commit={(url) => patch({ url })} placeholder="https://…" />}
+            </Field>
+            <Field label="Resume sent">
+              {(a11y) => (
+                <Select {...a11y} value={resume?.id ?? ''} onChange={(e) => patch({ resumeId: e.target.value })}>
+                  <option value="">{job.resumeId && !resume ? 'A resume since deleted' : 'Not recorded'}</option>
+                  {library.resumes.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <Field label="Cover letter sent">
+              {(a11y) => (
+                <Select {...a11y} value={letter?.id ?? ''} onChange={(e) => patch({ letterId: e.target.value })}>
+                  <option value="">None</option>
+                  {library.letters.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <Field label="Notes" className="sm:col-span-2">
+              {(a11y) => <SavedTextarea {...a11y} rows={3} value={job.notes} commit={(notes) => patch({ notes })} placeholder="e.g. Spoke to Mrs Bello; interview at the Ikeja office" />}
+            </Field>
+            {sent && (
+              <Callout tone="info" className="sm:col-span-2">
+                <p>A copy of the resume was saved on {formatDay(localDate(new Date(sent.createdAt)))}, so you can see what you sent even if you edit it later.</p>
+                <Button size="sm" variant="secondary" className="mt-1" onClick={() => void download(resumeExport(sent.data), 'pdf').catch((e: unknown) => toast.error(errorMessage(e)))}>
+                  <Download /> Download that copy
+                </Button>
+              </Callout>
+            )}
+            <div className="flex flex-wrap gap-2 sm:col-span-2">
+              <Button asChild size="sm">
+                <Link to={`/match?job=${job.id}${resume ? `&resume=${resume.id}` : ''}`}>
+                  <Target /> Job advert and match
+                </Link>
+              </Button>
+              {letter && (
+                <Button asChild size="sm" variant="ghost">
+                  <Link to={`/letters/${letter.id}`}>Open the letter</Link>
+                </Button>
+              )}
+              <Button size="sm" variant="ghost" className="ml-auto" onClick={() => void remove()}>
+                <Trash2 /> Delete
+              </Button>
+            </div>
+          </div>
+        )}
+      </CardBody>
+    </Card>
+  );
+}
+
+const blank = { title: '', company: '', description: '', url: '', closingOn: '', status: 'applied' as ApplicationStatus };
+
+function AddDialog({ open, onOpenChange, library }: { open: boolean; onOpenChange: (open: boolean) => void; library: Library }) {
+  const [form, setForm] = useState(blank);
+  const set = (values: Partial<typeof blank>) => setForm((f) => ({ ...f, ...values }));
+
+  const add = async () => {
+    try {
+      const { status, ...details } = form;
+      const job = await saveJob(createJob(details));
+      await changeJob(job.id, (j) => moveTo(j, status, library.resumes, library.letters), library);
+      setForm(blank);
+      onOpenChange(false);
+      toast.success('Application added');
+    } catch (error) {
+      toast.error(errorMessage(error));
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} title="Add an application">
+      <form
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void add();
+        }}
+      >
+        <TextField label="Job title" value={form.title} onValue={(title) => set({ title })} placeholder="e.g. Accounts Officer" />
+        <TextField label="Company" value={form.company} onValue={(company) => set({ company })} placeholder="e.g. Acme Nigeria Ltd" />
+        <Field label="Stage">
+          {(a11y) => (
+            <Select {...a11y} value={form.status} onChange={(e) => set({ status: e.target.value as ApplicationStatus })}>
+              {APPLICATION_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {STATUS_LABELS[status]}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <TextField label="Closing date (optional)" type="date" value={form.closingOn} onValue={(closingOn) => set({ closingOn })} />
+          <TextField label="Application URL (optional)" type="url" value={form.url} onValue={(url) => set({ url })} placeholder="https://…" />
+        </div>
+        <Field label="Job advert (optional)" hint="Needed for matching and interview prep.">
+          {(a11y) => <Textarea {...a11y} rows={4} value={form.description} onChange={(e) => set({ description: e.target.value })} />}
+        </Field>
+        <div className="flex justify-end">
+          <Button type="submit" variant="primary" disabled={!form.title.trim() && !form.company.trim()}>
+            Add
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}

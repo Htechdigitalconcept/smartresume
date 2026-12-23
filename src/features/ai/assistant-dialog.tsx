@@ -1,6 +1,5 @@
 import { HelpCircle, RefreshCw, ShieldAlert, Sparkles, Wand2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Badge, Callout, Spinner } from '@/components/ui/card';
@@ -13,11 +12,15 @@ import type { ActiveProvider } from '@/lib/ai/settings';
 import type { JobPosting, Resume, Section } from '@/lib/model/schema';
 import { getJob, saveVersion } from '@/lib/storage/repo';
 import { errorMessage, plural } from '@/lib/utils';
+import { BuiltinOffer } from './builtin-offer';
 import { DiffText } from './diff-text';
 import { buildProposal, type Proposal } from './proposals';
 import { useAiProvider } from './use-ai';
 
 const titles = { summary: 'Professional summary', bullets: 'Improve bullet points', skills: 'Organise skills' };
+
+/** The coach has its own dialog. */
+export type WritingRequest = Exclude<AssistantRequest, { kind: 'coach' }>;
 
 function Concerns({ check }: { check: FactCheck | null }) {
   if (!check || (!check.newNumbers.length && !check.newTerms.length)) return null;
@@ -37,7 +40,7 @@ export function AssistantDialog({
   update,
   onClose,
 }: {
-  request: AssistantRequest | null;
+  request: WritingRequest | null;
   resume: Resume;
   update: Update;
   onClose: () => void;
@@ -66,7 +69,7 @@ function AssistantBody({
   active,
   label,
 }: {
-  request: AssistantRequest;
+  request: WritingRequest;
   resume: Resume;
   update: Update;
   onClose: () => void;
@@ -76,7 +79,8 @@ function AssistantBody({
   const [useRules, setUseRules] = useState(!active);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{ proposal?: Proposal; error?: string; key: string }>({ key: '' });
-  const key = `${useRules}:${attempt}`;
+  // Includes the provider, so switching one on replaces the rule-based proposal.
+  const key = `${useRules}:${attempt}:${active?.id ?? ''}`;
   // The dialog works on the resume as it was when opened.
   const snapshot = useRef(resume);
 
@@ -125,18 +129,11 @@ function AssistantBody({
 
       {provider && (
         <p className="text-xs text-slate-500">
-          The text needed for this task is sent to {provider.label}. Your name and contact details are not included.
+          The text needed for this task is sent to {provider.id === 'builtin' ? 'Cloudflare’s AI service' : provider.label}. Your name and contact details are
+          not included.
         </p>
       )}
-      {!active && (
-        <p className="text-xs text-slate-500">
-          For richer rewrites, connect an AI provider (including free and local options) in{' '}
-          <Link to="/settings" className="font-medium text-brand-700 underline">
-            Settings
-          </Link>
-          .
-        </p>
-      )}
+      {!active && <BuiltinOffer onEnabled={() => setUseRules(false)} />}
 
       {loading ? (
         <Spinner label={useRules ? 'Preparing suggestions…' : 'Asking the AI…'} />

@@ -1,9 +1,9 @@
 /**
  * Browser-side clients for the supported AI providers. Keys are the user's own and are
- * sent only to the provider they chose.
+ * sent only to the provider they chose. 'builtin' is the site's own free AI (builtin.ts).
  */
 
-export const PROVIDER_IDS = ['gemini', 'groq', 'openrouter', 'openai', 'anthropic', 'ollama', 'custom'] as const;
+export const PROVIDER_IDS = ['builtin', 'gemini', 'groq', 'openrouter', 'openai', 'anthropic', 'ollama', 'custom'] as const;
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
 export interface ProviderConfig {
@@ -26,6 +26,17 @@ export interface ProviderInfo {
 }
 
 export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
+  builtin: {
+    id: 'builtin',
+    label: 'Built-in AI (free)',
+    keyRequired: false,
+    baseUrl: '',
+    defaultModel: 'Gemma 4',
+    models: [],
+    cost: 'Free. Everyone using this site shares a daily allowance, so each device gets a limited number of requests a day.',
+    privacy:
+      'The text needed for each suggestion is processed by Cloudflare’s AI service, which says it does not store it or train on it. Your name and contact details are not sent.',
+  },
   gemini: {
     id: 'gemini',
     label: 'Google Gemini',
@@ -188,6 +199,8 @@ function errorDetail(body: unknown): string {
 type Json = Record<string, unknown>;
 
 export async function complete(id: ProviderId, config: ProviderConfig, req: CompletionRequest, fetcher: Fetcher = fetch): Promise<string> {
+  // The built-in AI takes a task and its inputs rather than a prompt (see runTask).
+  if (id === 'builtin') throw new AiError('config', 'Choose your own provider for free-form requests.');
   checkConfig(id, config);
   const base = baseUrlFor(id, config);
   const model = (config.model || PROVIDERS[id].defaultModel).trim();

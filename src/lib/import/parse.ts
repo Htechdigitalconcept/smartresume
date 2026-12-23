@@ -4,7 +4,7 @@
  */
 import { bullet, createResume, createSection, SECTION_LABELS } from '@/lib/model/factory';
 import { newId } from '@/lib/model/ids';
-import { profileSchema, type Profile, type Resume, type Section, type SectionType } from '@/lib/model/schema';
+import { profileSchema, type NyscStatus, type Profile, type Resume, type Section, type SectionType } from '@/lib/model/schema';
 import { DEGREE, EMAIL, findDates, findPhone, GRADE, looksLikeLocation, ORG_WORDS, SCHOOL, TITLE_WORDS, URL_PATTERN } from './patterns';
 import type { ExtractedDocument, ImportedLine } from './types';
 
@@ -100,6 +100,25 @@ function splitSections(lines: ImportedLine[]): { header: ImportedLine[]; chunks:
   return { header, chunks };
 }
 
+// ───────────────────────────── NYSC status ─────────────────────────────
+
+const NYSC_LINE = /^(?:nysc|national youth service(?: corps)?(?: ?\(nysc\))?)\b(?: status)?[\s:\-–—]*(.{0,50})$/i;
+const NYSC_WORDS: [RegExp, NyscStatus][] = [
+  [/\bexempt(ed|ion)\b/i, 'exempted'],
+  [/\bexclu(ded|sion)\b/i, 'excluded'],
+  [/\bawaiting\b|\bmobili[sz]/i, 'awaiting'],
+  [/\bserving\b|\bongoing\b|\bin progress\b/i, 'serving'],
+  [/\bcompleted?\b|\bdischarge[d]?\b|\bpassed out\b/i, 'completed'],
+];
+
+/** Reads "NYSC: Completed (2021)" and the like. A line about work done while serving is not one. */
+export function nyscFrom(line: string): { nysc: NyscStatus; nyscYear: string } | null {
+  const rest = NYSC_LINE.exec(line.replace(/\s+/g, ' ').trim())?.[1];
+  const nysc = rest === undefined ? undefined : NYSC_WORDS.find(([words]) => words.test(rest))?.[1];
+  if (!nysc) return null;
+  return { nysc, nyscYear: rest!.match(/\b(19|20)\d{2}\b/g)?.at(-1) ?? '' };
+}
+
 // ───────────────────────────── Header / contact details ─────────────────────────────
 
 const DOCUMENT_TITLE = /^(curriculum vitae|resume|résumé|cv)(\s+of\b.*)?$/i;
@@ -127,6 +146,11 @@ function parseHeader(lines: ImportedLine[]): { profile: Profile; leftovers: stri
     for (let segment of text.split(/\t|\s*[|•·‖]\s*|\s{3,}/)) {
       segment = segment.trim().replace(/^(e-?mail|phone|tel|mobile|address|location|linkedin|github|website|portfolio)\s*[:-]\s*/i, '');
       if (!segment) continue;
+      const service = nyscFrom(segment);
+      if (service) {
+        Object.assign(profile, service);
+        continue;
+      }
       const email = EMAIL.exec(segment);
       if (email) {
         profile.email ||= email[0];
@@ -579,11 +603,19 @@ export interface ParseReport {
 
 export function parseResume(doc: ExtractedDocument, name = 'Imported resume'): ParseReport {
   const warnings = [...doc.warnings];
-  const { header, chunks } = splitSections(doc.lines);
+  // An NYSC status line belongs in its own field, wherever on the CV it was written.
+  let service: ReturnType<typeof nyscFrom> = null;
+  const lines = doc.lines.filter((line) => {
+    const found = nyscFrom(line.text);
+    service ??= found;
+    return !found;
+  });
+  const { header, chunks } = splitSections(lines);
 
   // Contact blocks may appear under their own heading (common in two-column layouts).
   const contactLines = chunks.filter((c) => c.kind === 'contact').flatMap((c) => c.lines);
   const { profile, leftovers } = parseHeader([...header, ...contactLines]);
+  if (service) Object.assign(profile, service);
 
   const sections: Section[] = [];
   const merge = (section: Section) => {

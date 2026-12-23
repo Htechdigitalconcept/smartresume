@@ -19,6 +19,7 @@ import { grammarIssues, textFields } from '@/lib/writing/review';
 import { checkSpelling, wordsToCheck, type Misspelling } from '@/lib/writing/spelling';
 import { errorMessage, plural } from '@/lib/utils';
 import { DiffText } from '../ai/diff-text';
+import { AiProofreading, type AiProofState } from './ai-proofreading';
 
 type Tab = 'checks' | 'proofread' | 'readback';
 
@@ -56,6 +57,8 @@ function useLayoutInfo(resume: Resume): LayoutInfo | undefined {
 
 function CheckResults({ resume }: { resume: Resume }) {
   const [tab, setTab] = useState<Tab>('checks');
+  // Kept here so switching tabs doesn't throw away an AI check.
+  const [aiProof, setAiProof] = useState<AiProofState>({ status: 'idle' });
   const layout = useLayoutInfo(resume);
   const analysis = useMemo(() => analyzeResume(resume, layout), [resume, layout]);
   const grammar = useMemo(() => grammarIssues(resume), [resume]);
@@ -123,7 +126,7 @@ function CheckResults({ resume }: { resume: Resume }) {
           <Checklist analysis={analysis} resume={resume} />
         </TabPanel>
         <TabPanel value="proofread">
-          <Proofreading resume={resume} />
+          <Proofreading resume={resume} aiProof={aiProof} onAiProof={setAiProof} />
         </TabPanel>
         <TabPanel value="readback">
           <ReadbackTest resume={resume} />
@@ -212,7 +215,7 @@ function Checklist({ analysis, resume }: { analysis: Analysis; resume: Resume })
   );
 }
 
-function Proofreading({ resume }: { resume: Resume }) {
+function Proofreading({ resume, aiProof, onAiProof }: { resume: Resume; aiProof: AiProofState; onAiProof: (next: AiProofState) => void }) {
   const preferences = useStored(['settings'], loadPreferences);
   const lang = preferences.data?.spelling;
   const fields = useMemo(() => textFields(resume), [resume]);
@@ -332,6 +335,8 @@ function Proofreading({ resume }: { resume: Resume }) {
           )}
         </CardBody>
       </Card>
+
+      <AiProofreading fields={fields} state={aiProof} onState={onAiProof} change={change} />
     </div>
   );
 }

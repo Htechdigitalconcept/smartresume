@@ -118,6 +118,7 @@ function ExperienceForm({ sectionId, item }: { sectionId: string; item: Experien
         bullets={item.bullets}
         onChange={(bullets) => patch({ bullets })}
         onImprove={assist && ((bulletId) => assist({ kind: 'bullets', sectionId, itemId: item.id, bulletId }))}
+        onCoach={assist && (() => assist({ kind: 'coach', sectionId, itemId: item.id }))}
       />
     </>
   );

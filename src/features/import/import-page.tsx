@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge, Callout, Card, CardBody, CardHeader, PageHeader, Spinner } from '@/components/ui/card';
 import { Field, Select, TextField, Textarea } from '@/components/ui/form';
 import { useDocumentTitle } from '@/hooks/use-media-query';
-import { extractFile, extractPlainText } from '@/lib/import/extract';
+import { extractCv, extractPlainText } from '@/lib/import/extract';
 import { parseResume, type ParseReport } from '@/lib/import/parse';
 import type { ExtractedDocument } from '@/lib/import/types';
 import type { TemplateId } from '@/lib/model/schema';
@@ -38,12 +38,13 @@ function UploadStep({ onParsed }: { onParsed: (p: Parsed) => void }) {
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState('');
   const [pasted, setPasted] = useState('');
+  const [progress, setProgress] = useState('');
 
   const finish = (doc: ExtractedDocument, name: string) => {
     if (!doc.text.trim()) {
       setError(
-        doc.format === 'pdf'
-          ? 'No text was found. This PDF is probably a scan or photo — export it from Word as a PDF, upload the DOCX, or paste the text below.'
+        doc.format === 'image'
+          ? 'No text could be read. Take the photo flat, in good light, with the page filling the frame.'
           : 'No text was found in that file.',
       );
       return;
@@ -51,12 +52,16 @@ function UploadStep({ onParsed }: { onParsed: (p: Parsed) => void }) {
     onParsed({ doc, report: parseResume(doc, name) });
   };
 
-  const read = async (file: File | undefined) => {
-    if (!file) return;
+  const read = async (list: FileList | null | undefined) => {
+    const files = [...(list ?? [])];
+    if (!files.length) return;
     setBusy(true);
     setError('');
+    setProgress('Reading your file…');
     try {
-      finish(await extractFile(file), file.name.replace(/\.[^.]+$/, '') || 'Imported resume');
+      const doc = await extractCv(files, setProgress);
+      // Camera file names ("IMG_1234") make poor resume names.
+      finish(doc, (doc.format !== 'image' && files[0]!.name.replace(/\.[^.]+$/, '')) || 'Imported resume');
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -68,7 +73,7 @@ function UploadStep({ onParsed }: { onParsed: (p: Parsed) => void }) {
   const onDrop = (event: DragEvent) => {
     event.preventDefault();
     setDragging(false);
-    void read(event.dataTransfer.files[0]);
+    void read(event.dataTransfer.files);
   };
 
   return (
@@ -88,17 +93,17 @@ function UploadStep({ onParsed }: { onParsed: (p: Parsed) => void }) {
         >
           <Upload className="mb-3 size-8 text-brand-600" aria-hidden />
           <p className="text-sm font-medium text-slate-900">Drop your CV here</p>
-          <p className="mt-1 text-xs text-slate-500">PDF, Word (.docx) or text, up to 10 MB</p>
-          <input ref={input} type="file" accept=".pdf,.docx,.txt,.md" className="sr-only" id="cv-file" onChange={(e) => void read(e.target.files?.[0])} />
+          <p className="mt-1 text-xs text-slate-500">PDF, Word (.docx), text, or photos of a printed CV</p>
+          <input ref={input} type="file" accept=".pdf,.docx,.txt,.md,image/*" multiple className="sr-only" id="cv-file" onChange={(e) => void read(e.target.files)} />
           <Button variant="primary" className="mt-4" loading={busy} onClick={() => input.current?.click()}>
             {!busy && <FileUp />} Choose file
           </Button>
         </div>
-        {busy && <Spinner label="Reading your file…" className="py-2" />}
+        {busy && <Spinner label={progress} className="py-2" />}
         {error && <Callout tone="error">{error}</Callout>}
         <p className="flex items-start gap-2 text-xs text-slate-500">
           <ShieldCheck className="size-4 shrink-0 text-emerald-600" aria-hidden />
-          Your file is read on this device and is not uploaded anywhere.
+          Your file is read on this device and is not uploaded anywhere. Reading photos and scans downloads about 7 MB the first time.
         </p>
       </div>
       <Card>
@@ -132,7 +137,7 @@ function Review({ report, doc, onReset }: Parsed & { onReset: () => void }) {
       };
       const saved = await createAndSaveResume(resume, `Imported “${resume.name}”`);
       await saveVersion(saved, 'imported');
-      await logActivity('import', `Imported a ${doc.format.toUpperCase()} CV`, saved.id);
+      await logActivity('import', doc.format === 'image' ? 'Imported a CV from a picture' : `Imported a ${doc.format.toUpperCase()} CV`, saved.id);
       toast.success('Imported. Check each section.');
       await navigate(`/resumes/${saved.id}`);
     } catch (e) {
