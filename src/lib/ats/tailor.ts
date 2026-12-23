@@ -13,6 +13,12 @@ export interface TailorOptions {
   addSkills: string[];
   reorderBullets: boolean;
   reorderSkills: boolean;
+  /** set the resume headline to the target job title */
+  updateHeadline?: boolean;
+  /** tailored professional summary written for the job post */
+  summaryOverride?: string;
+  /** additional job-aligned bullets appended to an existing experience item (title/company untouched) */
+  addExperienceBullets?: { itemId: string; bullets: string[] };
 }
 
 export function relevance(text: string, keywords: Keyword[]): number {
@@ -31,6 +37,41 @@ export function tailorResume(source: Resume, job: JobPosting, keywords: Keyword[
   const suffix = [job.title, job.company].filter(Boolean).join(' at ');
   const resume = duplicateResume(source, suffix ? `${source.name} – ${suffix}` : `${source.name} – tailored`);
   resume.target = { ...resume.target, jobId: job.id, role: job.title || resume.target.role };
+
+  if (options.updateHeadline && job.title.trim()) {
+    resume.profile = { ...resume.profile, headline: job.title.trim() };
+  }
+
+  if (options.summaryOverride?.trim()) {
+    let summary: Section | undefined = resume.sections.find((s) => s.type === 'summary');
+    if (!summary) {
+      summary = createSection('summary');
+      resume.sections.unshift(summary);
+    }
+    if (summary.type === 'summary') {
+      summary.visible = true;
+      summary.content = options.summaryOverride.trim();
+    }
+  }
+
+  if (options.addExperienceBullets?.bullets.length) {
+    const { itemId, bullets } = options.addExperienceBullets;
+    for (const section of resume.sections) {
+      if (section.type !== 'experience') continue;
+      const item = section.items.find((x) => x.id === itemId);
+      if (item) {
+        const existing = new Set(item.bullets.map((b) => b.text.trim().toLowerCase()));
+        for (const text of bullets) {
+          const clean = text.trim();
+          if (clean && !existing.has(clean.toLowerCase())) {
+            item.bullets.push({ id: newId(), text: clean });
+            existing.add(clean.toLowerCase());
+          }
+        }
+        break;
+      }
+    }
+  }
 
   if (options.addSkills.length) {
     let section: Section | undefined = resume.sections.find((s) => s.type === 'skills');
