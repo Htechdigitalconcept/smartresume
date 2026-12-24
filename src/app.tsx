@@ -80,6 +80,7 @@ const router = createBrowserRouter(
             { path: '/', element: <DashboardPage /> },
             { path: '/templates', lazy: lazyPage(() => import('@/features/templates/templates-page'), (m) => m.TemplatesPage) },
             { path: '/examples', lazy: lazyPage(() => import('@/features/examples/examples-page'), (m) => m.ExamplesPage) },
+            { path: '/bullets', lazy: lazyPage(() => import('@/features/bullets/bullet-bank-page'), (m) => m.BulletBankPage) },
             { path: '/import', lazy: lazyPage(() => import('@/features/import/import-page'), (m) => m.ImportPage) },
             { path: '/match', lazy: lazyPage(() => import('@/features/match/match-page'), (m) => m.MatchPage) },
             { path: '/applications', lazy: lazyPage(() => import('@/features/applications/applications-page'), (m) => m.ApplicationsPage) },

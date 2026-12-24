@@ -10,6 +10,16 @@ export const applicationAnswerSchema = z.object({
 });
 export type ApplicationAnswer = z.infer<typeof applicationAnswerSchema>;
 
+export const bulletBankEntrySchema = z.object({
+  id: z.string().default(''),
+  text: z.string().default(''),
+  /** loose grouping, e.g. "Leadership" or "Finance" — free text, your words */
+  category: z.string().default(''),
+  tags: z.array(z.string()).default([]),
+  createdAt: z.string().default(''),
+});
+export type BulletBankEntry = z.infer<typeof bulletBankEntrySchema>;
+
 export const preferencesSchema = z.object({
   paperSize: z.enum(['a4', 'letter']).default('a4'),
   dateFormat: z.enum(DATE_FORMATS).default('MMM yyyy'),
@@ -18,6 +28,8 @@ export const preferencesSchema = z.object({
   profile: profileSchema.default(() => profileSchema.parse({})),
   /** Reusable answers for application forms (notice period, salary expectation…). */
   applicationAnswers: z.array(applicationAnswerSchema).default([]),
+  /** Master bullet bank: proven achievement lines kept for reuse across resumes. */
+  bulletBank: z.array(bulletBankEntrySchema).default([]),
 });
 export type Preferences = z.infer<typeof preferencesSchema>;
 

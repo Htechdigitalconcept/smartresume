@@ -1,5 +1,6 @@
 import {
   BookOpenText,
+  Bookmark,
   Copy,
   FilePlus2,
   FileUp,
@@ -110,6 +111,9 @@ export function DashboardPage() {
               <QuickAction to="/examples" icon={BookOpenText} title="Examples">
                 Strong bullets you can adapt
               </QuickAction>
+              <QuickAction to="/bullets" icon={Bookmark} title="Bullet Bank">
+                Reuse your proven achievement lines
+              </QuickAction>
             </div>
             <RecentActivity />
           </aside>
@@ -177,6 +181,9 @@ function Welcome({ onCreate, onSample }: { onCreate: () => void; onSample: () =>
         </QuickAction>
         <QuickAction to="/examples" icon={BookOpenText} title="Example resumes">
           See strong bullets and summaries by role
+        </QuickAction>
+        <QuickAction to="/bullets" icon={Bookmark} title="Bullet Bank">
+          Keep proven achievement lines ready to reuse
         </QuickAction>
       </div>
     </div>

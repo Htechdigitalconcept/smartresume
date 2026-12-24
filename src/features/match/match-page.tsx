@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Badge, Card, CardBody, CardHeader, EmptyState, Meter, PageHeader, ScoreRing, Spinner } from '@/components/ui/card';
+import { Badge, Callout, Card, CardBody, CardHeader, EmptyState, Meter, PageHeader, ScoreRing, Spinner } from '@/components/ui/card';
 import { useConfirm } from '@/components/ui/confirm';
 import { Field, Input, Select, Switch, Textarea } from '@/components/ui/form';
 import { useDocumentTitle } from '@/hooks/use-media-query';
@@ -11,6 +11,7 @@ import { useStored } from '@/hooks/use-stored';
 import { useDeletionNote } from '@/hooks/use-sync';
 import { STATUS_LABELS } from '@/lib/applications';
 import { matchResume } from '@/lib/ats/match';
+import { analyzeStuffing } from '@/lib/ats/stuffing';
 import { applyWording, tailorResume, type ReviewedWording } from '@/lib/ats/tailor';
 import { fetchJobFromLink } from '@/lib/jobs/client';
 import { experienceItems } from '@/lib/model/query';
@@ -210,6 +211,7 @@ function JobForm({ job, onSaved }: { job?: JobPosting; onSaved: (id: string) => 
 
 function Results({ job, resume }: { job: JobPosting; resume: Resume }) {
   const match = useMemo(() => matchResume(resume, job), [resume, job]);
+  const stuffing = useMemo(() => analyzeStuffing(resume), [resume]);
   const ai = useAiProvider();
   const navigate = useNavigate();
   const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
@@ -273,6 +275,18 @@ function Results({ job, resume }: { job: JobPosting; resume: Resume }) {
           </div>
         </CardBody>
       </Card>
+
+      {stuffing.risk !== 'low' && (
+        <Callout tone="warning" title={`Keyword stuffing risk: ${stuffing.risk}`}>
+          {stuffing.issues[0]?.detail}{' '}
+          {stuffing.stats.repeatedTerms.length > 0 &&
+            `Repeated: ${stuffing.stats.repeatedTerms.slice(0, 3).map((r) => `“${r.term}” ×${r.count}`).join(', ')}. `}
+          <Link to={`/resumes/${resume.id}/check`} className="font-medium underline">
+            Open the stuffing guard
+          </Link>{' '}
+          for every finding.
+        </Callout>
+      )}
 
       {match.requirements.length > 0 && (
         <Card>
