@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, Eye, FileSearch, PencilLine, ScanSearch, SpellCheck2, Target, XCircle } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, Eye, FileSearch, PencilLine, ScanSearch, ShieldAlert, ShieldCheck, SpellCheck2, Target, XCircle } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { toast } from 'sonner';
@@ -10,6 +10,7 @@ import { useDocumentTitle } from '@/hooks/use-media-query';
 import { useStored } from '@/hooks/use-stored';
 import { analyzeResume, type Analysis, type Check, type LayoutInfo } from '@/lib/ats/analyze';
 import { simulateParsing, type AtsSimulation } from '@/lib/ats/parse-sim';
+import { analyzeStuffing } from '@/lib/ats/stuffing';
 import type { Readback } from '@/lib/ats/verify';
 import { allSkills } from '@/lib/model/query';
 import type { Resume } from '@/lib/model/schema';
@@ -181,6 +182,46 @@ function CheckRow({ check, resume }: { check: Check; resume: Resume }) {
   );
 }
 
+function StuffingGuard({ resume }: { resume: Resume }) {
+  const report = useMemo(() => analyzeStuffing(resume), [resume]);
+  const tone = report.risk === 'low' ? 'green' : report.risk === 'moderate' ? 'amber' : 'red';
+  return (
+    <Card>
+      <CardHeader
+        icon={report.risk === 'low' ? ShieldCheck : ShieldAlert}
+        title="Keyword stuffing guard"
+        description="Modern screening software penalises repetition, keyword walls and skills with no proof behind them. The winning pattern: one mention in your skills list, one as evidence in a bullet."
+        action={<Badge tone={tone}>{report.risk === 'low' ? 'Low risk' : `${report.risk} risk`}</Badge>}
+      />
+      <CardBody>
+        {report.issues.length === 0 ? (
+          <p className="flex items-center gap-2 text-sm text-emerald-700">
+            <CheckCircle2 className="size-4" aria-hidden /> Your keywords are used naturally — no repetition, walls or padding detected.
+          </p>
+        ) : (
+          <ul className="space-y-3">
+            {report.issues.map((issue) => (
+              <li key={issue.id} className="rounded-lg border border-slate-200 p-3">
+                <p className="flex items-center gap-2 text-sm font-medium text-slate-800">
+                  <AlertTriangle className="size-4 shrink-0 text-amber-500" aria-hidden /> {issue.title}
+                </p>
+                <p className="mt-1 text-[13px] text-slate-500">{issue.detail}</p>
+                {issue.examples.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {issue.examples.map((e, i) => (
+                      <span key={i} className="max-w-full truncate rounded bg-slate-50 px-2 py-1 text-xs text-slate-600">{e}</span>
+                    ))}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardBody>
+    </Card>
+  );
+}
+
 function Checklist({ analysis, resume }: { analysis: Analysis; resume: Resume }) {
   const [showPassed, setShowPassed] = useState(false);
   const order = { fail: 0, warn: 1, pass: 2 };
@@ -189,6 +230,7 @@ function Checklist({ analysis, resume }: { analysis: Analysis; resume: Resume })
   const passed = sorted.filter((c) => c.status === 'pass');
   return (
     <div className="space-y-4">
+      <StuffingGuard resume={resume} />
       {problems.length ? (
         <Card>
           <CardHeader title={`${plural(problems.length, 'thing')} to improve`} description="Most important first." />

@@ -6,6 +6,7 @@ import { parseDate } from '@/lib/model/dates';
 import { SECTION_LABELS } from '@/lib/model/factory';
 import { allBullets, allSkills, experienceMonths, sectionsOfType, summaryText, type BulletRef } from '@/lib/model/query';
 import type { Resume } from '@/lib/model/schema';
+import { analyzeStuffing } from './stuffing';
 import { grammarIssues } from '@/lib/writing/review';
 import { identifyVerb } from '@/lib/writing/verbs';
 
@@ -13,6 +14,7 @@ export type CheckStatus = 'pass' | 'warn' | 'fail';
 export const CATEGORY_LABELS = {
   contact: 'Contact details',
   structure: 'Structure',
+  keywords: 'Keywords',
   content: 'Achievements',
   writing: 'Writing',
   format: 'Layout and dates',
@@ -135,6 +137,17 @@ export function analyzeResume(resume: Resume, layout?: LayoutInfo): Analysis {
     status: grade(skills.length, 6, 3),
     title: skills.length ? `${skills.length} skills listed` : 'No skills listed',
     detail: skills.length < 6 ? 'List at least 6 relevant skills, using the words employers use.' : undefined,
+  });
+  const stuffing = analyzeStuffing(resume);
+  add({
+    id: 'stuffing',
+    category: 'keywords',
+    weight: 4,
+    target: stuffing.issues[0]?.target,
+    status: stuffing.risk === 'low' ? 'pass' : stuffing.risk === 'moderate' ? 'warn' : 'fail',
+    title: stuffing.risk === 'low' ? 'No keyword stuffing detected' : `Keyword stuffing risk (${stuffing.risk})`,
+    detail: stuffing.issues[0]?.detail,
+    examples: stuffing.issues.flatMap((i) => i.examples).slice(0, 3),
   });
   const summaryWords = summaryText(resume).split(/\s+/).filter(Boolean).length;
   add({
