@@ -50,17 +50,25 @@ const resumeWithSlip = () =>
     ] as Resume['sections'],
   });
 
+// Case-sensitive mini-dictionary, like the real Hunspell worker: correctly
+// capitalised proper nouns (Japanese, Tokyo) pass; lowercase unknowns fail.
+const MISSPELLED: Record<string, string[]> = {
+  writting: ['writing'],
+  Writting: ['writing'],
+  japanese: ['Japanese'],
+  tokyo: ['Tokyo'],
+};
+
 class FakeWorker {
   onmessage:
     | ((event: { data: { id: number; results?: { word: string; suggestions: string[] }[]; error?: string } }) => void)
     | null = null;
   onerror: (() => void) | null = null;
-  postMessage(message: { id: number }) {
-    queueMicrotask(() =>
-      this.onmessage?.({
-        data: { id: message.id, results: [{ word: 'writting', suggestions: ['writing'] }] },
-      }),
-    );
+  postMessage(message: { id: number; words: string[] }) {
+    const results = (message.words ?? [])
+      .filter((w) => w in MISSPELLED)
+      .map((w) => ({ word: w, suggestions: MISSPELLED[w] }));
+    queueMicrotask(() => this.onmessage?.({ data: { id: message.id, results } }));
   }
   terminate() {}
 }
@@ -149,6 +157,56 @@ describe('proofreading fix buttons', () => {
       },
       { timeout: 5000 },
     );
+
+    // Reopening the check page (fresh state, loaded from storage) must not
+    // resurrect the word — the fix has to live in the saved resume.
+    cleanup();
+    render(
+      createElement(
+        MemoryRouter,
+        { initialEntries: [`/resumes/${resume.id}/check`] },
+        createElement(Routes, null, createElement(Route, { path: '/resumes/:id/check', element: createElement(CheckPage) })),
+      ),
+    );
+    const reopenedTab = await screen.findByRole('tab', { name: /Proofreading/ }, { timeout: 8000 });
+    fireEvent.mouseDown(reopenedTab);
+    fireEvent.click(reopenedTab);
+    await waitFor(() => expect(screen.queryByText('No spelling mistakes found.')).not.toBeNull(), { timeout: 8000 });
+    expect(screen.queryByRole('button', { name: 'writing' })).toBeNull();
+  });
+
+  it('does not flag correctly capitalised sentence-start proper nouns', async () => {
+    const resume = createResume({
+      name: 'Proper CV',
+      profile: { fullName: 'Jane Doe', headline: 'Accountant', email: 'jane@example.com' },
+      sections: [
+        {
+          id: 'sec-sum',
+          type: 'summary',
+          title: 'Professional Summary',
+          visible: true,
+          content: 'Japanese clients improved every quarter. Tokyo office followed up nicely.',
+        },
+      ] as Resume['sections'],
+    });
+    await saveResume(resume);
+    render(
+      createElement(
+        MemoryRouter,
+        { initialEntries: [`/resumes/${resume.id}/check`] },
+        createElement(Routes, null, createElement(Route, { path: '/resumes/:id/check', element: createElement(CheckPage) })),
+      ),
+    );
+
+    const tab = await screen.findByRole('tab', { name: /Proofreading/ }, { timeout: 8000 });
+    fireEvent.mouseDown(tab);
+    fireEvent.click(tab);
+
+    // The dictionary knows these words capitalised, so there is no bogus
+    // "fix" that would replace the word with itself and never stick.
+    await waitFor(() => expect(screen.queryByText('No spelling mistakes found.')).not.toBeNull(), { timeout: 8000 });
+    expect(screen.queryByRole('button', { name: 'Japanese' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Tokyo' })).toBeNull();
   });
 
   it('applying a grammar fix on a bullet field updates that bullet', async () => {
