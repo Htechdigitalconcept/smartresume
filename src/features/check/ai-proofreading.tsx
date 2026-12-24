@@ -1,4 +1,6 @@
 import { CheckCircle2, Sparkles } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Callout, Card, CardBody, CardHeader, Spinner } from '@/components/ui/card';
 import { proofreadFields, type ProofResult, type ProofSuggestion } from '@/lib/ai/proofread-fields';
@@ -20,7 +22,7 @@ export function AiProofreading({
   fields: TextField[];
   state: AiProofState;
   onState: (next: AiProofState) => void;
-  change: (recipe: (draft: Resume) => void) => Promise<void>;
+  change: (recipe: (draft: Resume) => void) => Promise<boolean>;
 }) {
   const ai = useAiProvider();
 
@@ -38,7 +40,17 @@ export function AiProofreading({
   const current = new Map(fields.map((f) => [f.key, f]));
   const open = state.status === 'done' ? state.suggestions.filter((s) => current.get(s.key)?.text === s.before) : [];
   const safe = open.filter((s) => !s.caution);
-  const apply = (chosen: ProofSuggestion[]) => change((draft) => chosen.forEach((s) => current.get(s.key)?.apply(draft, s.after)));
+  const [applying, setApplying] = useState(false);
+  const apply = async (chosen: ProofSuggestion[]) => {
+    if (applying) return;
+    setApplying(true);
+    try {
+      const ok = await change((draft) => chosen.forEach((s) => current.get(s.key)?.apply(draft, s.after)));
+      if (ok) toast.success(chosen.length > 1 ? 'All fixes applied' : 'Fix applied');
+    } finally {
+      setApplying(false);
+    }
+  };
   const dismiss = (key: string) => state.status === 'done' && onState({ ...state, suggestions: state.suggestions.filter((s) => s.key !== key) });
 
   return (
@@ -49,7 +61,7 @@ export function AiProofreading({
         description="Catches what rules miss, such as the wrong word or an awkward sentence."
         action={
           safe.length > 1 && (
-            <Button size="sm" variant="secondary" onClick={() => void apply(safe)}>
+            <Button size="sm" variant="secondary" loading={applying} onClick={() => void apply(safe)}>
               Fix all
             </Button>
           )
@@ -76,7 +88,7 @@ export function AiProofreading({
                       <DiffText before={s.before} after={s.after} />
                       {s.caution && <p className="mt-1 text-xs font-medium text-amber-700">{s.caution} Check it before applying.</p>}
                       <div className="mt-2 flex gap-2">
-                        <Button size="sm" variant="secondary" onClick={() => void apply([s])}>
+                        <Button size="sm" variant="secondary" loading={applying} onClick={() => void apply([s])}>
                           Apply
                         </Button>
                         <Button size="sm" variant="ghost" onClick={() => dismiss(s.key)}>
