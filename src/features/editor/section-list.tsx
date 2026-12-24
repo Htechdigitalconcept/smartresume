@@ -82,7 +82,7 @@ function SectionCard({
       ref={setNodeRef}
       id={sectionDomId(section.id)}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn('scroll-mt-32 rounded-xl border border-slate-200 bg-white shadow-card', isDragging && 'relative z-10 shadow-pop')}
+      className={cn('scroll-mt-44 rounded-xl border border-slate-200 bg-white shadow-card', isDragging && 'relative z-10 shadow-pop')}
       aria-label={`${section.title} section`}
     >
       <div className="flex items-center gap-1 px-2 py-2 sm:px-3">
