@@ -358,7 +358,7 @@ function Editor({ resume, editor }: { resume: Resume; editor: ReturnType<typeof 
   return (
     <EditorContext.Provider value={context}>
       <div className="flex min-h-dvh flex-col lg:h-dvh">
-        <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-slate-200 bg-white/95 px-2 py-2 backdrop-blur sm:px-4">
+        <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-slate-200 bg-white/95 pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(0.5rem,env(safe-area-inset-right))] pb-2 pl-[max(0.5rem,env(safe-area-inset-left))] backdrop-blur sm:pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1rem,env(safe-area-inset-left))]">
           <Button asChild variant="ghost" size="icon" aria-label="Back to your resumes">
             <Link to="/">
               <ArrowLeft />
@@ -369,7 +369,7 @@ function Editor({ resume, editor }: { resume: Resume; editor: ReturnType<typeof 
               aria-label="Resume name"
               value={resume.name}
               onChange={(e) => update((d) => void (d.name = e.target.value))}
-              className="w-full max-w-sm truncate rounded-md bg-transparent px-1.5 py-0.5 text-sm font-semibold text-slate-900 outline-none hover:bg-slate-100 focus:bg-slate-100"
+              className="w-full max-w-sm truncate rounded-md bg-transparent px-1.5 py-0.5 text-base font-semibold text-slate-900 outline-none hover:bg-slate-100 focus:bg-slate-100 sm:text-sm"
             />
             <div className="px-1.5">
               <SaveStatus state={editor.saveState} />
@@ -462,7 +462,7 @@ function Editor({ resume, editor }: { resume: Resume; editor: ReturnType<typeof 
             </Tabs>
           </div>
           {desktop && (
-            <div className="min-w-0 flex-1 overflow-y-auto bg-slate-100 p-6">
+            <div className="min-w-0 flex-1 overflow-y-auto bg-slate-100 p-4 xl:p-6">
               <div className="mx-auto max-w-[50rem]">
                 <ResumePreview resume={resume} onPick={pick} />
               </div>
