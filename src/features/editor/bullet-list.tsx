@@ -112,8 +112,8 @@ export function BulletList({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[13px] font-medium text-slate-700">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+        <span className="min-w-0 text-[13px] font-medium text-slate-700">
           {label}
           {summary.total > 0 && (
             <span className="ml-2 text-[11px] font-normal text-slate-400" aria-label={`Bullet strength: ${summary.label}`}>
@@ -140,14 +140,14 @@ export function BulletList({
             if (el) refs.current.set(b.id, el);
             else refs.current.delete(b.id);
           }}
-          className="group flex items-start gap-1.5"
+          className="group flex flex-wrap items-start gap-1.5"
         >
           <span
             aria-hidden
             title={assessment.level === 'empty' ? undefined : `${BULLET_LEVEL_LABEL[assessment.level]}${assessment.hint ? ` — ${assessment.hint}` : ''}`}
             className={`mt-3.5 size-1.5 shrink-0 rounded-full ${LEVEL_DOT[assessment.level]}`}
           />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-[1_1_10rem]">
           <Textarea
             aria-label={`Bullet ${i + 1}`}
             rows={1}
@@ -161,7 +161,7 @@ export function BulletList({
           />
           {showHint && <p className="mt-1 text-[11px] leading-snug text-amber-700">{assessment.hint}</p>}
           </div>
-          <div className="flex shrink-0 flex-wrap justify-end sm:flex-nowrap">
+          <div className="ml-auto flex shrink-0 flex-wrap justify-end sm:flex-nowrap">
             {onImprove && (
               <Button variant="ghost" size="icon-sm" aria-label={`Improve bullet ${i + 1}`} disabled={!b.text.trim()} onClick={() => onImprove(b.id)}>
                 <Sparkles className="text-brand-600" />

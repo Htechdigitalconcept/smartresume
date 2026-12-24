@@ -49,7 +49,7 @@ export function Field({ label, hint, error, className, action, children }: Field
   return (
     <div className={cn('space-y-1.5', className)}>
       <div className="flex min-h-5 items-center justify-between gap-2">
-        <label htmlFor={id} className="text-[13px] font-medium text-slate-700">
+        <label htmlFor={id} className="min-w-0 text-[13px] font-medium text-slate-700">
           {label}
         </label>
         {action}
