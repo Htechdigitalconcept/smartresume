@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, CheckCircle2, CircleDashed, FileEdit, Mail, MessageCircleQuestion, Plus, Save, Target, Trash2, XCircle } from 'lucide-react';
+import { BriefcaseBusiness, CheckCircle2, CircleDashed, FileEdit, Link2, LoaderCircle, Mail, MessageCircleQuestion, Plus, Save, Target, Trash2, XCircle } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -12,6 +12,7 @@ import { useDeletionNote } from '@/hooks/use-sync';
 import { STATUS_LABELS } from '@/lib/applications';
 import { matchResume } from '@/lib/ats/match';
 import { applyWording, tailorResume, type ReviewedWording } from '@/lib/ats/tailor';
+import { fetchJobFromLink } from '@/lib/jobs/client';
 import { experienceItems } from '@/lib/model/query';
 import { createJob } from '@/lib/model/factory';
 import type { JobPosting, Resume } from '@/lib/model/schema';
@@ -102,12 +103,35 @@ function Matcher({ resumes, jobs }: { resumes: Resume[]; jobs: JobPosting[] }) {
 function JobForm({ job, onSaved }: { job?: JobPosting; onSaved: (id: string) => void }) {
   const [blank] = useState(createJob);
   // Only what was typed here; the rest follows the stored job, which sync or the tracker may change.
-  const [edits, setEdits] = useState<Partial<Pick<JobPosting, 'title' | 'company' | 'description'>>>({});
+  const [edits, setEdits] = useState<Partial<Pick<JobPosting, 'title' | 'company' | 'description' | 'url'>>>({});
   const draft = { ...(job ?? blank), ...edits };
-  const setDraft = (next: JobPosting) => setEdits({ title: next.title, company: next.company, description: next.description });
+  const setDraft = (next: JobPosting) =>
+    setEdits({ title: next.title, company: next.company, description: next.description, url: next.url });
+  const [jobUrl, setJobUrl] = useState('');
+  const [fetching, setFetching] = useState(false);
   const confirm = useConfirm();
   const deletionNote = useDeletionNote();
-  const dirty = !job || draft.title !== job.title || draft.company !== job.company || draft.description !== job.description;
+  const dirty =
+    !job || draft.title !== job.title || draft.company !== job.company || draft.description !== job.description || draft.url !== job.url;
+
+  const fetchFromLink = async () => {
+    setFetching(true);
+    try {
+      const fetched = await fetchJobFromLink(jobUrl);
+      setDraft({
+        ...draft,
+        title: fetched.title || draft.title,
+        company: fetched.company || draft.company,
+        description: fetched.text,
+        url: jobUrl.trim(),
+      });
+      toast.success('Advert fetched — check it, then save and analyse.');
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setFetching(false);
+    }
+  };
 
   const save = async () => {
     const latest = job && (await getJob(job.id));
@@ -128,6 +152,29 @@ function JobForm({ job, onSaved }: { job?: JobPosting; onSaved: (id: string) => 
     <Card>
       <CardHeader title={job ? 'Job description' : 'New job description'} />
       <CardBody className="space-y-3">
+        <div>
+          <Field label="Or paste the job link">
+            {(a11y) => (
+              <div className="flex gap-2">
+                <Input
+                  {...a11y}
+                  type="url"
+                  value={jobUrl}
+                  onChange={(e) => setJobUrl(e.target.value)}
+                  placeholder="https://company.com/careers/…"
+                  className="flex-1"
+                />
+                <Button loading={fetching} disabled={!jobUrl.trim()} onClick={() => void fetchFromLink()}>
+                  {!fetching && <Link2 />} Fetch
+                </Button>
+              </div>
+            )}
+          </Field>
+          <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-400">
+            {fetching && <LoaderCircle className="size-3 animate-spin" aria-hidden />} We read the advert from the page so you don't
+            have to copy it. Some sites block this — then paste the text below.
+          </p>
+        </div>
         <Field label="Job title">
           {(a11y) => <Input {...a11y} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="e.g. Accounts Officer" />}
         </Field>

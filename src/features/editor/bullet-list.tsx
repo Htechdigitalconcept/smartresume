@@ -4,8 +4,16 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/form';
 import { bullet as newBullet } from '@/lib/model/factory';
 import { BULLET_PATTERN } from '@/lib/import/types';
+import { assessBullet, summarizeBullets, BULLET_LEVEL_LABEL, type BulletLevel } from '@/lib/writing/bullet-strength';
 import type { Bullet } from '@/lib/model/schema';
 import { move } from './actions';
+
+const LEVEL_DOT: Record<BulletLevel, string> = {
+  empty: 'bg-slate-300',
+  weak: 'bg-rose-400',
+  developing: 'bg-amber-400',
+  strong: 'bg-emerald-500',
+};
 
 export function BulletList({
   bullets,
@@ -24,6 +32,7 @@ export function BulletList({
 }) {
   const refs = useRef(new Map<string, HTMLDivElement>());
   const [focusId, setFocusId] = useState<string | null>(null);
+  const summary = summarizeBullets(bullets.map((b) => b.text));
   useEffect(() => {
     if (!focusId) return;
     refs.current.get(focusId)?.querySelector('textarea')?.focus();
@@ -73,14 +82,24 @@ export function BulletList({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[13px] font-medium text-slate-700">{label}</span>
+        <span className="text-[13px] font-medium text-slate-700">
+          {label}
+          {summary.total > 0 && (
+            <span className="ml-2 text-[11px] font-normal text-slate-400" aria-label={`Bullet strength: ${summary.label}`}>
+              {summary.label}
+            </span>
+          )}
+        </span>
         {onImprove && bullets.some((b) => b.text.trim()) && (
           <Button size="sm" variant="secondary" onClick={() => onImprove()}>
             <Sparkles /> Improve all
           </Button>
         )}
       </div>
-      {bullets.map((b, i) => (
+      {bullets.map((b, i) => {
+        const assessment = assessBullet(b.text);
+        const showHint = assessment.hint && (assessment.level === 'weak' || focusId === b.id);
+        return (
         <div
           key={b.id}
           ref={(el) => {
@@ -89,17 +108,25 @@ export function BulletList({
           }}
           className="group flex items-start gap-1.5"
         >
-          <span aria-hidden className="mt-3.5 size-1.5 shrink-0 rounded-full bg-slate-300" />
+          <span
+            aria-hidden
+            title={assessment.level === 'empty' ? undefined : `${BULLET_LEVEL_LABEL[assessment.level]}${assessment.hint ? ` — ${assessment.hint}` : ''}`}
+            className={`mt-3.5 size-1.5 shrink-0 rounded-full ${LEVEL_DOT[assessment.level]}`}
+          />
+          <div className="min-w-0 flex-1">
           <Textarea
             aria-label={`Bullet ${i + 1}`}
             rows={1}
             value={b.text}
             placeholder={i === 0 ? placeholder : ''}
             onChange={(e) => set(i, e.target.value.replace(/\n/g, ' '))}
+            onFocus={() => setFocusId(b.id)}
             onKeyDown={(e) => onKeyDown(e, i)}
             onPaste={(e) => onPaste(e, i)}
-            className="min-h-9 flex-1 resize-none"
+            className="min-h-9 w-full resize-none"
           />
+          {showHint && <p className="mt-1 text-[11px] leading-snug text-amber-700">{assessment.hint}</p>}
+          </div>
           <div className="flex shrink-0 flex-wrap justify-end sm:flex-nowrap">
             {onImprove && (
               <Button variant="ghost" size="icon-sm" aria-label={`Improve bullet ${i + 1}`} disabled={!b.text.trim()} onClick={() => onImprove(b.id)}>
@@ -117,7 +144,8 @@ export function BulletList({
             </Button>
           </div>
         </div>
-      ))}
+        );
+      })}
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="ghost" onClick={() => insert(bullets.length, [''])}>
           <Plus /> Add bullet
