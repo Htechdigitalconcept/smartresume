@@ -39,7 +39,7 @@ function jobFetch(): Plugin {
     const url = new URL(req.url ?? '/', 'http://localhost');
     if (url.pathname !== '/api/job') return next();
     void (async () => {
-      const { fetchJobPage } = await import('./src/lib/jobs/fetch.ts');
+      const { fetchJobPage } = await import('./src/lib/jobs/fetch');
       res.setHeader('content-type', 'application/json; charset=utf-8');
       try {
         const job = await fetchJobPage(url.searchParams.get('url') ?? '');
