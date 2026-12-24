@@ -51,16 +51,17 @@ const resumeWithSlip = () =>
   });
 
 class FakeWorker {
-  onmessage: ((event: { data: { results?: { word: string; suggestions: string[] }[]; error?: string } }) => void) | null = null;
+  onmessage:
+    | ((event: { data: { id: number; results?: { word: string; suggestions: string[] }[]; error?: string } }) => void)
+    | null = null;
   onerror: (() => void) | null = null;
-  constructor() {
-    queueMicrotask(() => {
+  postMessage(message: { id: number }) {
+    queueMicrotask(() =>
       this.onmessage?.({
-        data: { results: [{ word: 'writting', suggestions: ['writing'] }] },
-      });
-    });
+        data: { id: message.id, results: [{ word: 'writting', suggestions: ['writing'] }] },
+      }),
+    );
   }
-  postMessage() {}
   terminate() {}
 }
 
@@ -135,6 +136,9 @@ describe('proofreading fix buttons', () => {
 
     const suggestion = await screen.findByRole('button', { name: 'writing' }, { timeout: 8000 });
     fireEvent.click(suggestion);
+
+    // Optimistic: the row vanishes instantly, like Ignore, before saving finishes.
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'writing' })).toBeNull(), { timeout: 2000 });
 
     await waitFor(
       async () => {

@@ -34,21 +34,62 @@ export interface Misspelling {
   suggestions: string[];
 }
 
-/** Runs Hunspell in a web worker so the page stays responsive. */
+/**
+ * Runs Hunspell in a web worker so the page stays responsive. The worker (and
+ * its compiled dictionary) is kept alive between checks: spawning a fresh
+ * worker per check made every re-check cost a full dictionary load + compile.
+ */
+let spellWorkerInstance: Worker | null = null;
+let nextRequestId = 1;
+const pendingRequests = new Map<number, { resolve: (results: Misspelling[]) => void; reject: (error: Error) => void }>();
+
+function spellWorker(): Worker {
+  if (spellWorkerInstance) return spellWorkerInstance;
+  const worker = new Worker(new URL('./spell.worker.ts', import.meta.url), { type: 'module' });
+  worker.onmessage = (event: MessageEvent<{ id: number; results?: Misspelling[]; error?: string }>) => {
+    const { id, results, error } = event.data;
+    const pending = pendingRequests.get(id);
+    if (!pending) return; // aborted or superseded
+    pendingRequests.delete(id);
+    if (results) pending.resolve(results);
+    else pending.reject(new Error(error ?? 'Spell check failed'));
+  };
+  worker.onerror = () => {
+    const failure = new Error('Spell check could not start in this browser.');
+    for (const pending of pendingRequests.values()) pending.reject(failure);
+    pendingRequests.clear();
+    worker.terminate();
+    spellWorkerInstance = null;
+  };
+  spellWorkerInstance = worker;
+  return worker;
+}
+
 export function checkSpelling(words: string[], lang: 'en-GB' | 'en-US', signal?: AbortSignal): Promise<Misspelling[]> {
   return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL('./spell.worker.ts', import.meta.url), { type: 'module' });
-    const stop = () => worker.terminate();
-    signal?.addEventListener('abort', stop, { once: true });
-    worker.onmessage = (event: MessageEvent<{ results?: Misspelling[]; error?: string }>) => {
-      stop();
-      if (event.data.results) resolve(event.data.results);
-      else reject(new Error(event.data.error ?? 'Spell check failed'));
-    };
-    worker.onerror = () => {
-      stop();
+    let worker: Worker;
+    try {
+      worker = spellWorker();
+    } catch {
       reject(new Error('Spell check could not start in this browser.'));
+      return;
+    }
+    const id = nextRequestId++;
+    const onAbort = () => {
+      pendingRequests.delete(id);
+      reject(new DOMException('Spell check aborted', 'AbortError'));
     };
-    worker.postMessage({ words, lang });
+    signal?.addEventListener('abort', onAbort, { once: true });
+    pendingRequests.set(id, {
+      resolve: (results) => {
+        signal?.removeEventListener('abort', onAbort);
+        resolve(results);
+      },
+      reject: (error) => {
+        signal?.removeEventListener('abort', onAbort);
+        reject(error);
+      },
+    });
+    worker.postMessage({ id, words, lang });
   });
 }

@@ -285,33 +285,50 @@ function Proofreading({ resume, aiProof, onAiProof }: { resume: Resume; aiProof:
   }, [wordsKey, lang, key]);
 
   const [applying, setApplying] = useState(false);
-  // Applies a proofreading fix. The safety snapshot is best-effort: it must
-  // never block the fix itself, and failures are reported, never silent.
-  const change = async (recipe: (draft: Resume) => void): Promise<boolean> => {
-    if (applying) return false;
+  const [fixed, setFixed] = useState<Set<string>>(new Set());
+  const resumeRef = useRef(resume);
+  useEffect(() => {
+    resumeRef.current = resume;
+  }, [resume]);
+  const chain = useRef<Promise<unknown>>(Promise.resolve());
+  // Applies a proofreading fix. Fixes are serialized through a chain (each
+  // builds on the last saved text, so rapid clicks can't overwrite each
+  // other). The safety snapshot is best-effort: it must never block the fix
+  // itself, and failures are reported, never silent.
+  const change = (recipe: (draft: Resume) => void): Promise<boolean> => {
     setApplying(true);
-    try {
-      if (!versioned.current) {
-        versioned.current = true;
-        try {
-          await saveVersion(resume, 'manual', 'Before proofreading fixes');
-        } catch {
-          // no snapshot this time — applying the fix still matters more
+    const run = async (): Promise<boolean> => {
+      try {
+        const current = resumeRef.current;
+        if (!versioned.current) {
+          versioned.current = true;
+          try {
+            await saveVersion(current, 'manual', 'Before proofreading fixes');
+          } catch {
+            // no snapshot this time — applying the fix still matters more
+          }
         }
+        const next = structuredClone(current);
+        recipe(next);
+        resumeRef.current = await saveResume(next);
+        return true;
+      } catch (error) {
+        toast.error(`Could not apply the fix: ${errorMessage(error)}`);
+        return false;
       }
-      const next = structuredClone(resume);
-      recipe(next);
-      await saveResume(next);
-      return true;
-    } catch (error) {
-      toast.error(`Could not apply the fix: ${errorMessage(error)}`);
-      return false;
-    } finally {
-      setApplying(false);
-    }
+    };
+    const result = chain.current.then(run, run);
+    chain.current = result;
+    void result.then(() => {
+      if (chain.current === result) setApplying(false);
+    });
+    return result;
   };
 
   const fixWord = (word: string, replacement: string) => {
+    // Hide the row instantly (like Ignore); it comes back only if saving fails.
+    const lower = word.toLowerCase();
+    setFixed((prev) => new Set(prev).add(lower));
     const pattern = new RegExp(`(?<![\\p{L}\\p{N}])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'giu');
     const matchCase = (found: string) => (/^\p{Lu}/u.test(found) ? replacement.charAt(0).toUpperCase() + replacement.slice(1) : replacement);
     void change((draft) => {
@@ -319,13 +336,22 @@ function Proofreading({ resume, aiProof, onAiProof }: { resume: Resume; aiProof:
         if (pattern.test(field.text)) field.apply(draft, field.text.replace(pattern, matchCase));
         pattern.lastIndex = 0;
       }
-    }).then((ok) => ok && toast.success(`Replaced “${word}”`));
+    }).then((ok) => {
+      if (ok) toast.success(`Replaced “${word}”`);
+      else
+        setFixed((prev) => {
+          const next = new Set(prev);
+          next.delete(lower);
+          return next;
+        });
+    });
   };
 
   // Words that a grammar fix above already corrects are not listed a second time.
   const corrected = fields.map((f) => issues.find((i) => i.field.key === f.key)?.corrected ?? f.text);
   const remaining = new Set(wordsToCheck(corrected, allSkills(resume)).map((w) => w.toLowerCase()));
-  const misspelled = spelling.results?.filter((m) => !ignored.has(m.word) && remaining.has(m.word.toLowerCase())) ?? [];
+  const misspelled =
+    spelling.results?.filter((m) => !ignored.has(m.word) && !fixed.has(m.word.toLowerCase()) && remaining.has(m.word.toLowerCase())) ?? [];
   const checkingSpelling = spelling.key !== key;
 
   return (
