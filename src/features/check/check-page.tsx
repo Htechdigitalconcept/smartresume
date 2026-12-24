@@ -284,14 +284,31 @@ function Proofreading({ resume, aiProof, onAiProof }: { resume: Resume; aiProof:
     return () => controller.abort();
   }, [wordsKey, lang, key]);
 
-  const change = async (recipe: (draft: Resume) => void) => {
-    if (!versioned.current) {
-      versioned.current = true;
-      await saveVersion(resume, 'manual', 'Before proofreading fixes');
+  const [applying, setApplying] = useState(false);
+  // Applies a proofreading fix. The safety snapshot is best-effort: it must
+  // never block the fix itself, and failures are reported, never silent.
+  const change = async (recipe: (draft: Resume) => void): Promise<boolean> => {
+    if (applying) return false;
+    setApplying(true);
+    try {
+      if (!versioned.current) {
+        versioned.current = true;
+        try {
+          await saveVersion(resume, 'manual', 'Before proofreading fixes');
+        } catch {
+          // no snapshot this time — applying the fix still matters more
+        }
+      }
+      const next = structuredClone(resume);
+      recipe(next);
+      await saveResume(next);
+      return true;
+    } catch (error) {
+      toast.error(`Could not apply the fix: ${errorMessage(error)}`);
+      return false;
+    } finally {
+      setApplying(false);
     }
-    const next = structuredClone(resume);
-    recipe(next);
-    await saveResume(next);
   };
 
   const fixWord = (word: string, replacement: string) => {
@@ -302,7 +319,7 @@ function Proofreading({ resume, aiProof, onAiProof }: { resume: Resume; aiProof:
         if (pattern.test(field.text)) field.apply(draft, field.text.replace(pattern, matchCase));
         pattern.lastIndex = 0;
       }
-    }).then(() => toast.success(`Replaced “${word}”`));
+    }).then((ok) => ok && toast.success(`Replaced “${word}”`));
   };
 
   // Words that a grammar fix above already corrects are not listed a second time.
@@ -319,7 +336,14 @@ function Proofreading({ resume, aiProof, onAiProof }: { resume: Resume; aiProof:
           description="Built-in rules; they catch common slips, not every error."
           action={
             issues.length > 1 && (
-              <Button size="sm" variant="secondary" onClick={() => void change((d) => issues.forEach((i) => i.field.apply(d, i.corrected)))}>
+              <Button
+                size="sm"
+                variant="secondary"
+                loading={applying}
+                onClick={() =>
+                  void change((d) => issues.forEach((i) => i.field.apply(d, i.corrected))).then((ok) => ok && toast.success('All fixes applied'))
+                }
+              >
                 Fix all
               </Button>
             )
@@ -338,7 +362,13 @@ function Proofreading({ resume, aiProof, onAiProof }: { resume: Resume; aiProof:
                     {issue.field.where} · {issue.reasons.join(', ')}
                   </p>
                   <DiffText before={issue.field.text} after={issue.corrected} />
-                  <Button size="sm" variant="secondary" className="mt-2" onClick={() => void change((d) => issue.field.apply(d, issue.corrected))}>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="mt-2"
+                    loading={applying}
+                    onClick={() => void change((d) => issue.field.apply(d, issue.corrected)).then((ok) => ok && toast.success('Fix applied'))}
+                  >
                     Apply fix
                   </Button>
                 </li>
