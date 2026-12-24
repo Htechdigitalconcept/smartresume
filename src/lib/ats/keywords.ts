@@ -1,6 +1,6 @@
 /** Finds the skills, qualifications and requirements a job description asks for. */
 import { stemmer } from 'stemmer';
-import { findSkills, termPattern, variantsOf } from './lexicon';
+import { findSkills, termPattern, testTerm, variantsOf } from './lexicon';
 
 export type KeywordKind = 'skill' | 'soft' | 'term';
 
@@ -43,7 +43,7 @@ export const stemText = (text: string) => ` ${tokenize(text).map((t) => stemmer(
 /** True if the resume text mentions the keyword (any alias or word ending). */
 export function containsTerm(text: string, term: string, stems = stemText(text)): boolean {
   const lower = text.toLowerCase();
-  if (variantsOf(term).some((v) => termPattern(v).test(lower))) return true;
+  if (variantsOf(term).some((v) => testTerm(v, lower))) return true;
   const needle = tokenize(term).map((t) => stemmer(t));
   return needle.length > 0 && stems.includes(` ${needle.join(' ')} `);
 }
@@ -76,11 +76,18 @@ function splitByPriority(description: string) {
  */
 export function alternativeGroups(description: string, terms: string[]): string[][] {
   const groups: string[][] = [];
+  // Patterns resolved once per call, not once per clause.
+  const termPatterns = terms.map((term) => ({ term, patterns: variantsOf(term).map((v) => termPattern(v)) }));
   for (const clause of clausesOf(description)) {
     const lower = clause.toLowerCase();
-    const spans = terms
-      .flatMap((term) =>
-        variantsOf(term).flatMap((v) => [...lower.matchAll(termPattern(v))].map((m) => ({ term, start: m.index, end: m.index + m[0].length }))),
+    const spans = termPatterns
+      .flatMap(({ term, patterns }) =>
+        patterns.flatMap((pattern) => {
+          pattern.lastIndex = 0;
+          const hits = [...lower.matchAll(pattern)].map((m) => ({ term, start: m.index, end: m.index + m[0].length }));
+          pattern.lastIndex = 0;
+          return hits;
+        }),
       )
       .sort((a, b) => a.start - b.start || b.end - a.end)
       .filter((span, i, all) => !all.slice(0, i).some((other) => span.start < other.end && span.end > other.start));
@@ -123,7 +130,7 @@ export function extractKeywords(description: string, title = '', limit = 30): Ke
   for (const hit of skills) add(hit.entry.name, hit.entry.kind === 'hard' ? 'skill' : 'soft', hit.entry.kind === 'hard' ? 3 : 1, hit.count);
   // A candidate that contains a known skill, or is a word of one ("success"), adds nothing.
   const covered = (term: string) =>
-    skills.some((h) => variantsOf(h.entry.name).some((v) => termPattern(v).test(term.toLowerCase()) || termPattern(term).test(v.toLowerCase())));
+    skills.some((h) => variantsOf(h.entry.name).some((v) => testTerm(v, term.toLowerCase()) || testTerm(term, v.toLowerCase())));
 
   // Acronyms (IFRS, SLA, POS…), ignoring lines written entirely in capitals.
   const acronyms = new Map<string, number>();

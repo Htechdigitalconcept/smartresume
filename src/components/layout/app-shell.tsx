@@ -227,7 +227,7 @@ export function AppShell() {
         <AssistantStatus />
       </aside>
 
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/95 pt-[max(0.625rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-2.5 pl-[max(1rem,env(safe-area-inset-left))] backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white pt-[max(0.625rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-2.5 pl-[max(1rem,env(safe-area-inset-left))] sm:bg-white/95 sm:backdrop-blur lg:hidden">
         <Logo />
         <div className="flex items-center gap-1">
           <ShareButton />

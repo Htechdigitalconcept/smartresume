@@ -8,7 +8,7 @@
 import { stemmer } from 'stemmer';
 import { allBullets, allSkills, sectionsOfType, summaryText } from '@/lib/model/query';
 import type { Resume } from '@/lib/model/schema';
-import { containsTerm, tokenize } from './keywords';
+import { containsTerm, stemText, tokenize } from './keywords';
 import { findSkills, lookupSkill } from './lexicon';
 
 export type StuffingSeverity = 'warn' | 'high';
@@ -147,10 +147,11 @@ export function analyzeStuffing(resume: Resume): StuffingReport {
   }
 
   // ── Claimed skills with no evidence anywhere ──
+  const proseStems = stemText(prose);
   const unevidencedSkills = [...new Set(listed.map((s) => s.trim()).filter(Boolean))]
     .filter((skill) => byCanonical.get(canonical(skill))!.length >= 1)
     .filter((skill, i, all) => all.findIndex((s) => canonical(s) === canonical(skill)) === i)
-    .filter((skill) => !containsTerm(prose, skill));
+    .filter((skill) => !containsTerm(prose, skill, proseStems));
   if (listed.length >= 10 && unevidencedSkills.length >= 8 && unevidencedSkills.length / Math.max(1, new Set(listed.map(canonical)).size) >= 0.6) {
     issues.push({
       id: 'unevidenced-skills',

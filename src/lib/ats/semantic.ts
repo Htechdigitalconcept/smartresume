@@ -6,7 +6,7 @@
  */
 import { stemmer } from 'stemmer';
 import { containsTerm, stemText, tokenize } from './keywords';
-import { lookupSkill, termPattern, variantsOf } from './lexicon';
+import { lookupSkill, testTerm, variantsOf } from './lexicon';
 
 export interface RelatedEvidence {
   /** The related thing the resume actually shows. */
@@ -52,13 +52,13 @@ const ACRONYMS: Record<string, string> = {
 const sameSkill = (a: string, b: string): boolean => {
   const la = lookupSkill(a)?.name.toLowerCase() ?? a.trim().toLowerCase();
   const lb = lookupSkill(b)?.name.toLowerCase() ?? b.trim().toLowerCase();
-  return la === lb || termPattern(a).test(b.toLowerCase()) || termPattern(b).test(a.toLowerCase());
+  return la === lb || testTerm(a, b.toLowerCase()) || testTerm(b, a.toLowerCase());
 };
 
 const STOP = new Set(['and', 'the', 'of', 'for', 'with', 'in', 'on', 'a', 'an', 'to', 'skills', 'skill']);
 
 const phrasePresent = (phrase: string, lower: string, stems: string): boolean => {
-  if (variantsOf(phrase).some((v) => termPattern(v).test(lower))) return true;
+  if (variantsOf(phrase).some((v) => testTerm(v, lower))) return true;
   const needle = tokenize(phrase).map((t) => stemmer(t)).join(' ');
   return needle.length > 0 && stems.includes(` ${needle} `);
 };
