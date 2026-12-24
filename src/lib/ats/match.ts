@@ -17,6 +17,7 @@ import {
   tokenize,
   type Keyword,
 } from './keywords';
+import { findRelatedEvidence, type RelatedEvidence } from './semantic';
 import { stemmer } from 'stemmer';
 import { nyscMet } from '@/lib/model/nysc';
 
@@ -40,6 +41,8 @@ export interface MatchResult {
   missing: Keyword[];
   /** not shown, but the advert accepts something the resume does show */
   alternatives: { term: string; covered: string }[];
+  /** not shown, but related evidence earned partial credit */
+  related: (RelatedEvidence & { term: string })[];
   requirements: RequirementCheck[];
 }
 
@@ -76,7 +79,12 @@ export function matchResume(resume: Resume, job: Pick<JobPosting, 'title' | 'des
   const counted = keywords.filter((k) => !excused.has(k.term));
   const total = counted.reduce((sum, k) => sum + k.weight, 0);
   const covered = matched.reduce((sum, k) => sum + k.weight, 0);
-  const keywordScore = total ? (covered / total) * 100 : 0;
+  const related = missing.flatMap((k) => {
+    const evidence = findRelatedEvidence(k.term, text, stems);
+    return evidence ? [{ term: k.term, ...evidence }] : [];
+  });
+  const relatedCredit = related.reduce((sum, r) => sum + r.credit * (keywords.find((k) => k.term === r.term)?.weight ?? 0), 0);
+  const keywordScore = total ? Math.min(100, ((covered + relatedCredit) / total) * 100) : 0;
 
   const wanted = titleTerms(job.title);
   const titles = stemText(
@@ -119,7 +127,12 @@ export function matchResume(resume: Resume, job: Pick<JobPosting, 'title' | 'des
   const requirementScore = requirements.length ? (requirements.filter((r) => r.met).length / requirements.length) * 100 : null;
 
   const parts: ScorePart[] = [
-    { label: 'Skills and keywords', score: keywordScore, weight: 70, detail: `${matched.length} of ${counted.length} found` },
+    {
+      label: 'Skills and keywords',
+      score: keywordScore,
+      weight: 70,
+      detail: `${matched.length} of ${counted.length} found${related.length ? ` · +${related.length} related` : ''}`,
+    },
   ];
   if (titleScore !== null) parts.push({ label: 'Job title', score: titleScore, weight: 15, detail: `${titleHits.length} of ${wanted.length} title words` });
   if (requirementScore !== null) {
@@ -127,5 +140,5 @@ export function matchResume(resume: Resume, job: Pick<JobPosting, 'title' | 'des
   }
   const weight = parts.reduce((sum, p) => sum + p.weight, 0);
   const score = keywords.length ? Math.round(parts.reduce((sum, p) => sum + p.score * p.weight, 0) / weight) : 0;
-  return { score, parts, matched, missing, alternatives, requirements };
+  return { score, parts, matched, missing, alternatives, related, requirements };
 }

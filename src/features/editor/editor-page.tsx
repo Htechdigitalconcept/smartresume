@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, ChevronDown, CloudAlert, History, ListChecks, LoaderCircle, Redo2, ScanSearch, Target, Undo2, UserRound } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, CloudAlert, History, ListChecks, LoaderCircle, Redo2, ScanSearch, Share2, Target, Undo2, UserRound } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -8,9 +8,10 @@ import { Card, EmptyState, Spinner } from '@/components/ui/card';
 import { Tabs, TabPanel } from '@/components/ui/overlay';
 import { useDocumentTitle, useMediaQuery } from '@/hooks/use-media-query';
 import { sectionText } from '@/lib/model/query';
+import { encodeResumeLink } from '@/lib/share/link';
 import type { Resume, Section } from '@/lib/model/schema';
 import type { SourceRef } from '@/lib/templates/document';
-import { cn } from '@/lib/utils';
+import { cn, errorMessage } from '@/lib/utils';
 import { AssistantDialog } from '../ai/assistant-dialog';
 import { CoachDialog } from '../coach/coach-dialog';
 import { ExportMenu, resumeExport } from '../export/export-menu';
@@ -382,6 +383,32 @@ function Editor({ resume, editor }: { resume: Resume; editor: ReturnType<typeof 
           </Button>
           <Button variant="ghost" size="icon-sm" aria-label="Version history" title="Version history" onClick={() => setVersionsOpen(true)}>
             <History />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Copy share link"
+            title="Copy a link anyone can open to view this resume"
+            onClick={() => {
+              void (async () => {
+                try {
+                  const link = await encodeResumeLink(resume, window.location.origin);
+                  if (link.length > 100_000) {
+                    toast.warning('This resume is very large, so its link is very long and may be cut off when pasted.');
+                  }
+                  try {
+                    await navigator.clipboard.writeText(link);
+                    toast.success('Share link copied — anyone with it can view this resume.');
+                  } catch {
+                    window.prompt('Copy your share link:', link);
+                  }
+                } catch (error) {
+                  toast.error(errorMessage(error));
+                }
+              })();
+            }}
+          >
+            <Share2 />
           </Button>
           <Button asChild size="sm" className="hidden sm:inline-flex">
             <Link to={`/resumes/${resume.id}/check`} onClick={() => void flush()}>

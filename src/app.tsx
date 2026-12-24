@@ -94,6 +94,7 @@ const router = createBrowserRouter(
         },
         // The editor uses the whole screen, without the app navigation.
         { path: '/resumes/:id', lazy: lazyPage(() => import('@/features/editor/editor-page'), (m) => m.EditorPage), errorElement: <RouteError /> },
+        { path: '/r/:payload', lazy: lazyPage(() => import('@/features/share/share-page'), (m) => m.SharePage), errorElement: <RouteError /> },
       ],
     },
   ],

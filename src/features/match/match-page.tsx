@@ -346,6 +346,27 @@ function Results({ job, resume }: { job: JobPosting; resume: Resume }) {
         </CardBody>
       </Card>
 
+      {match.related.length > 0 && (
+        <Card>
+          <CardHeader
+            title={`Related evidence (${match.related.length})`}
+            description="Not the advert's exact words, but close enough to earn partial credit in the score above. Adding the exact term (only if true for you) earns the rest."
+          />
+          <CardBody>
+            <ul className="space-y-2">
+              {match.related.map((r) => (
+                <li key={r.term} className="flex flex-wrap items-center gap-2 text-[13px]">
+                  <Badge tone="amber">{r.term}</Badge>
+                  <span className="text-slate-600">
+                    you show “{r.evidence}” · {r.basis} · {Math.round(r.credit * 100)}% credit
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </CardBody>
+        </Card>
+      )}
+
       <Card>
         <CardHeader title="Tailor a copy" description="Your original stays exactly as it is." />
         <CardBody className="space-y-3">
