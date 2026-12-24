@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, FileSearch, PencilLine, ScanSearch, SpellCheck2, Target, XCircle } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, Eye, FileSearch, PencilLine, ScanSearch, SpellCheck2, Target, XCircle } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { toast } from 'sonner';
@@ -9,6 +9,7 @@ import { Tabs, TabPanel } from '@/components/ui/overlay';
 import { useDocumentTitle } from '@/hooks/use-media-query';
 import { useStored } from '@/hooks/use-stored';
 import { analyzeResume, type Analysis, type Check, type LayoutInfo } from '@/lib/ats/analyze';
+import { simulateParsing, type AtsSimulation } from '@/lib/ats/parse-sim';
 import type { Readback } from '@/lib/ats/verify';
 import { allSkills } from '@/lib/model/query';
 import type { Resume } from '@/lib/model/schema';
@@ -21,7 +22,7 @@ import { errorMessage, plural } from '@/lib/utils';
 import { DiffText } from '../ai/diff-text';
 import { AiProofreading, type AiProofState } from './ai-proofreading';
 
-type Tab = 'checks' | 'proofread' | 'readback';
+type Tab = 'checks' | 'proofread' | 'readback' | 'ats';
 
 export function CheckPage() {
   const { id = '' } = useParams();
@@ -120,6 +121,7 @@ function CheckResults({ resume }: { resume: Resume }) {
           { value: 'checks', label: <>Checklist</> },
           { value: 'proofread', label: <>Proofreading {grammar.length > 0 && <Badge tone="amber">{grammar.length}</Badge>}</> },
           { value: 'readback', label: <>PDF read-back</> },
+          { value: 'ats', label: <>ATS view</> },
         ]}
       >
         <TabPanel value="checks">
@@ -130,6 +132,9 @@ function CheckResults({ resume }: { resume: Resume }) {
         </TabPanel>
         <TabPanel value="readback">
           <ReadbackTest resume={resume} />
+        </TabPanel>
+        <TabPanel value="ats">
+          <ParseVision resume={resume} />
         </TabPanel>
       </Tabs>
     </>
@@ -338,6 +343,82 @@ function Proofreading({ resume, aiProof, onAiProof }: { resume: Resume; aiProof:
 
       <AiProofreading fields={fields} state={aiProof} onState={onAiProof} change={change} />
     </div>
+  );
+}
+
+function ParseVision({ resume }: { resume: Resume }) {
+  const simulations = useMemo(() => simulateParsing(resume), [resume]);
+  return (
+    <div className="space-y-4">
+      <Callout tone="info" title="A simulation, labelled honestly">
+        Each card estimates what one system would extract from this resume, based on its known strictness about headings, symbols and
+        dates. Our single-column templates with standard headings parse cleanly everywhere — run the PDF read-back tab for the exact
+        text your file contains.
+      </Callout>
+      <div className="grid gap-4 xl:grid-cols-2">
+        {simulations.map((sim) => (
+          <AtsCard key={sim.id} sim={sim} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function AtsCard({ sim }: { sim: AtsSimulation }) {
+  const fields: [string, string][] = [
+    ['Name', sim.contact.name],
+    ['Email', sim.contact.email],
+    ['Phone', sim.contact.phone],
+    ['Headline', sim.contact.headline],
+    ['Location', sim.contact.location],
+  ];
+  return (
+    <Card>
+      <CardHeader
+        icon={Eye}
+        title={sim.label}
+        description={`${sim.experienceCount} experience ${sim.experienceCount === 1 ? 'entry' : 'entries'} · ${sim.skillsCount} skills extracted`}
+        action={<ScoreRing score={sim.score} size={64} label={`${sim.label} extraction score`} />}
+      />
+      <CardBody className="space-y-3">
+        <dl className="divide-y divide-slate-100 rounded-lg border border-slate-100">
+          {fields.map(([label, value]) => (
+            <div key={label} className="flex items-center gap-2 px-3 py-1.5 text-[13px]">
+              {value ? (
+                <CheckCircle2 className="size-4 shrink-0 text-emerald-500" aria-label={`Found ${label}`} />
+              ) : (
+                <XCircle className="size-4 shrink-0 text-rose-400" aria-label={`Missing ${label}`} />
+              )}
+              <dt className="w-20 shrink-0 text-slate-500">{label}</dt>
+              <dd className="min-w-0 flex-1 truncate text-slate-800">{value || 'Not found'}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="flex flex-wrap gap-1.5">
+          {sim.sections.map((section, i) => (
+            <Badge key={i} tone={section.recognised ? 'green' : 'amber'} title={section.recognised ? undefined : 'Not recognised — lands in “Other”'}>
+              {section.title}
+              {section.itemCount > 0 && ` (${section.itemCount})`}
+              {!section.recognised && ' → Other'}
+            </Badge>
+          ))}
+          {!sim.sections.length && <span className="text-[13px] text-slate-500">No visible sections.</span>}
+        </div>
+        {sim.warnings.length > 0 ? (
+          <ul className="space-y-1.5">
+            {sim.warnings.map((warning, i) => (
+              <li key={i} className="flex gap-2 text-[13px] text-amber-800">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-500" aria-hidden /> {warning}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="flex items-center gap-2 text-[13px] text-emerald-700">
+            <CheckCircle2 className="size-4" aria-hidden /> Everything extracted cleanly.
+          </p>
+        )}
+      </CardBody>
+    </Card>
   );
 }
 

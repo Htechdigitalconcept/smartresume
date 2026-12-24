@@ -1,4 +1,4 @@
-import { CheckCircle2, ClipboardPaste, FileUp, ShieldCheck, Upload } from 'lucide-react';
+import { BriefcaseBusiness, CheckCircle2, ClipboardPaste, FileUp, ShieldCheck, Upload } from 'lucide-react';
 import { useRef, useState, type DragEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -8,6 +8,7 @@ import { Badge, Callout, Card, CardBody, CardHeader, PageHeader, Spinner } from 
 import { Field, Select, TextField, Textarea } from '@/components/ui/form';
 import { useDocumentTitle } from '@/hooks/use-media-query';
 import { extractCv, extractPlainText } from '@/lib/import/extract';
+import { linkedInToResume, type LinkedInFiles } from '@/lib/import/linkedin';
 import { parseResume, type ParseReport } from '@/lib/import/parse';
 import type { ExtractedDocument } from '@/lib/import/types';
 import type { TemplateId } from '@/lib/model/schema';
@@ -34,6 +35,7 @@ export function ImportPage() {
 
 function UploadStep({ onParsed }: { onParsed: (p: Parsed) => void }) {
   const input = useRef<HTMLInputElement>(null);
+  const linkedinInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState('');
@@ -67,6 +69,37 @@ function UploadStep({ onParsed }: { onParsed: (p: Parsed) => void }) {
     } finally {
       setBusy(false);
       if (input.current) input.current.value = '';
+    }
+  };
+
+  const readLinkedIn = async (list: FileList | null | undefined) => {
+    const files = [...(list ?? [])];
+    if (!files.length) return;
+    setBusy(true);
+    setError('');
+    setProgress('Reading your LinkedIn export…');
+    try {
+      const csvFiles: LinkedInFiles = new Map();
+      const zips = files.filter((f) => /\.zip$/i.test(f.name) || f.type === 'application/zip');
+      const csvs = files.filter((f) => /\.csv$/i.test(f.name) || f.type === 'text/csv');
+      for (const csv of csvs) csvFiles.set(csv.name, await csv.text());
+      for (const zipFile of zips) {
+        const { default: JSZip } = await import('jszip');
+        const zip = await JSZip.loadAsync(await zipFile.arrayBuffer());
+        for (const entry of Object.values(zip.files)) {
+          if (entry.dir || !/\.csv$/i.test(entry.name) || entry.name.split('/').length > 3) continue;
+          csvFiles.set(entry.name, await entry.async('text'));
+        }
+      }
+      if (!csvFiles.size) throw new Error('No CSV files were found. Upload the ZIP from LinkedIn, or the CSVs inside it.');
+      const { report, text } = linkedInToResume(csvFiles);
+      if (!report.resume.profile.fullName) throw new Error('That export has no Profile.csv with your name. Request the full archive from LinkedIn and try again.');
+      onParsed({ doc: { format: 'zip', lines: [], text, warnings: [] }, report });
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+      if (linkedinInput.current) linkedinInput.current.value = '';
     }
   };
 
@@ -105,6 +138,31 @@ function UploadStep({ onParsed }: { onParsed: (p: Parsed) => void }) {
           <ShieldCheck className="size-4 shrink-0 text-emerald-600" aria-hidden />
           Your file is read on this device and is not uploaded anywhere. Reading photos and scans downloads about 7 MB the first time.
         </p>
+        <Card>
+          <CardHeader title="Import from LinkedIn" icon={BriefcaseBusiness} />
+          <CardBody className="space-y-3">
+            <ol className="list-decimal space-y-1 pl-5 text-[13px] text-slate-600">
+              <li>
+                On LinkedIn, go to <span className="font-medium text-slate-800">Settings → Data privacy → Get a copy of your data</span>.
+              </li>
+              <li>Choose <span className="font-medium text-slate-800">Download the archive the way you want</span> and request it (CSV format).</li>
+              <li>When LinkedIn emails the download link, save the ZIP and upload it here.</li>
+            </ol>
+            <input
+              ref={linkedinInput}
+              type="file"
+              accept=".zip,.csv"
+              multiple
+              className="sr-only"
+              id="linkedin-file"
+              onChange={(e) => void readLinkedIn(e.target.files)}
+            />
+            <Button loading={busy} onClick={() => linkedinInput.current?.click()}>
+              <BriefcaseBusiness /> Upload LinkedIn export
+            </Button>
+            <p className="text-[11px] text-slate-400">The raw CSVs inside the ZIP also work. Everything is parsed on this device.</p>
+          </CardBody>
+        </Card>
       </div>
       <Card>
         <CardHeader title="Or paste the text" icon={ClipboardPaste} />
@@ -137,7 +195,11 @@ function Review({ report, doc, onReset }: Parsed & { onReset: () => void }) {
       };
       const saved = await createAndSaveResume(resume, `Imported “${resume.name}”`);
       await saveVersion(saved, 'imported');
-      await logActivity('import', doc.format === 'image' ? 'Imported a CV from a picture' : `Imported a ${doc.format.toUpperCase()} CV`, saved.id);
+      await logActivity(
+        'import',
+        doc.format === 'image' ? 'Imported a CV from a picture' : doc.format === 'zip' ? 'Imported from a LinkedIn export' : `Imported a ${doc.format.toUpperCase()} CV`,
+        saved.id,
+      );
       toast.success('Imported. Check each section.');
       await navigate(`/resumes/${saved.id}`);
     } catch (e) {
