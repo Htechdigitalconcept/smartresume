@@ -44,9 +44,28 @@
   html {
     color-scheme: light;
     -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
   }
   body {
     @apply bg-slate-50 font-sans text-slate-700 antialiased;
+    /* stray long content can never push the page sideways (clip keeps sticky working) */
+    overflow-x: clip;
+  }
+  /* snappier taps: no double-tap zoom delay on controls */
+  button,
+  [role='button'],
+  a,
+  input,
+  select,
+  textarea,
+  label {
+    touch-action: manipulation;
+  }
+  /* comfortable touch targets on touch screens (mouse layouts stay compact) */
+  @media (pointer: coarse) {
+    button:not(.h-auto) {
+      min-height: 2.25rem;
+    }
   }
   h1,
   h2,
@@ -71,6 +90,16 @@
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
     }
+  }
+}
+
+@layer utilities {
+  /* horizontally scrolling chip/tab rows without a visible scrollbar */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 }
 

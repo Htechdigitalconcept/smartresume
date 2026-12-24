@@ -31,7 +31,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
             className,
           )}
         >
-          <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
+          <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4">
             <div>
               <RadixDialog.Title className="text-base font-semibold text-slate-900">{title}</RadixDialog.Title>
               {description && <RadixDialog.Description className="mt-0.5 text-[13px] text-slate-500">{description}</RadixDialog.Description>}
@@ -41,7 +41,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
             </RadixDialog.Close>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
-          {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 px-5 py-3">{footer}</div>}
+          {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
         </RadixDialog.Content>
       </RadixDialog.Portal>
     </RadixDialog.Root>
@@ -99,7 +99,7 @@ export function Tabs<T extends string>({
 }) {
   return (
     <RadixTabs.Root value={value} onValueChange={(v) => onValueChange(v as T)} className={className}>
-      <RadixTabs.List className="flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1">
+      <RadixTabs.List className="no-scrollbar flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1">
         {tabs.map((tab) => (
           <RadixTabs.Trigger
             key={tab.value}

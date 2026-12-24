@@ -104,7 +104,7 @@ function SectionCard({
               if (target) target.title = e.target.value;
             })
           }
-          className="min-w-0 flex-1 rounded-md bg-transparent px-1.5 py-1 text-[15px] font-semibold text-slate-900 outline-none hover:bg-slate-50 focus:bg-slate-50 focus:ring-2 focus:ring-brand-500/30"
+          className="min-w-0 flex-1 rounded-md bg-transparent px-1.5 py-1 text-base font-semibold text-slate-900 outline-none hover:bg-slate-50 focus:bg-slate-50 focus:ring-2 focus:ring-brand-500/30 sm:text-[15px]"
         />
         {!section.visible && <Badge tone="amber">Hidden</Badge>}
         <Button variant="ghost" size="icon-sm" aria-label={section.visible ? `Hide ${section.title} from the resume` : `Show ${section.title} on the resume`} aria-pressed={!section.visible} onClick={setVisible}>

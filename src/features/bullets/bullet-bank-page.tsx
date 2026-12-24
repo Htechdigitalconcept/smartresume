@@ -168,7 +168,7 @@ export function BulletBankPage() {
             bank.length > 0 ? (
               <div className="relative">
                 <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
-                <Input aria-label="Search your bank" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search bullets…" className="w-44 pl-8" />
+                <Input aria-label="Search your bank" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search bullets…" className="w-32 pl-8 sm:w-44" />
               </div>
             ) : undefined
           }
