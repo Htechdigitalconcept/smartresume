@@ -4,6 +4,7 @@
  */
 import { MAX_OUTPUT_TOKENS, type TaskKind } from '../src/lib/ai/prompts';
 import { AllowanceError, handleAi, json, limitsFrom, type AiService, type LimitSettings } from '../server/handler';
+import { fetchJobPage } from '../src/lib/jobs/fetch';
 import { AiLimiter, type LimitReply } from './limiter';
 
 export { AiLimiter };
@@ -67,8 +68,15 @@ function serviceFrom(env: Env): AiService | null {
 }
 
 export async function handle(request: Request, env: Env, now = new Date()): Promise<Response> {
-  const { pathname } = new URL(request.url);
+  const { pathname, searchParams } = new URL(request.url);
   if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+  if (pathname === '/api/job') {
+    try {
+      return json(await fetchJobPage(searchParams.get('url') ?? ''));
+    } catch (error) {
+      return json({ error: error instanceof Error ? error.message : 'Could not fetch that page.' }, 502);
+    }
+  }
   if (pathname !== '/api/ai') return json({ error: 'Not found.' }, 404);
   return handleAi(request, serviceFrom(env), request.headers.get('cf-connecting-ip') ?? 'unknown', now);
 }

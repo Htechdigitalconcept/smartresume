@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
@@ -31,6 +32,34 @@ const OCR_FILES: Record<string, string> = Object.fromEntries(
 );
 
 const contentType = (name: string) => (name.endsWith('.js') ? 'text/javascript' : name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream');
+
+/** Serves /api/job in dev and preview, like api/job.ts does on Vercel. */
+function jobFetch(): Plugin {
+  const handler = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    const url = new URL(req.url ?? '/', 'http://localhost');
+    if (url.pathname !== '/api/job') return next();
+    void (async () => {
+      const { fetchJobPage } = await import('./src/lib/jobs/fetch');
+      res.setHeader('content-type', 'application/json; charset=utf-8');
+      try {
+        const job = await fetchJobPage(url.searchParams.get('url') ?? '');
+        res.end(JSON.stringify(job));
+      } catch (error) {
+        res.statusCode = 502;
+        res.end(JSON.stringify({ error: error instanceof Error ? error.message : 'Could not fetch that page.' }));
+      }
+    })();
+  };
+  return {
+    name: 'smartresume:job-fetch',
+    configureServer(server) {
+      server.middlewares.use(handler);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(handler);
+    },
+  };
+}
 
 function ocrAssets(): Plugin {
   return {
@@ -131,14 +160,19 @@ function refuseSecretKeys(env: Record<string, string>) {
 }
 
 // Extra hostnames allowed to reach the dev/preview server, e.g. ALLOWED_HOSTS=.example.dev
-const allowedHosts = process.env.ALLOWED_HOSTS?.split(',').filter(Boolean);
+// Defaults to `true` (any host) so sandboxed previews such as
+// `5173-<sandbox>.e2b.app` load without manual setup; set ALLOWED_HOSTS to a
+// comma-separated list to restrict the dev/preview server again.
+const envAllowedHosts = process.env.ALLOWED_HOSTS?.split(',').map((h) => h.trim()).filter(Boolean);
+const allowedHosts: boolean | string[] =
+  !envAllowedHosts || envAllowedHosts.includes('true') || envAllowedHosts.includes('*') ? true : envAllowedHosts;
 
 export default defineConfig(({ mode }) => {
   refuseSecretKeys(loadEnv(mode, process.cwd(), 'VITE_'));
   return {
     // Set VITE_BASE_PATH=/repo-name/ when deploying to GitHub Pages project sites.
     base: process.env.VITE_BASE_PATH || '/',
-    plugins: [react(), tailwindcss(), contentSecurityPolicy(), siteAddress(), ocrAssets(), serviceWorker()],
+    plugins: [react(), tailwindcss(), contentSecurityPolicy(), siteAddress(), ocrAssets(), jobFetch(), serviceWorker()],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),

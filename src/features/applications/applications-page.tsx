@@ -1,4 +1,4 @@
-import { BellRing, BriefcaseBusiness, ChevronDown, Download, ExternalLink, Mail, MessageCircleQuestion, Plus, Target, Trash2 } from 'lucide-react';
+import { BellRing, BookmarkPlus, BriefcaseBusiness, Check, ChevronDown, Copy, Download, ExternalLink, Mail, MessageCircleQuestion, Package, Plus, Target, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -13,9 +13,10 @@ import { useDeletionNote } from '@/hooks/use-sync';
 import { addDays, closingSoon, daysUntil, dueFollowUps, followUpDue, FOLLOW_UP_DAYS, formatDay, jobLabel, localDate, moveTo, STATUS_LABELS } from '@/lib/applications';
 import { createJob } from '@/lib/model/factory';
 import { APPLICATION_STATUSES, type ApplicationStatus, type CoverLetter, type JobPosting, type Resume } from '@/lib/model/schema';
-import { deleteJob, getJob, getVersion, listJobs, listLetters, listResumes, saveJob, saveVersion } from '@/lib/storage/repo';
+import { deleteJob, getJob, getVersion, listJobs, listLetters, listResumes, logActivity, saveJob, saveVersion } from '@/lib/storage/repo';
 import { errorMessage } from '@/lib/utils';
 import { download, resumeExport } from '../export/export-menu';
+import { downloadApplyKit } from './apply-kit';
 import { MessageDialog } from './message-dialog';
 
 const TONES: Record<ApplicationStatus, Tone> = { saved: 'neutral', applied: 'brand', interview: 'amber', offer: 'green', closed: 'neutral' };
@@ -46,11 +47,39 @@ async function changeJob(id: string, change: (job: JobPosting) => JobPosting, li
   await saveJob(next);
 }
 
+/** The one-click saver for job pages, pointed back at this copy of the app. */
+function bookmarkletCode(): string {
+  const base = `${window.location.origin}/applications`;
+  return (
+    `javascript:(()=>{const m=(s)=>document.querySelector(s)?.content||'';` +
+    `const title=(m('meta[property="og:title"]')||document.title).slice(0,140);` +
+    `const sel=window.getSelection()?.toString()||'';` +
+    `const desc=(sel||m('meta[name="description"]')||m('meta[property="og:description"]')).slice(0,6000);` +
+    `window.open('${base}?save=1&title='+encodeURIComponent(title)+'&url='+encodeURIComponent(location.href)+'&description='+encodeURIComponent(desc),'_blank');})()`
+  );
+}
+
 function Tracker({ jobs, library }: { jobs: JobPosting[]; library: Library }) {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const focus = params.get('job') ?? '';
   const [filter, setFilter] = useState<ApplicationStatus | 'all' | 'closing'>('all');
-  const [adding, setAdding] = useState(false);
+  // ?save=1&title=…&url=…&description=… arrives from the bookmarklet on a job page.
+  const [prefill] = useState(() =>
+    params.get('save')
+      ? {
+          title: params.get('title') ?? '',
+          company: '',
+          url: params.get('url') ?? '',
+          description: (params.get('description') ?? '').slice(0, 8000),
+        }
+      : undefined,
+  );
+  const [adding, setAdding] = useState(Boolean(prefill));
+  const [savingHelp, setSavingHelp] = useState(false);
+  useEffect(() => {
+    if (params.get('save')) setParams(new URLSearchParams(), { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const due = dueFollowUps(jobs);
   const closingCount = jobs.filter((j) => closingSoon(j)).length;
   const shown = jobs.filter((j) => (filter === 'all' ? true : filter === 'closing' ? closingSoon(j) : j.status === filter));
@@ -66,9 +95,14 @@ function Tracker({ jobs, library }: { jobs: JobPosting[]; library: Library }) {
         title="Applications"
         description="Where you’ve applied, what you sent and when to follow up."
         actions={
-          <Button variant="primary" onClick={() => setAdding(true)}>
-            <Plus /> Add application
-          </Button>
+          <>
+            <Button variant="secondary" onClick={() => setSavingHelp(true)}>
+              <BookmarkPlus /> Save from web
+            </Button>
+            <Button variant="primary" onClick={() => setAdding(true)}>
+              <Plus /> Add application
+            </Button>
+          </>
         }
       />
 
@@ -151,8 +185,53 @@ function Tracker({ jobs, library }: { jobs: JobPosting[]; library: Library }) {
           {!shown.length && <p className="text-sm text-slate-500">Nothing at this stage.</p>}
         </>
       )}
-      <AddDialog open={adding} onOpenChange={setAdding} library={library} />
+      <AddDialog open={adding} onOpenChange={setAdding} library={library} initial={prefill} />
+      <SaveFromWebDialog open={savingHelp} onOpenChange={setSavingHelp} />
     </>
+  );
+}
+
+function SaveFromWebDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [copied, setCopied] = useState(false);
+  const code = open ? bookmarkletCode() : '';
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error('Copy did not work — long-press the button below instead.');
+    }
+  };
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} title="Save jobs in one click">
+      <div className="space-y-3 text-sm text-slate-600">
+        <p>
+          Drag the button below to your bookmarks bar. Then, on any job advert page, click it and the job opens here ready to save —
+          title, link and advert text filled in.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            ref={(el) => {
+              // Set imperatively: React blocks javascript: hrefs in JSX.
+              if (el) el.setAttribute('href', code);
+            }}
+            href="#save-job"
+            onClick={(e) => e.preventDefault()}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700"
+          >
+            <BookmarkPlus className="size-4" aria-hidden /> Save job to SmartCV
+          </a>
+          <Button size="sm" variant="secondary" onClick={() => void copy()}>
+            {copied ? <Check /> : <Copy />} {copied ? 'Copied' : 'Copy code'}
+          </Button>
+        </div>
+        <p className="text-[13px] text-slate-500">
+          Tip: select the job description text before clicking — the saver uses your selection when the page hides its text from
+          scripts. No extension install and no store approval needed.
+        </p>
+      </div>
+    </Dialog>
   );
 }
 
@@ -200,6 +279,7 @@ function Application({
 }) {
   const [open, setOpen] = useState(startOpen);
   const [messaging, setMessaging] = useState(false);
+  const [kitBusy, setKitBusy] = useState(false);
   const confirm = useConfirm();
   const deletionNote = useDeletionNote();
   const version = useStored(['versions'], async () => (job.sentVersionId ? await getVersion(job.sentVersionId) : undefined), [job.sentVersionId]);
@@ -256,6 +336,26 @@ function Application({
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setMessaging(true)}>
             <Mail /> Draft message
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            loading={kitBusy}
+            disabled={!resume}
+            title={resume ? 'CV + cover letter + checklist as one ZIP' : 'Choose the resume to send first (in Details)'}
+            onClick={() => {
+              if (!resume) return;
+              setKitBusy(true);
+              downloadApplyKit(job, resume, letter)
+                .then(async (file) => {
+                  await logActivity('export', `Downloaded apply kit for ${jobLabel(job)}`, resume.id);
+                  toast.success(`Apply kit downloaded: ${file}`);
+                })
+                .catch((e: unknown) => toast.error(errorMessage(e)))
+                .finally(() => setKitBusy(false));
+            }}
+          >
+            <Package /> Apply kit
           </Button>
           {job.url && (
             <Button asChild size="sm" variant="ghost">
@@ -351,8 +451,18 @@ function Application({
 
 const blank = { title: '', company: '', description: '', url: '', closingOn: '', status: 'applied' as ApplicationStatus };
 
-function AddDialog({ open, onOpenChange, library }: { open: boolean; onOpenChange: (open: boolean) => void; library: Library }) {
-  const [form, setForm] = useState(blank);
+function AddDialog({
+  open,
+  onOpenChange,
+  library,
+  initial,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  library: Library;
+  initial?: Partial<typeof blank>;
+}) {
+  const [form, setForm] = useState(() => (initial ? { ...blank, ...initial, status: 'saved' as ApplicationStatus } : blank));
   const set = (values: Partial<typeof blank>) => setForm((f) => ({ ...f, ...values }));
 
   const add = async () => {
