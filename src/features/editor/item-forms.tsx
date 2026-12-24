@@ -74,7 +74,7 @@ function ItemCard({
   );
 }
 
-const grid = 'grid gap-3 sm:grid-cols-2';
+const grid = 'grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0';
 
 function DateRange({
   item,

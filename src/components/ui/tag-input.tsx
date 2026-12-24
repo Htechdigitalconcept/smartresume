@@ -47,7 +47,7 @@ export function TagInput({
       </label>
       <div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 py-1.5 shadow-xs focus-within:border-brand-500 focus-within:ring-3 focus-within:ring-brand-500/15">
         {values.map((value, i) => (
-          <span key={`${value}-${i}`} className="inline-flex items-center gap-1 rounded-md bg-slate-100 py-0.5 pr-1 pl-2 text-[13px] text-slate-800">
+          <span key={`${value}-${i}`} className="inline-flex max-w-full items-center gap-1 rounded-md bg-slate-100 py-0.5 pr-1 pl-2 text-[13px] break-words text-slate-800">
             {value}
             <button
               type="button"
