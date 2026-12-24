@@ -30,4 +30,16 @@ describe('apply kit', () => {
     expect(text).toContain('Spoke to Mrs Bello.');
     expect(applyKitChecklist(job, false)).toContain('none linked');
   });
+
+  it('includes saved application answers, skipping blanks', () => {
+    const job = createJob({ title: 'Accountant', company: 'Acme' });
+    const text = applyKitChecklist(job, false, [
+      { question: 'Notice period', answer: 'One month' },
+      { question: 'Salary expectation', answer: '' },
+      { question: 'NYSC status', answer: 'Completed in 2023' },
+    ]);
+    expect(text).toContain('Notice period: One month');
+    expect(text).toContain('NYSC status: Completed in 2023');
+    expect(text).not.toContain('Salary expectation');
+  });
 });

@@ -3,12 +3,21 @@ import { DATE_FORMATS, profileSchema } from '@/lib/model/schema';
 import { database } from './db';
 import { emitChange } from './events';
 
+export const applicationAnswerSchema = z.object({
+  id: z.string().default(''),
+  question: z.string().default(''),
+  answer: z.string().default(''),
+});
+export type ApplicationAnswer = z.infer<typeof applicationAnswerSchema>;
+
 export const preferencesSchema = z.object({
   paperSize: z.enum(['a4', 'letter']).default('a4'),
   dateFormat: z.enum(DATE_FORMATS).default('MMM yyyy'),
   spelling: z.enum(['en-GB', 'en-US']).default('en-GB'),
   /** Contact details used to pre-fill new resumes. */
   profile: profileSchema.default(() => profileSchema.parse({})),
+  /** Reusable answers for application forms (notice period, salary expectation…). */
+  applicationAnswers: z.array(applicationAnswerSchema).default([]),
 });
 export type Preferences = z.infer<typeof preferencesSchema>;
 

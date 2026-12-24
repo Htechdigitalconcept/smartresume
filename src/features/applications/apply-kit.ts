@@ -4,6 +4,7 @@
  * attach to a job portal or send by email.
  */
 import { downloadBytes, exportDocument, exportFileName } from '@/lib/export';
+import { loadPreferences } from '@/lib/storage/settings';
 import type { CoverLetter, JobPosting, Resume } from '@/lib/model/schema';
 import { buildDocument } from '@/lib/templates/document';
 import { buildLetterDocument } from '@/lib/writing/letter';
@@ -27,7 +28,13 @@ export function letterPlainText(letter: CoverLetter, name: string): string {
     .join('\n\n');
 }
 
-export function applyKitChecklist(job: JobPosting, hasLetter: boolean): string {
+export interface SavedAnswer {
+  question: string;
+  answer: string;
+}
+
+export function applyKitChecklist(job: JobPosting, hasLetter: boolean, answers: SavedAnswer[] = []): string {
+  const savedAnswers = answers.filter((a) => a.question.trim() && a.answer.trim());
   const lines = [
     'APPLICATION CHECKLIST',
     '',
@@ -46,6 +53,9 @@ export function applyKitChecklist(job: JobPosting, hasLetter: boolean): string {
     '  [ ] CV is tailored to this advert (headline, summary and skills)',
     '  [ ] File names include your name and the role',
     '  [ ] Advert saved in SmartCV for interview prep',
+    savedAnswers.length ? '' : '',
+    savedAnswers.length ? 'Your saved answers (copy into the form):' : '',
+    ...savedAnswers.map((a) => `${a.question.trim()}: ${a.answer.trim()}`),
     job.notes ? `\nNotes:\n${job.notes}` : '',
   ];
   return lines.filter((l) => l !== '').join('\n') + '\n';
@@ -70,7 +80,10 @@ export async function downloadApplyKit(job: JobPosting, resume: Resume, letter?:
     );
   }
 
-  zip.file('Application-checklist.txt', applyKitChecklist(job, Boolean(letter)));
+  const answers = await loadPreferences()
+    .then((p) => p.applicationAnswers)
+    .catch(() => []);
+  zip.file('Application-checklist.txt', applyKitChecklist(job, Boolean(letter), answers));
 
   const bytes = await zip.generateAsync({ type: 'uint8array' });
   const fileName = `${slug(person) || 'Resume'}_${slug(job.company.trim() || role)}_Application_Kit.zip`;
