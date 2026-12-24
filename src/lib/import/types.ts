@@ -5,7 +5,7 @@ export interface ImportedLine {
 }
 
 export interface ExtractedDocument {
-  format: 'pdf' | 'docx' | 'txt' | 'image';
+  format: 'pdf' | 'docx' | 'txt' | 'image' | 'zip';
   lines: ImportedLine[];
   text: string;
   warnings: string[];
