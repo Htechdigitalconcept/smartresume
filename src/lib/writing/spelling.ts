@@ -1,4 +1,9 @@
-/** Picks the words worth spell-checking; proper nouns, acronyms and tool names are skipped. */
+/**
+ * Picks the words worth spell-checking; proper nouns, acronyms and tool names are skipped.
+ * Sentence-start capitals keep their capital: checking them lowercased made proper nouns
+ * (Japanese, Tokyo) fail the dictionary forever, and their "fixes" replaced the word with
+ * itself — saved unchanged, then back again on the next visit.
+ */
 import { LEXICON } from '@/lib/ats/lexicon';
 
 const KNOWN = new Set(
@@ -21,7 +26,7 @@ export function wordsToCheck(texts: string[], alsoKnown: string[] = []): string[
           const capitalised = /^\p{Lu}/u.test(word);
           if (/\p{Lu}/u.test(word.slice(1)) || (capitalised && i > 0)) continue;
           const lower = word.toLowerCase();
-          if (!KNOWN.has(lower) && !known.has(lower)) words.add(capitalised ? lower : word);
+          if (!KNOWN.has(lower) && !known.has(lower)) words.add(word);
         }
       });
     }

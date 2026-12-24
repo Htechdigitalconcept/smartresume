@@ -326,24 +326,33 @@ function Proofreading({ resume, aiProof, onAiProof }: { resume: Resume; aiProof:
   };
 
   const fixWord = (word: string, replacement: string) => {
-    // Hide the row instantly (like Ignore); it comes back only if saving fails.
+    // Hide the row instantly (like Ignore); it comes back if saving fails, or
+    // if nothing actually matched — never claim a replacement that didn't happen.
     const lower = word.toLowerCase();
     setFixed((prev) => new Set(prev).add(lower));
     const pattern = new RegExp(`(?<![\\p{L}\\p{N}])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'giu');
     const matchCase = (found: string) => (/^\p{Lu}/u.test(found) ? replacement.charAt(0).toUpperCase() + replacement.slice(1) : replacement);
+    let changed = false;
     void change((draft) => {
       for (const field of textFields(draft)) {
-        if (pattern.test(field.text)) field.apply(draft, field.text.replace(pattern, matchCase));
+        const fixedText = field.text.replace(pattern, matchCase);
         pattern.lastIndex = 0;
+        if (fixedText !== field.text) {
+          changed = true;
+          field.apply(draft, fixedText);
+        }
       }
     }).then((ok) => {
-      if (ok) toast.success(`Replaced “${word}”`);
-      else
-        setFixed((prev) => {
-          const next = new Set(prev);
-          next.delete(lower);
-          return next;
-        });
+      if (ok && changed) {
+        toast.success(`Replaced “${word}”`);
+        return;
+      }
+      setFixed((prev) => {
+        const next = new Set(prev);
+        next.delete(lower);
+        return next;
+      });
+      if (ok) toast.error(`Couldn’t find “${word}” in your text — it may have already changed.`);
     });
   };
 
