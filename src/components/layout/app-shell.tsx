@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, Check, Cloud, CloudAlert, Copy, FileText, FileUp, LayoutTemplate, Mail, Menu, Settings, Share2, ShieldCheck, Sparkles, Target, Wand2, type LucideIcon } from 'lucide-react';
+import { BookOpenText, BriefcaseBusiness, Check, Cloud, CloudAlert, Copy, FileText, FileUp, LayoutTemplate, Mail, Menu, Settings, Share2, ShieldCheck, Sparkles, Target, Wand2, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigation } from 'react-router';
 import { toast } from 'sonner';
@@ -15,6 +15,7 @@ import { cn, plural } from '@/lib/utils';
 const NAV: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
   { to: '/', label: 'Resumes', icon: FileText, end: true },
   { to: '/templates', label: 'Templates', icon: LayoutTemplate },
+  { to: '/examples', label: 'Examples', icon: BookOpenText },
   { to: '/import', label: 'Import CV', icon: FileUp },
   { to: '/match', label: 'Job match', icon: Target },
   { to: '/letters', label: 'Cover letters', icon: Mail },

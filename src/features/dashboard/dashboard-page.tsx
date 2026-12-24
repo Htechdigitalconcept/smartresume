@@ -1,4 +1,5 @@
 import {
+  BookOpenText,
   Copy,
   FilePlus2,
   FileUp,
@@ -106,6 +107,9 @@ export function DashboardPage() {
               <QuickAction to="/templates" icon={LayoutTemplate} title="Templates">
                 Change the look any time
               </QuickAction>
+              <QuickAction to="/examples" icon={BookOpenText} title="Examples">
+                Strong bullets you can adapt
+              </QuickAction>
             </div>
             <RecentActivity />
           </aside>
@@ -170,6 +174,9 @@ function Welcome({ onCreate, onSample }: { onCreate: () => void; onSample: () =>
         </QuickAction>
         <QuickAction to="/settings" icon={Sparkles} title="Optional AI">
           Bring your own key, or run AI free on your computer
+        </QuickAction>
+        <QuickAction to="/examples" icon={BookOpenText} title="Example resumes">
+          See strong bullets and summaries by role
         </QuickAction>
       </div>
     </div>

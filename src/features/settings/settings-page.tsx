@@ -1,10 +1,10 @@
-import { Database, Download, ShieldCheck, SlidersHorizontal, Trash2, Upload, UserRound } from 'lucide-react';
+import { ClipboardList, Database, Download, Plus, ShieldCheck, SlidersHorizontal, Trash2, Upload, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, PageHeader, Spinner } from '@/components/ui/card';
 import { useConfirm } from '@/components/ui/confirm';
-import { Field, Select } from '@/components/ui/form';
+import { Field, Input, Select, Textarea } from '@/components/ui/form';
 import { useDocumentTitle } from '@/hooks/use-media-query';
 import { useSync } from '@/hooks/use-sync';
 import { useStored } from '@/hooks/use-stored';
@@ -89,7 +89,61 @@ function PreferencesCard({ initial }: { initial: Preferences }) {
           <ProfileForm profile={value.profile} onChange={(p) => patch({ profile: { ...value.profile, ...p } })} />
         </CardBody>
       </Card>
+      <AnswersCard answers={value.applicationAnswers} onChange={(applicationAnswers) => patch({ applicationAnswers })} />
     </>
+  );
+}
+
+const ANSWER_PRESETS = ['Notice period', 'Salary expectation', 'NYSC status', 'Resumption date', 'Referees'];
+
+const newAnswerId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `a-${Date.now()}`);
+
+function AnswersCard({
+  answers,
+  onChange,
+}: {
+  answers: Preferences['applicationAnswers'];
+  onChange: (next: Preferences['applicationAnswers']) => void;
+}) {
+  const update = (index: number, patch: Partial<(typeof answers)[number]>) =>
+    onChange(answers.map((a, i) => (i === index ? { ...a, ...patch } : a)));
+  const add = (question = '') => onChange([...answers, { id: newAnswerId(), question, answer: '' }]);
+  const missing = ANSWER_PRESETS.filter((q) => !answers.some((a) => a.question.trim().toLowerCase() === q.toLowerCase()));
+
+  return (
+    <Card>
+      <CardHeader
+        icon={ClipboardList}
+        title="Application answers"
+        description="Answers you reuse on every form — notice period, salary expectation, NYSC status. They are added to your Apply Kit checklist."
+      />
+      <CardBody className="space-y-3">
+        {answers.map((item, i) => (
+          <div key={item.id || i} className="grid gap-2 rounded-lg border border-slate-100 p-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_auto]">
+            <Input aria-label="Question" value={item.question} placeholder="e.g. Notice period" onChange={(e) => update(i, { question: e.target.value })} />
+            <Textarea aria-label={`Answer to ${item.question || 'question'}`} rows={2} value={item.answer} placeholder="Your answer…" onChange={(e) => update(i, { answer: e.target.value })} />
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Delete answer ${i + 1}`}
+              onClick={() => onChange(answers.filter((_, j) => j !== i))}
+            >
+              <Trash2 />
+            </Button>
+          </div>
+        ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="secondary" onClick={() => add()}>
+            <Plus /> Add an answer
+          </Button>
+          {missing.map((q) => (
+            <button key={q} type="button" onClick={() => add(q)} className="rounded-full border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-brand-300 hover:text-brand-700">
+              + {q}
+            </button>
+          ))}
+        </div>
+      </CardBody>
+    </Card>
   );
 }
 
