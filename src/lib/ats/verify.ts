@@ -3,6 +3,7 @@
  * tracking system would, and checks that the important content was recovered.
  */
 import { exportDocument } from '@/lib/export';
+import { extractStructuredResume } from '@/lib/export/structured-pdf';
 import { extractPdfText } from '@/lib/import/pdf';
 import { parseResume } from '@/lib/import/parse';
 import type { Resume } from '@/lib/model/schema';
@@ -21,6 +22,8 @@ export interface Readback {
   text: string;
   /** section titles recognised by the importer */
   sections: string[];
+  /** summary of the structured data embedded in the PDF, if present */
+  structured: { name: string; sections: number; entries: number; bullets: number } | null;
 }
 
 const squash = (value: string) => value.normalize('NFC').toLocaleLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '');
@@ -62,5 +65,17 @@ export async function verifyPdf(resume: Resume): Promise<Readback> {
   const haystack = squash(doc.text);
   const items = expectedContent(resume).map((item) => ({ ...item, found: haystack.includes(squash(item.value)) }));
   const parsed = parseResume(doc);
-  return { items, found: items.filter((i) => i.found).length, text: doc.text, sections: parsed.detected };
+  const embedded = extractStructuredResume(bytes);
+  const structured = embedded
+    ? {
+        name: embedded.person.name,
+        sections: embedded.sections.length,
+        entries: embedded.sections.reduce((n, s) => n + (s.entries?.length ?? 0), 0),
+        bullets: embedded.sections.reduce(
+          (n, s) => n + (s.bullets?.length ?? 0) + (s.entries?.reduce((m, e) => m + e.bullets.length, 0) ?? 0),
+          0,
+        ),
+      }
+    : null;
+  return { items, found: items.filter((i) => i.found).length, text: doc.text, sections: parsed.detected, structured };
 }

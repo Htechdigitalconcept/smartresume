@@ -7,6 +7,7 @@ import { documentText, type DocumentModel } from '@/lib/templates/document';
 import { TEMPLATES } from '@/lib/templates/registry';
 import { renderDocx } from './docx';
 import { renderPdf } from './pdf';
+import { embedStructuredResume } from './structured-pdf';
 import { renderText } from './text';
 
 export type ExportFormat = 'pdf' | 'docx' | 'txt';
@@ -33,7 +34,9 @@ export async function exportDocument(
   if (format === 'docx') return renderDocx(model, design);
   const book = await loadDocumentFonts(model, design);
   const layout = layoutWithBook(model, design, book);
-  return renderPdf(layout, book, { title: model.title, author: model.author });
+  const pdf = await renderPdf(layout, book, { title: model.title, author: model.author });
+  // Every field, structured: the semantic document rides along inside the PDF.
+  return embedStructuredResume(pdf, model);
 }
 
 /** "Jane Doe" + "Resume" → Jane_Doe_Resume.pdf (keeps non-ASCII letters) */

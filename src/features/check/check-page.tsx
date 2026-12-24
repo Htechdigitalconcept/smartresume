@@ -502,6 +502,18 @@ function ReadbackTest({ resume }: { resume: Resume }) {
                 Not found: {missing.slice(0, 8).map((m) => `${m.label} “${m.value.slice(0, 40)}”`).join('; ')}
               </Callout>
             )}
+            {result.structured ? (
+              <p className="flex items-center gap-2 text-[13px] text-emerald-700">
+                <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+                Structured data embedded — “{result.structured.name}”, {result.structured.sections} sections, {result.structured.entries} entries and{' '}
+                {result.structured.bullets} bullets travel inside the PDF as machine-readable data, so supporting tools can read every field exactly.
+              </p>
+            ) : (
+              <p className="flex items-center gap-2 text-[13px] text-amber-800">
+                <AlertTriangle className="size-4 shrink-0 text-amber-500" aria-hidden />
+                No structured data was found inside this PDF. Export it again from SmartResume to embed it.
+              </p>
+            )}
             <details className="rounded-lg border border-slate-200">
               <summary className="px-3 py-2 text-sm font-medium">Show the extracted text</summary>
               <pre className="max-h-96 overflow-auto border-t border-slate-200 p-3 text-xs whitespace-pre-wrap text-slate-600">{result.text}</pre>
