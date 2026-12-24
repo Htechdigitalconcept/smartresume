@@ -100,9 +100,36 @@ export const LEXICON: SkillEntry[] = CATEGORIES.flatMap(([category, kind, list])
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Word-boundary pattern that treats +, # and . as part of words and hyphens as optional. */
-export function termPattern(term: string): RegExp {
+function buildTermPattern(term: string): RegExp {
   const body = escape(term.toLowerCase()).replace(/(\\\.|-| )+/g, (m) => (m.includes('\\.') ? m : '[\\s-]?'));
   return new RegExp(`(?<![\\p{L}\\p{N}+#]|[\\p{L}\\p{N}]\\.)${body}(?![\\p{L}\\p{N}+#]|\\.[\\p{L}\\p{N}])`, 'giu');
+}
+
+const patternCache = new Map<string, RegExp>();
+
+/**
+ * Cached: compiling a Unicode regex is the expensive part of matching, and
+ * the same few hundred terms are tested thousands of times per match. The
+ * shared pattern is global, so callers must reset `lastIndex` around use —
+ * `testTerm` below does that for `.test()` checks.
+ */
+export function termPattern(term: string): RegExp {
+  const key = term.toLowerCase();
+  let pattern = patternCache.get(key);
+  if (!pattern) {
+    pattern = buildTermPattern(key);
+    patternCache.set(key, pattern);
+  }
+  return pattern;
+}
+
+/** `.test()` against a cached term pattern, with the shared `lastIndex` reset. */
+export function testTerm(term: string, text: string): boolean {
+  const pattern = termPattern(term);
+  pattern.lastIndex = 0;
+  const found = pattern.test(text);
+  pattern.lastIndex = 0;
+  return found;
 }
 
 const compiled = LEXICON.map((entry) => ({ entry, patterns: [entry.name, ...entry.aliases].map(termPattern) }));
@@ -142,8 +169,15 @@ export function inSentence(skill: string): string {
   return name && name === name.toLowerCase() && /^\p{Lu}[^\p{Lu}]*$/u.test(skill) ? skill.toLowerCase() : skill;
 }
 
+const variantsCache = new Map<string, string[]>();
+
 /** All spellings that count as the same skill. */
 export function variantsOf(term: string): string[] {
-  const entry = lookupSkill(term);
-  return entry ? [entry.name, ...entry.aliases] : [term];
+  let variants = variantsCache.get(term);
+  if (!variants) {
+    const entry = lookupSkill(term);
+    variants = entry ? [entry.name, ...entry.aliases] : [term];
+    variantsCache.set(term, variants);
+  }
+  return variants;
 }

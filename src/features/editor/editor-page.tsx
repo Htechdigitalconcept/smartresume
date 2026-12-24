@@ -123,7 +123,7 @@ function SectionNavigator({
   const pct = entries.length ? Math.round((done / entries.length) * 100) : 0;
 
   return (
-    <div className="sticky top-3 z-20 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-card backdrop-blur">
+    <div className="sticky top-3 z-20 rounded-xl border border-slate-200 bg-white p-3 shadow-card sm:bg-white/95 sm:backdrop-blur">
       <div className="flex items-center gap-2">
         <ListChecks className="size-4 shrink-0 text-brand-600" aria-hidden />
         <span className="text-sm font-semibold text-slate-900">Sections</span>
@@ -358,7 +358,7 @@ function Editor({ resume, editor }: { resume: Resume; editor: ReturnType<typeof 
   return (
     <EditorContext.Provider value={context}>
       <div className="flex min-h-dvh flex-col lg:h-dvh">
-        <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-slate-200 bg-white/95 pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(0.5rem,env(safe-area-inset-right))] pb-2 pl-[max(0.5rem,env(safe-area-inset-left))] backdrop-blur sm:pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1rem,env(safe-area-inset-left))]">
+        <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-slate-200 bg-white pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(0.5rem,env(safe-area-inset-right))] pb-2 pl-[max(0.5rem,env(safe-area-inset-left))] sm:bg-white/95 sm:backdrop-blur sm:pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1rem,env(safe-area-inset-left))]">
           <Button asChild variant="ghost" size="icon" aria-label="Back to your resumes">
             <Link to="/">
               <ArrowLeft />

@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { memo, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { Field, Input, Textarea, TextField } from '@/components/ui/form';
@@ -282,6 +282,35 @@ function itemTitle(type: ItemSectionType, item: Item, index: number): string {
   return primary.join(' · ') || `Entry ${index + 1}`;
 }
 
+/**
+ * Memoized per item: immer keeps untouched items referentially identical, so
+ * editing one role/bullet no longer re-renders every other item's form.
+ */
+const MemoItemForm = memo(function MemoItemForm({ sectionId, type, item }: { sectionId: string; type: ItemSectionType; item: Item }) {
+  const props = { sectionId };
+  switch (type) {
+    case 'experience':
+    case 'volunteer':
+      return <ExperienceForm {...props} item={item as ExperienceItem} />;
+    case 'education':
+      return <EducationForm {...props} item={item as EducationItem} />;
+    case 'skills':
+      return <SkillsForm {...props} item={item as SkillGroup} />;
+    case 'projects':
+      return <ProjectForm {...props} item={item as ProjectItem} />;
+    case 'certifications':
+      return <CertificationForm {...props} item={item as CertificationItem} />;
+    case 'languages':
+      return <LanguageForm {...props} item={item as LanguageItem} />;
+    case 'awards':
+      return <AwardForm {...props} item={item as AwardItem} />;
+    case 'publications':
+      return <PublicationForm {...props} item={item as PublicationItem} />;
+    case 'custom':
+      return <CustomForm {...props} item={item as CustomItem} />;
+  }
+});
+
 export function ItemList({ section }: { section: SectionOf<ItemSectionType> }) {
   const { update } = useEditor();
   const confirm = useConfirm();
@@ -293,30 +322,7 @@ export function ItemList({ section }: { section: SectionOf<ItemSectionType> }) {
     removeItem(update, section.id, item.id);
   };
 
-  const form = (item: Item) => {
-    const props = { sectionId: section.id };
-    switch (section.type) {
-      case 'experience':
-      case 'volunteer':
-        return <ExperienceForm {...props} item={item as ExperienceItem} />;
-      case 'education':
-        return <EducationForm {...props} item={item as EducationItem} />;
-      case 'skills':
-        return <SkillsForm {...props} item={item as SkillGroup} />;
-      case 'projects':
-        return <ProjectForm {...props} item={item as ProjectItem} />;
-      case 'certifications':
-        return <CertificationForm {...props} item={item as CertificationItem} />;
-      case 'languages':
-        return <LanguageForm {...props} item={item as LanguageItem} />;
-      case 'awards':
-        return <AwardForm {...props} item={item as AwardItem} />;
-      case 'publications':
-        return <PublicationForm {...props} item={item as PublicationItem} />;
-      case 'custom':
-        return <CustomForm {...props} item={item as CustomItem} />;
-    }
-  };
+  const form = (item: Item) => <MemoItemForm sectionId={section.id} type={section.type} item={item} />;
 
   return (
     <div className="space-y-3">

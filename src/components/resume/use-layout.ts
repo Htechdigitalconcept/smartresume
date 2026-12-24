@@ -32,7 +32,7 @@ export async function computeLayout(model: DocumentModel, design: DesignSettings
   return layoutWithBook(model, design, book);
 }
 
-export function useLayout(model: DocumentModel | null, design: DesignSettings | null, delay = 60) {
+export function useLayout(model: DocumentModel | null, design: DesignSettings | null, delay = 140) {
   const [state, setState] = useState<{ layout: LayoutResult | null; error: string | null }>({ layout: null, error: null });
   const key = model && design ? JSON.stringify([model, design]) : '';
 

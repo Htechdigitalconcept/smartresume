@@ -1,5 +1,5 @@
 import { BriefcaseBusiness, CheckCircle2, CircleDashed, FileEdit, Link2, LoaderCircle, Mail, MessageCircleQuestion, Plus, Save, Target, Trash2, XCircle } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -210,7 +210,10 @@ function JobForm({ job, onSaved }: { job?: JobPosting; onSaved: (id: string) => 
 }
 
 function Results({ job, resume }: { job: JobPosting; resume: Resume }) {
-  const match = useMemo(() => matchResume(resume, job), [resume, job]);
+  // Matching scans the whole advert against the skill lexicon (~tens of ms);
+  // defer it so typing in the advert box never waits for the score.
+  const deferredJob = useDeferredValue(job);
+  const match = useMemo(() => matchResume(resume, deferredJob), [resume, deferredJob]);
   const stuffing = useMemo(() => analyzeStuffing(resume), [resume]);
   const ai = useAiProvider();
   const navigate = useNavigate();

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -46,7 +47,7 @@ function SummaryBody({ section }: { section: Extract<Section, { type: 'summary' 
   );
 }
 
-function SectionCard({
+function SectionCardInner({
   section,
   index,
   count,
@@ -57,7 +58,7 @@ function SectionCard({
   index: number;
   count: number;
   open: boolean;
-  onToggle: () => void;
+  onToggle: (id: string) => void;
 }) {
   const { update, assist } = useEditor();
   const confirm = useConfirm();
@@ -133,7 +134,7 @@ function SectionCard({
             <Trash2 /> Delete section
           </MenuItem>
         </Dropdown>
-        <Button variant="ghost" size="icon-sm" aria-label={open ? `Collapse ${section.title}` : `Expand ${section.title}`} aria-expanded={open} onClick={onToggle}>
+        <Button variant="ghost" size="icon-sm" aria-label={open ? `Collapse ${section.title}` : `Expand ${section.title}`} aria-expanded={open} onClick={() => onToggle(section.id)}>
           <ChevronDown className={cn('transition-transform', !open && '-rotate-90')} />
         </Button>
       </div>
@@ -141,6 +142,10 @@ function SectionCard({
     </section>
   );
 }
+
+// Memoized: immer keeps untouched sections referentially identical, so typing
+// in one section no longer re-renders every other section's form tree.
+const SectionCard = memo(SectionCardInner);
 
 const ADDABLE: SectionType[] = ['summary', 'experience', 'education', 'skills', 'projects', 'certifications', 'languages', 'awards', 'volunteer', 'publications', 'custom'];
 
@@ -209,7 +214,7 @@ export function SectionList({
               index={index}
               count={resume.sections.length}
               open={!collapsed.has(section.id)}
-              onToggle={() => onToggle(section.id)}
+              onToggle={onToggle}
             />
           ))}
         </SortableContext>
