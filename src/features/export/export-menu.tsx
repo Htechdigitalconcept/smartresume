@@ -74,7 +74,7 @@ export function ExportMenu({ source, size = 'sm', variant = 'primary' }: { sourc
     >
       <MenuLabel>Download as</MenuLabel>
       <MenuItem onSelect={() => void run(() => download(source, 'pdf'))}>
-        <FileType2 /> PDF (best for applications)
+        <FileType2 /> PDF · structured data (best for applications)
       </MenuItem>
       <MenuItem onSelect={() => void run(() => download(source, 'docx'))}>
         <FileText /> Word (DOCX)
