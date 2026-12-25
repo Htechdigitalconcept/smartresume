@@ -26,6 +26,11 @@ export default tseslint.config(
     languageOptions: { globals: { __FILES__: 'readonly', __CORE__: 'readonly' } },
   },
   {
+    // Browser extension: plain JS shipped as-is, not part of the app build.
+    files: ['extension/**/*.js'],
+    languageOptions: { globals: { ...globals.browser, chrome: 'readonly' } },
+  },
+  {
     files: ['e2e/**/*.mjs', '*.config.{js,ts}', 'scripts/**/*.{mjs,ts}'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
     rules: { 'no-console': 'off' },

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>SmartResume Job Saver</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <h1>Save this job</h1>
+      <p id="job-title" class="job-title">Loading current page…</p>
+      <p id="job-url" class="job-url"></p>
+      <button id="save" type="button" class="primary">Save to SmartResume</button>
+      <p id="note" class="note" role="status"></p>
+      <p class="foot">
+        <a href="#" id="options-link">Settings</a> ·
+        <a href="https://smartcvs.vercel.app/applications" id="tracker-link" target="_blank" rel="noreferrer">Open my tracker</a>
+      </p>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

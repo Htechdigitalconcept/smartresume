@@ -228,8 +228,23 @@ function SaveFromWebDialog({ open, onOpenChange }: { open: boolean; onOpenChange
         </div>
         <p className="text-[13px] text-slate-500">
           Tip: select the job description text before clicking — the saver uses your selection when the page hides its text from
-          scripts. No extension install and no store approval needed.
+          scripts. No store approval needed either way.
         </p>
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <p className="font-medium text-slate-800">Prefer a toolbar button? Use the Job Saver extension</p>
+          <p className="mt-1">
+            <a
+              href="/smartresume-job-saver.zip"
+              download
+              className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800"
+            >
+              Download the extension (.zip)
+            </a>{' '}
+            for Chrome, Edge or Brave, unzip it, then open <span className="font-medium text-slate-700">chrome://extensions</span>,
+            turn on Developer mode and choose “Load unpacked” on the unzipped folder. Pin the icon, and one click on the toolbar saves
+            any job page — no bookmarks bar needed.
+          </p>
+        </div>
       </div>
     </Dialog>
   );
