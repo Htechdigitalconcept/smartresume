@@ -4,14 +4,96 @@
  * list. "Start from example" creates an editable draft the person rewrites
  * with their own real details — the illustrations (numbers, scopes) are
  * examples to replace, never submit as written.
+ *
+ * Each entry also carries the sections a real CV for that role would have
+ * (education, licences/certifications, projects or publications, languages,
+ * volunteer work where typical), so a draft starts out complete. Those use
+ * real institutions, councils and certificates for the role with illustrative
+ * dates — still examples to replace, and never with invented credential
+ * numbers or references.
  */
 import { bullet, createItem, createResume, createSection } from '@/lib/model/factory';
-import type { Resume, TemplateId } from '@/lib/model/schema';
+import type { NyscStatus, Profile, Resume, TemplateId } from '@/lib/model/schema';
 import { designForTemplate } from '@/lib/templates/registry';
 
 export interface ExampleExperience {
   title: string;
   bullets: string[];
+}
+
+export interface ExampleEducation {
+  degree: string;
+  field: string;
+  school: string;
+  location: string;
+  grade?: string;
+  /** "YYYY" as stored on the resume. */
+  start: string;
+  end: string;
+  current?: boolean;
+  bullets?: string[];
+}
+
+export interface ExampleCertification {
+  name: string;
+  issuer: string;
+  /** "YYYY" or "" when not applicable — never an invented credential number. */
+  date: string;
+  expires?: string;
+}
+
+export interface ExampleLanguage {
+  name: string;
+  level: string;
+}
+
+export interface ExampleProject {
+  name: string;
+  role?: string;
+  link?: string;
+  technologies?: string[];
+  start?: string;
+  end?: string;
+  current?: boolean;
+  bullets: string[];
+}
+
+export interface ExamplePublication {
+  title: string;
+  authors?: string;
+  venue?: string;
+  date: string;
+  link?: string;
+  description?: string;
+}
+
+export interface ExampleAward {
+  title: string;
+  issuer: string;
+  date: string;
+  description?: string;
+}
+
+export interface ExampleVolunteer {
+  title: string;
+  organization?: string;
+  location?: string;
+  start?: string;
+  end?: string;
+  current?: boolean;
+  bullets: string[];
+}
+
+export interface ExampleCustomItem {
+  heading?: string;
+  subheading?: string;
+  date?: string;
+  bullets: string[];
+}
+
+export interface ExampleCustomSection {
+  heading: string;
+  items: ExampleCustomItem[];
 }
 
 export interface ExampleResume {
@@ -23,6 +105,26 @@ export interface ExampleResume {
   skills: string[];
   /** Template applied when starting from this example, so the gallery shows it in use. */
   templateId?: TemplateId;
+  /**
+   * The sections a real CV for this role would have (education, professional
+   * licences/certifications, projects or publications, languages, volunteer
+   * work, awards, role-specific blocks), so "start from example" produces a
+   * complete-looking draft — still illustrations to rewrite with real details.
+   */
+  education?: ExampleEducation[];
+  certifications?: ExampleCertification[];
+  projects?: ExampleProject[];
+  publications?: ExamplePublication[];
+  awards?: ExampleAward[];
+  volunteer?: ExampleVolunteer[];
+  languages?: ExampleLanguage[];
+  /** Role-specific sections with no standard home, e.g. "Research Interests". */
+  customSections?: ExampleCustomSection[];
+  /** NYSC line in the contact header, where the role/example makes it relevant. */
+  nysc?: NyscStatus;
+  nyscYear?: string;
+  /** Placeholder profile links roles normally carry — replace before sending. */
+  links?: Partial<Pick<Profile, 'github' | 'portfolio' | 'linkedin' | 'website'>>;
 }
 
 export const EXAMPLES: ExampleResume[] = [
@@ -44,6 +146,52 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Sage 50', 'QuickBooks', 'Microsoft Excel (VLOOKUP, PivotTables)', 'VAT & PAYE', 'Bank reconciliations', 'Payroll', 'Financial reporting'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Accounting',
+        school: 'University of Lagos',
+        location: 'Akoka, Lagos',
+        grade: 'Second Class Upper',
+        start: '2017',
+        end: '2021',
+      },
+    ],
+    certifications: [
+      {
+        name: 'Accounting Technicians Scheme (ATS) — completed',
+        issuer: 'Institute of Chartered Accountants of Nigeria (ICAN)',
+        date: '2022',
+      },
+      {
+        name: 'QuickBooks ProAdvisor',
+        issuer: 'Intuit',
+        date: '2023',
+      },
+    ],
+    volunteer: [
+      {
+        title: 'Treasurer',
+        organization: 'Community savings and loans cooperative',
+        location: 'Lagos',
+        start: '2023',
+        end: '2025',
+        bullets: [
+          'Keep the cooperative books for 120 members, reconciling contributions and loan repayments monthly',
+          'Introduced a simple ledger template later adopted by 3 neighbouring cooperatives',
+        ],
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Native',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Fluent',
+      },
+    ],
   },
   {
     id: 'software-developer',
@@ -63,6 +211,56 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['TypeScript', 'React', 'Node.js', 'Python', 'PostgreSQL', 'REST APIs', 'Git & CI/CD', 'Automated testing'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Computer Science',
+        school: 'University of Ibadan',
+        location: 'Ibadan, Oyo',
+        grade: 'Second Class Upper',
+        start: '2018',
+        end: '2022',
+        bullets: [
+          'Final-year project: library seat-booking system piloted with 400+ students',
+        ],
+      },
+    ],
+    certifications: [
+      {
+        name: 'AWS Certified Cloud Practitioner',
+        issuer: 'Amazon Web Services',
+        date: '2023',
+      },
+    ],
+    projects: [
+      {
+        name: 'DevFolio — developer portfolio generator',
+        role: 'Creator and maintainer',
+        link: 'github.com/your-name/devfolio',
+        technologies: ['TypeScript', 'React', 'Node.js'],
+        start: '2023',
+        end: '2025',
+        current: true,
+        bullets: [
+          'Open-source portfolio generator with 800+ GitHub stars and 60+ contributors',
+          'Cut setup from an hour of manual HTML to a five-minute guided flow',
+        ],
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Native',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Fluent',
+      },
+    ],
+    links: {
+      github: 'github.com/your-name',
+      linkedin: 'linkedin.com/in/your-name',
+    },
   },
   {
     id: 'data-analyst',
@@ -82,6 +280,51 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['SQL', 'Python (pandas)', 'Power BI', 'Microsoft Excel', 'Data cleaning', 'A/B testing', 'Stakeholder reporting'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Statistics',
+        school: 'Obafemi Awolowo University',
+        location: 'Ile-Ife, Osun',
+        grade: 'Second Class Upper',
+        start: '2018',
+        end: '2022',
+        bullets: [
+          'Dissertation on telecom churn drivers, graded in the top 10% of the cohort',
+        ],
+      },
+    ],
+    certifications: [
+      {
+        name: 'Google Data Analytics Certificate',
+        issuer: 'Google',
+        date: '2023',
+      },
+    ],
+    projects: [
+      {
+        name: 'Public KPI dashboard template',
+        role: 'Creator',
+        technologies: ['SQL', 'Power BI', 'Python'],
+        bullets: [
+          'Published a free sales-KPI dashboard template downloaded 1,500+ times by fellow analysts',
+          'Documents each measure in plain English to prevent reporting disputes between teams',
+        ],
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Igbo',
+        level: 'Fluent',
+      },
+    ],
+    links: {
+      github: 'github.com/your-name',
+    },
   },
   {
     id: 'nurse',
@@ -101,6 +344,57 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Patient assessment', 'Medication administration', 'Care planning', 'Clinical documentation', 'Infection control', 'Patient education'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Nursing Science',
+        school: 'University of Benin',
+        location: 'Benin City, Edo',
+        grade: 'Second Class Upper',
+        start: '2015',
+        end: '2020',
+      },
+    ],
+    certifications: [
+      {
+        name: 'Registered Nurse (RN)',
+        issuer: 'Nursing and Midwifery Council of Nigeria',
+        date: '2021',
+      },
+      {
+        name: 'Basic Life Support (BLS) Provider',
+        issuer: 'American Heart Association',
+        date: '2024',
+        expires: '2026',
+      },
+    ],
+    volunteer: [
+      {
+        title: 'Outreach Nurse',
+        organization: 'Community health outreach programme',
+        location: 'Benin City',
+        start: '2022',
+        end: '2024',
+        bullets: [
+          'Ran quarterly blood-pressure and blood-sugar screening for 300+ market traders and retirees',
+          'Referred 40+ patients found with unmanaged hypertension into clinic follow-up care',
+        ],
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Native',
+      },
+      {
+        name: 'Igbo',
+        level: 'Fluent',
+      },
+      {
+        name: 'Nigerian Pidgin',
+        level: 'Fluent',
+      },
+    ],
   },
   {
     id: 'teacher',
@@ -120,6 +414,48 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Lesson planning', 'Classroom management', 'WAEC/NECO preparation', 'Continuous assessment', 'Differentiated instruction', 'Parent communication'],
+    education: [
+      {
+        degree: 'B.Ed',
+        field: 'Mathematics Education',
+        school: 'University of Nigeria Nsukka',
+        location: 'Nsukka, Enugu',
+        start: '2014',
+        end: '2019',
+      },
+    ],
+    certifications: [
+      {
+        name: 'Teachers Registration Certificate',
+        issuer: 'Teachers Registration Council of Nigeria (TRCN)',
+        date: '2020',
+      },
+    ],
+    volunteer: [
+      {
+        title: 'Saturday Lesson Coordinator',
+        organization: 'Community lesson centre',
+        location: 'Enugu',
+        start: '2021',
+        end: '2023',
+        bullets: [
+          'Coordinate free Saturday lessons for 80 junior students preparing for common entrance',
+          'Train 6 volunteer teachers on WAEC-style continuous assessment practice',
+        ],
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Igbo',
+        level: 'Native',
+      },
+    ],
+    nysc: 'completed',
+    nyscYear: '2020',
   },
   {
     id: 'sales-executive',
@@ -139,6 +475,38 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['B2B prospecting', 'CRM (HubSpot)', 'Negotiation', 'Pipeline management', 'Proposal writing', 'Key account management'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Business Administration',
+        school: 'University of Lagos',
+        location: 'Akoka, Lagos',
+        start: '2017',
+        end: '2021',
+      },
+    ],
+    awards: [
+      {
+        title: 'Top Sales Executive 2025',
+        issuer: 'Employer annual sales awards',
+        date: '2025',
+        description: 'Ranked first of 9 executives, closing 128% of the annual target',
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Native',
+      },
+      {
+        name: 'Hausa',
+        level: 'Professional working',
+      },
+      {
+        name: 'Nigerian Pidgin',
+        level: 'Fluent',
+      },
+    ],
   },
   {
     id: 'hr-officer',
@@ -158,6 +526,33 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Recruitment & screening', 'Onboarding', 'HRIS records', 'Payroll inputs', 'Training coordination', 'Employment law basics'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Psychology',
+        school: 'University of Ilorin',
+        location: 'Ilorin, Kwara',
+        start: '2017',
+        end: '2021',
+      },
+    ],
+    certifications: [
+      {
+        name: 'Associate Member',
+        issuer: 'Chartered Institute of Personnel Management of Nigeria (CIPM)',
+        date: '2023',
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Fluent',
+      },
+    ],
   },
   {
     id: 'customer-support',
@@ -177,6 +572,40 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Phone & email support', 'Live chat', 'CRM ticketing', 'De-escalation', 'Order & billing queries', 'Written communication'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Mass Communication',
+        school: 'Lagos State University',
+        location: 'Ojo, Lagos',
+        start: '2018',
+        end: '2022',
+      },
+    ],
+    awards: [
+      {
+        title: 'Star Performer — Customer Satisfaction',
+        issuer: 'Employer quarterly awards',
+        date: '2024',
+        description: 'Highest-rated representative in a team of 14 for two consecutive quarters',
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Nigerian Pidgin',
+        level: 'Fluent',
+      },
+      {
+        name: 'Hausa',
+        level: 'Conversational',
+      },
+    ],
+    nysc: 'completed',
+    nyscYear: '2023',
   },
   {
     id: 'marketing-manager',
@@ -197,6 +626,39 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Digital campaign planning', 'SEO & content strategy', 'Google Ads & Meta Ads', 'Marketing analytics (GA4)', 'Email marketing', 'Budget ownership', 'A/B testing'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Mass Communication',
+        school: 'University of Lagos',
+        location: 'Akoka, Lagos',
+        start: '2015',
+        end: '2019',
+      },
+    ],
+    certifications: [
+      {
+        name: 'Google Analytics 4 Certification',
+        issuer: 'Google',
+        date: '2024',
+      },
+      {
+        name: 'Meta Certified Media Buying Professional',
+        issuer: 'Meta',
+        date: '2023',
+        expires: '2026',
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Native',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Fluent',
+      },
+    ],
   },
   {
     id: 'product-manager',
@@ -217,6 +679,44 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Roadmapping', 'User research', 'SQL & funnels', 'A/B testing', 'Stakeholder management', 'Agile delivery', 'Pricing experiments'],
+    education: [
+      {
+        degree: 'MBA',
+        field: 'Business Administration',
+        school: 'Lagos Business School',
+        location: 'Victoria Island, Lagos',
+        start: '2023',
+        end: '2024',
+        bullets: [
+          'Dissertation on pricing experiments for B2B SaaS onboarding flows',
+        ],
+      },
+      {
+        degree: 'B.Sc',
+        field: 'Computer Science',
+        school: 'University of Ibadan',
+        location: 'Ibadan, Oyo',
+        start: '2016',
+        end: '2020',
+      },
+    ],
+    certifications: [
+      {
+        name: 'Professional Scrum Product Owner (PSPO I)',
+        issuer: 'Scrum.org',
+        date: '2022',
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Native',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Fluent',
+      },
+    ],
   },
   {
     id: 'it-support',
@@ -237,6 +737,41 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Microsoft 365', 'Windows & macOS support', 'Ticketing (Zendesk)', 'Account provisioning', 'Hardware troubleshooting', 'Technical writing', 'Staff training'],
+    education: [
+      {
+        degree: 'B.Ed',
+        field: 'Education',
+        school: 'University of Ilorin',
+        location: 'Ilorin, Kwara',
+        start: '2012',
+        end: '2016',
+        bullets: [
+          'Completed teaching practice in 4 secondary schools before moving into IT support',
+        ],
+      },
+    ],
+    certifications: [
+      {
+        name: 'CompTIA A+',
+        issuer: 'CompTIA',
+        date: '2023',
+      },
+      {
+        name: 'Microsoft 365 Certified: Fundamentals (MS-900)',
+        issuer: 'Microsoft',
+        date: '2024',
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Fluent',
+      },
+    ],
   },
   {
     id: 'nysc-graduate',
@@ -257,6 +792,55 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Classroom teaching', 'Microsoft Office', 'Basic Python', 'Lesson notes & marking', 'Student mentoring', 'Computer lab setup'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Computer Science',
+        school: 'Federal University of Technology Akure',
+        location: 'Akure, Ondo',
+        grade: 'Second Class Upper',
+        start: '2019',
+        end: '2023',
+        bullets: [
+          'Final-year project: QR-code attendance register piloted with 2 departments',
+        ],
+      },
+    ],
+    certifications: [
+      {
+        name: 'Google IT Support Professional Certificate',
+        issuer: 'Google',
+        date: '2024',
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Native',
+      },
+    ],
+    customSections: [
+      {
+        heading: 'NYSC Community Development Service (CDS)',
+        items: [
+          {
+            heading: 'ICT & Education CDS group',
+            subheading: 'Weekly CDS project at placement school',
+            date: '2025',
+            bullets: [
+              'Built the computer-lab timetable and 30-seat rotation giving every class weekly hands-on practice',
+              'Run a volunteer coding club for 25 students every Friday afternoon',
+            ],
+          },
+        ],
+      },
+    ],
+    nysc: 'serving',
+    nyscYear: '2025',
   },
   {
     id: 'content-writer',
@@ -277,6 +861,50 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['SEO writing', 'Long-form reporting', 'Email copywriting', 'WordPress', 'Editorial calendars', 'Interviewing', 'Proofreading'],
+    education: [
+      {
+        degree: 'B.A.',
+        field: 'English',
+        school: 'University of Ibadan',
+        location: 'Ibadan, Oyo',
+        start: '2016',
+        end: '2020',
+      },
+    ],
+    certifications: [
+      {
+        name: 'Content Marketing Certification',
+        issuer: 'HubSpot Academy',
+        date: '2023',
+      },
+    ],
+    publications: [
+      {
+        title: 'Budgeting apps for first salaries — three-part guide',
+        venue: 'Fintech client blog',
+        date: '2024',
+        description: 'Long-form guide averaging 6,000 reads a month and ranking page one for its target keyword',
+      },
+      {
+        title: 'Day-7 activation email series (12 emails)',
+        venue: 'Edtech client onboarding flow',
+        date: '2023',
+        description: 'Improved day-7 activation by 14% in A/B testing against the previous sequence',
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Native',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Fluent',
+      },
+    ],
+    links: {
+      portfolio: 'your-portfolio.com',
+    },
   },
   {
     id: 'retail-sales-associate',
@@ -297,6 +925,38 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Customer service', 'POS & cash handling', 'Product knowledge', 'Upselling', 'Stock counts', 'Complaint handling', 'Team training'],
+    education: [
+      {
+        degree: 'National Diploma (ND)',
+        field: 'Business Administration',
+        school: 'Yaba College of Technology',
+        location: 'Yaba, Lagos',
+        start: '2020',
+        end: '2022',
+      },
+    ],
+    awards: [
+      {
+        title: 'Staff of the Month',
+        issuer: 'Store management',
+        date: '2024',
+        description: 'Recognised twice for customer compliments and accurate stock handling',
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Nigerian Pidgin',
+        level: 'Fluent',
+      },
+      {
+        name: 'Igbo',
+        level: 'Fluent',
+      },
+    ],
   },
   {
     id: 'civil-engineer',
@@ -317,6 +977,36 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['AutoCAD & Civil 3D', 'Structural calculations', 'Site supervision', 'Bill of quantities', 'Quantity surveying basics', 'HSE compliance', 'Project reporting'],
+    education: [
+      {
+        degree: 'B.Eng',
+        field: 'Civil Engineering',
+        school: 'University of Nigeria Nsukka',
+        location: 'Nsukka, Enugu',
+        start: '2014',
+        end: '2019',
+        bullets: [
+          'Final-year design project: 600mm drainage channel sized for a 25-year storm event',
+        ],
+      },
+    ],
+    certifications: [
+      {
+        name: 'Registered Engineer (COREN)',
+        issuer: 'Council for the Regulation of Engineering in Nigeria',
+        date: '2020',
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Igbo',
+        level: 'Native',
+      },
+    ],
   },
   {
     id: 'graphic-designer',
@@ -337,6 +1027,42 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Adobe Photoshop & Illustrator', 'Brand identity', 'Print preparation', 'Social media design', 'Typography', 'Template systems', 'Client presentation'],
+    education: [
+      {
+        degree: 'B.A.',
+        field: 'Fine and Applied Arts',
+        school: 'University of Benin',
+        location: 'Benin City, Edo',
+        start: '2016',
+        end: '2020',
+      },
+    ],
+    projects: [
+      {
+        name: 'Brand identity — Lagos coffee house',
+        role: 'Lead designer',
+        technologies: ['Illustrator', 'Photoshop'],
+        start: '2024',
+        end: '2024',
+        bullets: [
+          'Delivered logo, packaging and loyalty-card artwork adopted across 3 outlets',
+          'Supplied print-ready files with colour profiles checked by the printer before sign-off',
+        ],
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Nigerian Pidgin',
+        level: 'Fluent',
+      },
+    ],
+    links: {
+      portfolio: 'your-portfolio.com',
+    },
   },
   {
     id: 'web3-smart-contract-developer',
@@ -357,6 +1083,43 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Solidity', 'Foundry & Hardhat', 'Ethers.js / viem', 'OpenZeppelin contracts', 'Unit & fuzz testing', 'Gas optimisation', 'Ethereum & L2s', 'Git'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Computer Science',
+        school: 'University of Lagos',
+        location: 'Akoka, Lagos',
+        start: '2018',
+        end: '2022',
+        bullets: [
+          'Built a peer-to-peer lending demo contract as final-year project, graded distinction',
+        ],
+      },
+    ],
+    projects: [
+      {
+        name: 'Open-source staking contracts library',
+        role: 'Author and maintainer',
+        link: 'github.com/your-name/staking-contracts',
+        technologies: ['Solidity', 'Foundry'],
+        start: '2023',
+        end: '2025',
+        current: true,
+        bullets: [
+          'Reusable staking and vesting contracts now used by 3 protocols in production',
+          'Maintains 96% test coverage with fuzz and invariant tests running in CI',
+        ],
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Native',
+      },
+    ],
+    links: {
+      github: 'github.com/your-name',
+    },
   },
   {
     id: 'web3-frontend-developer',
@@ -377,6 +1140,41 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['React & TypeScript', 'wagmi & viem', 'WalletConnect', 'Tailwind CSS', 'The Graph (subgraphs)', 'IPFS', 'E2E testing', 'Performance optimisation'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Computer Science',
+        school: 'Covenant University',
+        location: 'Ota, Ogun',
+        start: '2018',
+        end: '2022',
+      },
+    ],
+    projects: [
+      {
+        name: 'Open-source wallet connection kit',
+        role: 'Creator',
+        link: 'github.com/your-name/wallet-kit',
+        technologies: ['React', 'TypeScript', 'wagmi'],
+        bullets: [
+          'Drop-in wallet-connect components supporting 6 chains and smart wallets',
+          'Adopted by 2 partner dApps handling 40,000 monthly wallet connections',
+        ],
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Native',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Fluent',
+      },
+    ],
+    links: {
+      github: 'github.com/your-name',
+    },
   },
   {
     id: 'smart-contract-auditor',
@@ -397,6 +1195,46 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Solidity code review', 'Threat modelling', 'Foundry fuzzing', 'Slither & Mythril', 'EVM internals', 'DeFi protocol design', 'Report writing', 'Proof-of-concept exploits'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Mathematics and Computer Science',
+        school: 'University of Ibadan',
+        location: 'Ibadan, Oyo',
+        start: '2017',
+        end: '2021',
+      },
+    ],
+    projects: [
+      {
+        name: 'PoC exploit reproductions',
+        role: 'Author',
+        link: 'github.com/your-name/poc-repros',
+        technologies: ['Foundry', 'Solidity'],
+        bullets: [
+          'Minimal fork-based reproductions of 12 high-severity audit findings',
+          'Used by protocol teams as regression tests after fixes are applied',
+        ],
+      },
+    ],
+    publications: [
+      {
+        title: 'Public audit reports (contest entries)',
+        authors: 'Lead researcher',
+        venue: 'Code4rena and Sherlock public contests',
+        date: '2024',
+        description: 'Severity-rated findings with proofs-of-concept; 3 reached the top severity tier',
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Native',
+      },
+    ],
+    links: {
+      github: 'github.com/your-name',
+    },
   },
   {
     id: 'web3-community-manager',
@@ -417,6 +1255,43 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Discord & Telegram operations', 'Ambassador programmes', 'Community events & AMAs', 'Crisis communication', 'Moderation tooling', 'Content calendars', 'Analytics & reporting'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Mass Communication',
+        school: 'University of Nigeria Nsukka',
+        location: 'Nsukka, Enugu',
+        start: '2018',
+        end: '2022',
+      },
+    ],
+    volunteer: [
+      {
+        title: 'Campus Tech Community Organiser',
+        organization: 'University tech club',
+        location: 'Nsukka',
+        start: '2020',
+        end: '2022',
+        bullets: [
+          'Grew a student tech club from 30 to 300 members through weekly demos and hack nights',
+          'Ran onboarding and moderation for the club community of 300+ students and alumni',
+        ],
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Igbo',
+        level: 'Native',
+      },
+      {
+        name: 'Nigerian Pidgin',
+        level: 'Fluent',
+      },
+    ],
   },
   {
     id: 'tokenomics-analyst',
@@ -437,6 +1312,38 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Token economic modelling', 'Excel & Python (pandas)', 'On-chain analytics (Dune, Nansen)', 'Governance proposals', 'Vesting design', 'Market & protocol research', 'Data visualisation'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Economics',
+        school: 'University of Lagos',
+        location: 'Akoka, Lagos',
+        start: '2016',
+        end: '2020',
+        bullets: [
+          'First-class dissertation on incentive design in two-sided platform markets',
+        ],
+      },
+    ],
+    publications: [
+      {
+        title: 'Emissions redesign proposal — extending runway to 26 months',
+        authors: 'Lead analyst',
+        venue: 'DAO governance forum',
+        date: '2024',
+        description: 'Modelled staking-emission scenarios adopted by governance after public review',
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Native',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Fluent',
+      },
+    ],
   },
   {
     id: 'devops-engineer',
@@ -457,6 +1364,57 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Docker & Kubernetes', 'Terraform', 'AWS (ECS, S3, RDS)', 'GitHub Actions', 'Prometheus & Grafana', 'Linux administration', 'CI/CD design'],
+    education: [
+      {
+        degree: 'B.Eng',
+        field: 'Computer Engineering',
+        school: 'Federal University of Technology Akure',
+        location: 'Akure, Ondo',
+        start: '2015',
+        end: '2020',
+      },
+    ],
+    certifications: [
+      {
+        name: 'AWS Certified Solutions Architect — Associate',
+        issuer: 'Amazon Web Services',
+        date: '2023',
+        expires: '2026',
+      },
+      {
+        name: 'Certified Kubernetes Administrator (CKA)',
+        issuer: 'Cloud Native Computing Foundation',
+        date: '2024',
+        expires: '2027',
+      },
+    ],
+    projects: [
+      {
+        name: 'Open-source Terraform AWS modules',
+        role: 'Contributor',
+        link: 'github.com/your-name/terraform-modules',
+        technologies: ['Terraform', 'AWS'],
+        bullets: [
+          'VPC and ECS service modules used by 5 teams, cutting stack setup from days to an hour',
+          'Includes cost and security guardrails reviewed openly in pull requests',
+        ],
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Hausa',
+        level: 'Professional working',
+      },
+    ],
+    nysc: 'completed',
+    nyscYear: '2021',
+    links: {
+      github: 'github.com/your-name',
+    },
   },
   {
     id: 'mobile-app-developer',
@@ -477,6 +1435,42 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['React Native', 'Flutter & Dart', 'TypeScript', 'REST & GraphQL APIs', 'Push notifications', 'App Store deployment', 'Mobile analytics', 'Offline storage'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Computer Science',
+        school: 'University of Benin',
+        location: 'Benin City, Edo',
+        start: '2017',
+        end: '2021',
+      },
+    ],
+    projects: [
+      {
+        name: 'Savings-goal tracker app (personal project)',
+        role: 'Solo developer',
+        technologies: ['Flutter', 'SQLite', 'Firebase'],
+        start: '2022',
+        end: '2024',
+        bullets: [
+          'Offline-first savings tracker with 10,000+ downloads and a 4.6-star store rating',
+          'Syncs safely across devices with conflict resolution for shared family budgets',
+        ],
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Igbo',
+        level: 'Fluent',
+      },
+    ],
+    links: {
+      github: 'github.com/your-name',
+    },
   },
   {
     id: 'cybersecurity-analyst',
@@ -497,6 +1491,39 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['SIEM & threat hunting', 'Incident response', 'Vulnerability assessment', 'Network security', 'Phishing simulations', 'Security awareness training', 'Linux & Windows hardening'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Computer Science',
+        school: 'University of Ilorin',
+        location: 'Ilorin, Kwara',
+        start: '2018',
+        end: '2022',
+      },
+    ],
+    certifications: [
+      {
+        name: 'CompTIA Security+',
+        issuer: 'CompTIA',
+        date: '2023',
+        expires: '2026',
+      },
+      {
+        name: 'Certified in Cybersecurity (CC)',
+        issuer: 'ISC2',
+        date: '2022',
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Fluent',
+      },
+    ],
   },
   {
     id: 'ui-ux-designer',
@@ -517,6 +1544,53 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Figma & prototyping', 'User research', 'Interaction design', 'Design systems', 'Journey mapping', 'Usability testing', 'HTML/CSS basics'],
+    education: [
+      {
+        degree: 'B.A.',
+        field: 'Fine and Applied Arts',
+        school: 'University of Lagos',
+        location: 'Akoka, Lagos',
+        start: '2016',
+        end: '2020',
+        bullets: [
+          'Final-year project: wayfinding redesign for a teaching-hospital outpatient wing',
+        ],
+      },
+    ],
+    certifications: [
+      {
+        name: 'Google UX Design Professional Certificate',
+        issuer: 'Google',
+        date: '2022',
+      },
+    ],
+    projects: [
+      {
+        name: 'Fintech checkout redesign (case study)',
+        role: 'Product designer',
+        link: 'your-portfolio.com/checkout-case-study',
+        technologies: ['Figma', 'Maze usability testing'],
+        start: '2023',
+        end: '2024',
+        bullets: [
+          'Full case study documenting research, 60+ user tests and the 23% conversion lift',
+          'Includes before-and-after flows plus the design-system components handed to developers',
+        ],
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Fluent',
+      },
+    ],
+    links: {
+      portfolio: 'your-portfolio.com',
+    },
   },
   {
     id: 'ai-ml-engineer',
@@ -537,6 +1611,52 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Python & scikit-learn', 'TensorFlow/PyTorch basics', 'SQL feature engineering', 'Model evaluation', 'MLOps & monitoring', 'A/B experiment design', 'Data visualisation'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Statistics',
+        school: 'University of Ibadan',
+        location: 'Ibadan, Oyo',
+        grade: 'Second Class Upper',
+        start: '2016',
+        end: '2020',
+        bullets: [
+          'Dissertation compared gradient-boosting and neural models for telecom churn prediction',
+        ],
+      },
+    ],
+    certifications: [
+      {
+        name: 'Deep Learning Specialization',
+        issuer: 'DeepLearning.AI',
+        date: '2023',
+      },
+    ],
+    projects: [
+      {
+        name: 'Open-source churn modelling toolkit',
+        role: 'Creator',
+        link: 'github.com/your-name/churn-toolkit',
+        technologies: ['Python', 'scikit-learn', 'Docker'],
+        bullets: [
+          'End-to-end churn pipeline from ingestion to scoring API, cloned 900+ times',
+          'Ships with drift monitoring and a one-command local demo for reviewers',
+        ],
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Fluent',
+      },
+    ],
+    links: {
+      github: 'github.com/your-name',
+    },
   },
   {
     id: 'qa-engineer',
@@ -557,6 +1677,45 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Playwright & Cypress', 'Manual & exploratory testing', 'API testing (Postman)', 'SQL for test data', 'Defect triage', 'CI test reporting', 'Accessibility testing'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Computer Science',
+        school: 'Lagos State University',
+        location: 'Ojo, Lagos',
+        start: '2017',
+        end: '2021',
+      },
+    ],
+    certifications: [
+      {
+        name: 'ISTQB Certified Tester — Foundation Level',
+        issuer: 'ISTQB',
+        date: '2022',
+      },
+    ],
+    projects: [
+      {
+        name: 'Playwright helper library (open source)',
+        role: 'Author',
+        link: 'github.com/your-name/pw-helpers',
+        technologies: ['TypeScript', 'Playwright'],
+        bullets: [
+          'Reusable fixtures for auth state, API stubbing and visual checks',
+          'Adopted by 3 product teams, saving each about a day per release cycle',
+        ],
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Fluent',
+      },
+    ],
   },
   {
     id: 'medical-doctor',
@@ -577,6 +1736,62 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Acute & emergency care', 'Clinical assessment', 'Patient safety audits', 'Medical documentation', 'Team supervision', 'Referral coordination', 'Health records systems'],
+    education: [
+      {
+        degree: 'MBBS',
+        field: 'Medicine and Surgery',
+        school: 'University of Lagos',
+        location: 'Idi-Araba, Lagos',
+        start: '2013',
+        end: '2019',
+        bullets: [
+          'Clinical rotations across medicine, surgery, paediatrics and obstetrics at a teaching hospital',
+        ],
+      },
+    ],
+    certifications: [
+      {
+        name: 'Full Registration',
+        issuer: 'Medical and Dental Council of Nigeria (MDCN)',
+        date: '2020',
+      },
+      {
+        name: 'Advanced Cardiovascular Life Support (ACLS)',
+        issuer: 'American Heart Association',
+        date: '2024',
+        expires: '2026',
+      },
+    ],
+    volunteer: [
+      {
+        title: 'Volunteer Doctor',
+        organization: 'Free community clinic days',
+        location: 'Lagos',
+        start: '2022',
+        end: '2025',
+        current: true,
+        bullets: [
+          'See 80–100 patients per clinic day for hypertension, diabetes and minor injuries',
+          'Refer complicated cases into teaching-hospital follow-up with written summaries',
+        ],
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Native',
+      },
+      {
+        name: 'Nigerian Pidgin',
+        level: 'Conversational',
+      },
+    ],
+    nysc: 'completed',
+    nyscYear: '2021',
   },
   {
     id: 'pharmacist',
@@ -597,6 +1812,55 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Dispensing & clinical checks', 'Patient counselling', 'Controlled-drug management', 'Pharmacy inventory', 'Hypertension clinics', 'Regulatory compliance', 'Team training'],
+    education: [
+      {
+        degree: 'B.Pharm',
+        field: 'Pharmacy',
+        school: 'University of Ibadan',
+        location: 'Ibadan, Oyo',
+        start: '2014',
+        end: '2019',
+        bullets: [
+          'Final-year clinical placement in a teaching-hospital pharmacy — anticoagulation clinic',
+        ],
+      },
+    ],
+    certifications: [
+      {
+        name: 'Registered Pharmacist',
+        issuer: 'Pharmacists Council of Nigeria (PCN)',
+        date: '2020',
+      },
+    ],
+    volunteer: [
+      {
+        title: 'Volunteer Pharmacist',
+        organization: 'Hypertension screening outreach',
+        location: 'Ibadan',
+        start: '2021',
+        end: '2024',
+        bullets: [
+          'Screened blood pressure for 500+ adults at market and church health days',
+          'Counselled patients found with high readings on medication adherence and follow-up',
+        ],
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Native',
+      },
+      {
+        name: 'Hausa',
+        level: 'Conversational',
+      },
+    ],
+    nysc: 'completed',
+    nyscYear: '2021',
   },
   {
     id: 'midwife',
@@ -617,6 +1881,55 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Antenatal & postnatal care', 'Labour support', 'Newborn assessment', 'Breastfeeding support', 'Emergency referrals', 'Health education', 'Clinical documentation'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Nursing and Midwifery',
+        school: 'University of Calabar',
+        location: 'Calabar, Cross River',
+        start: '2015',
+        end: '2020',
+      },
+    ],
+    certifications: [
+      {
+        name: 'Registered Midwife (RM)',
+        issuer: 'Nursing and Midwifery Council of Nigeria',
+        date: '2021',
+      },
+      {
+        name: 'Basic Emergency Obstetric and Newborn Care (BEmONC)',
+        issuer: 'Federal Ministry of Health training programme',
+        date: '2023',
+      },
+    ],
+    volunteer: [
+      {
+        title: 'Volunteer Health Talk Lead',
+        organization: 'Church women fellowship health days',
+        location: 'Calabar',
+        start: '2021',
+        end: '2024',
+        bullets: [
+          'Lead monthly talks on danger signs in pregnancy for groups of 40–60 women',
+          'Distribute referral cards linking mothers to the nearest comprehensive health centre',
+        ],
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Efik',
+        level: 'Native',
+      },
+      {
+        name: 'Nigerian Pidgin',
+        level: 'Fluent',
+      },
+    ],
   },
   {
     id: 'university-lecturer',
@@ -637,6 +1950,77 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Course design', 'Project-based learning', 'Undergraduate supervision', 'Research & publishing', 'Curriculum development', 'Academic advising', 'LMS delivery'],
+    education: [
+      {
+        degree: 'Ph.D.',
+        field: 'Computer Science',
+        school: 'University of Ibadan',
+        location: 'Ibadan, Oyo',
+        start: '2016',
+        end: '2020',
+        bullets: [
+          'Thesis on scalable automated feedback for large programming classes',
+          'Supervised 2 masters students to completion during candidacy',
+        ],
+      },
+      {
+        degree: 'M.Sc',
+        field: 'Computer Science',
+        school: 'University of Ibadan',
+        location: 'Ibadan, Oyo',
+        start: '2013',
+        end: '2015',
+      },
+      {
+        degree: 'B.Sc',
+        field: 'Computer Science',
+        school: 'University of Ilorin',
+        location: 'Ilorin, Kwara',
+        grade: 'Second Class Upper',
+        start: '2008',
+        end: '2012',
+      },
+    ],
+    publications: [
+      {
+        title: 'Project-based assessment at scale in introductory programming',
+        authors: 'Okeke, A., Bello, T. & Eze, C.',
+        venue: 'Nigerian Journal of Computing Education',
+        date: '2023',
+        description: 'Reports pass-rate gains from 68% to 85% after introducing staged project milestones',
+      },
+      {
+        title: 'Automated feedback tools for large programming classes',
+        authors: 'Okeke, A. & Bello, T.',
+        venue: 'University teaching and learning conference proceedings',
+        date: '2022',
+        description: 'Evaluation of automated marking feedback with 200+ students across 2 semesters',
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Native',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Fluent',
+      },
+    ],
+    customSections: [
+      {
+        heading: 'Research Interests',
+        items: [
+          {
+            bullets: [
+              'Computing education and assessment at scale',
+              'Automated feedback for programming courses',
+              'Learning analytics for early-warning systems',
+            ],
+          },
+        ],
+      },
+    ],
   },
   {
     id: 'credit-analyst',
@@ -657,6 +2041,33 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Credit appraisal', 'Financial statement analysis', 'Risk rating', 'Loan structuring', 'Portfolio monitoring', 'CBN prudential guidelines', 'Excel modelling'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Finance',
+        school: 'University of Benin',
+        location: 'Benin City, Edo',
+        start: '2016',
+        end: '2020',
+      },
+    ],
+    certifications: [
+      {
+        name: 'Credit Risk Certification',
+        issuer: 'Chartered Risk Management Institute of Nigeria (CRMI)',
+        date: '2023',
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Igbo',
+        level: 'Fluent',
+      },
+    ],
   },
   {
     id: 'internal-auditor',
@@ -677,6 +2088,35 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Risk-based auditing', 'Internal controls (COSO)', 'Data analytics for audit', 'Procurement audits', 'Report writing', 'Fraud investigation', 'Stakeholder communication'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Accounting',
+        school: 'Obafemi Awolowo University',
+        location: 'Ile-Ife, Osun',
+        start: '2015',
+        end: '2019',
+      },
+    ],
+    certifications: [
+      {
+        name: 'Associate Chartered Accountant (ACA)',
+        issuer: 'Institute of Chartered Accountants of Nigeria (ICAN)',
+        date: '2022',
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Fluent',
+      },
+    ],
+    nysc: 'completed',
+    nyscYear: '2020',
   },
   {
     id: 'business-analyst',
@@ -697,6 +2137,33 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Requirements elicitation', 'Process mapping (BPMN)', 'User stories & backlog', 'SQL reporting', 'Stakeholder facilitation', 'UAT coordination', 'Tableau/Power BI'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Computer Science',
+        school: 'Covenant University',
+        location: 'Ota, Ogun',
+        start: '2016',
+        end: '2020',
+      },
+    ],
+    certifications: [
+      {
+        name: 'ECBA — Entry Certificate in Business Analysis',
+        issuer: 'International Institute of Business Analysis (IIBA)',
+        date: '2022',
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Fluent',
+      },
+    ],
   },
   {
     id: 'project-manager',
@@ -717,6 +2184,43 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Programme delivery', 'Vendor management', 'Budget & milestone control', 'Risk management (RAID)', 'Agile & waterfall hybrid', 'Stakeholder reporting', 'Benefits realisation'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Computer Science',
+        school: 'University of Nigeria Nsukka',
+        location: 'Nsukka, Enugu',
+        start: '2013',
+        end: '2017',
+      },
+    ],
+    certifications: [
+      {
+        name: 'Project Management Professional (PMP)',
+        issuer: 'Project Management Institute',
+        date: '2021',
+        expires: '2027',
+      },
+      {
+        name: 'PRINCE2 Practitioner',
+        issuer: 'AXELOS',
+        date: '2019',
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Native',
+      },
+      {
+        name: 'Igbo',
+        level: 'Native',
+      },
+      {
+        name: 'Hausa',
+        level: 'Conversational',
+      },
+    ],
   },
   {
     id: 'social-media-manager',
@@ -737,6 +2241,46 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Content strategy', 'Short-form video', 'Community management', 'Paid social (Meta Ads)', 'Influencer partnerships', 'Analytics & reporting', 'Crisis communication'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Mass Communication',
+        school: 'Lagos State University',
+        location: 'Ojo, Lagos',
+        start: '2016',
+        end: '2020',
+      },
+    ],
+    volunteer: [
+      {
+        title: 'Volunteer Social Media Lead',
+        organization: 'Charity gala committee',
+        location: 'Lagos',
+        start: '2022',
+        end: '2024',
+        bullets: [
+          'Ran social coverage for a charity gala that raised ₦18m, growing event hashtag use fivefold',
+          'Coordinated a volunteer media team of 8 photographers and content creators',
+        ],
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Fluent',
+      },
+      {
+        name: 'Nigerian Pidgin',
+        level: 'Fluent',
+      },
+    ],
+    links: {
+      portfolio: 'your-portfolio.com',
+    },
   },
   {
     id: 'operations-manager',
@@ -757,6 +2301,48 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Multi-site operations', 'Rostering & dispatch', 'SLA management', 'Vendor negotiation', 'Cost control', 'Team leadership', 'Operations dashboards'],
+    education: [
+      {
+        degree: 'MBA',
+        field: 'Business Administration',
+        school: 'University of Lagos Business School',
+        location: 'Victoria Island, Lagos',
+        start: '2019',
+        end: '2021',
+        bullets: [
+          'Project on technician routing optimisation, later adopted by the operations team',
+        ],
+      },
+      {
+        degree: 'B.Sc',
+        field: 'Business Administration',
+        school: 'Ahmadu Bello University',
+        location: 'Zaria, Kaduna',
+        start: '2010',
+        end: '2014',
+      },
+    ],
+    certifications: [
+      {
+        name: 'Certified Six Sigma Green Belt (CSSGB)',
+        issuer: 'ASQ',
+        date: '2022',
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Hausa',
+        level: 'Fluent',
+      },
+      {
+        name: 'Nigerian Pidgin',
+        level: 'Conversational',
+      },
+    ],
   },
   {
     id: 'administrative-officer',
@@ -777,6 +2363,40 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Diary & travel management', 'Document control', 'Office procurement', 'Meeting coordination', 'Microsoft Office Suite', 'Records management', 'Front-desk operations'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Public Administration',
+        school: 'University of Abuja',
+        location: 'Abuja, FCT',
+        start: '2016',
+        end: '2020',
+      },
+    ],
+    volunteer: [
+      {
+        title: 'Secretary',
+        organization: 'Estate residents association',
+        location: 'Abuja',
+        start: '2022',
+        end: '2024',
+        current: true,
+        bullets: [
+          'Minute monthly meetings and track action items for a 300-household estate',
+          'Maintain the association register and dues records consulted by the executive',
+        ],
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Hausa',
+        level: 'Fluent',
+      },
+    ],
   },
   {
     id: 'chef',
@@ -797,6 +2417,50 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Nigerian & continental cuisine', 'Banquet production', 'Food costing', 'HACCP & hygiene', 'Kitchen rostering', 'Menu planning', 'Knife skills & butchery basics'],
+    education: [
+      {
+        degree: 'National Diploma',
+        field: 'Catering and Hotel Management',
+        school: 'Yaba College of Technology',
+        location: 'Yaba, Lagos',
+        start: '2014',
+        end: '2016',
+        bullets: [
+          'Industrial attachment in a four-star hotel banquet kitchen serving 300 covers daily',
+        ],
+      },
+    ],
+    certifications: [
+      {
+        name: 'Level 3 Diploma in Professional Cookery',
+        issuer: 'City & Guilds',
+        date: '2019',
+      },
+      {
+        name: 'Level 3 Award in Food Hygiene and Safety',
+        issuer: 'Highfield Qualifications',
+        date: '2022',
+      },
+      {
+        name: 'HACCP Principles Certification',
+        issuer: 'Royal Society for Public Health',
+        date: '2023',
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Native',
+      },
+      {
+        name: 'Nigerian Pidgin',
+        level: 'Fluent',
+      },
+    ],
   },
   {
     id: 'electrician',
@@ -817,6 +2481,45 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Consumer-unit & rewiring', 'Generator changeover systems', 'Fault diagnosis', 'Earthing & bonding', 'BS 7671 wiring regulations', 'Solar/inverter installs', 'Apprentice supervision'],
+    education: [
+      {
+        degree: 'National Diploma',
+        field: 'Electrical and Electronics Engineering',
+        school: 'Federal Polytechnic, Ilaro',
+        location: 'Ilaro, Ogun',
+        start: '2014',
+        end: '2016',
+        bullets: [
+          'Trade practice graded distinction — designed and wired a distribution board',
+        ],
+      },
+    ],
+    certifications: [
+      {
+        name: 'Trade Test Certificate — Grade I (Electrical Installation Work)',
+        issuer: 'Federal Ministry of Labour and Employment',
+        date: '2017',
+      },
+      {
+        name: 'BS 7671:2018 Wiring Regulations (18th Edition)',
+        issuer: 'City & Guilds',
+        date: '2023',
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Igbo',
+        level: 'Fluent',
+      },
+      {
+        name: 'Nigerian Pidgin',
+        level: 'Fluent',
+      },
+    ],
   },
   {
     id: 'legal-associate',
@@ -837,6 +2540,53 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['Contract drafting & negotiation', 'Legal research', 'Civil litigation process', 'Due diligence', 'Corporate compliance', 'Legal writing', 'Client advisory'],
+    education: [
+      {
+        degree: 'B.L.',
+        field: 'Professional training — Nigerian Law School',
+        school: 'Nigerian Law School',
+        location: 'Victoria Island, Lagos',
+        start: '2018',
+        end: '2019',
+        bullets: [
+          'Passed the final bar examinations at first sitting',
+        ],
+      },
+      {
+        degree: 'LL.B (Hons)',
+        field: 'Law',
+        school: 'University of Lagos',
+        location: 'Akoka, Lagos',
+        start: '2013',
+        end: '2018',
+      },
+    ],
+    certifications: [
+      {
+        name: 'Called to the Bar — Barrister and Solicitor of the Supreme Court of Nigeria',
+        issuer: 'Body of Benchers',
+        date: '2019',
+      },
+    ],
+    publications: [
+      {
+        title: 'Enforcing arbitration clauses: practical notes for commercial clients',
+        authors: 'Single author',
+        venue: 'Firm knowledge bank',
+        date: '2024',
+        description: 'Client briefing summarising recent appellate decisions on arbitration clauses',
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Native',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Fluent',
+      },
+    ],
   },
   {
     id: 'architect',
@@ -857,6 +2607,49 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['AutoCAD & Revit', 'Concept design', 'Planning submissions', 'Construction documents', 'Site supervision', 'Building codes (LASBCA)', 'Client presentation'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Architecture',
+        school: 'University of Lagos',
+        location: 'Akoka, Lagos',
+        start: '2011',
+        end: '2016',
+        bullets: [
+          'Final-year design: mixed-use scheme combining a retail podium and 24 residences',
+        ],
+      },
+    ],
+    certifications: [
+      {
+        name: 'Registered Architect',
+        issuer: 'Architects Registration Council of Nigeria (ARCON)',
+        date: '2017',
+      },
+    ],
+    projects: [
+      {
+        name: 'Private residence — Lekki Phase 1',
+        role: 'Design architect',
+        technologies: ['AutoCAD', 'Revit'],
+        start: '2022',
+        end: '2023',
+        bullets: [
+          'Full concept-to-construction package for a 5-bedroom duplex on a 650sqm plot',
+          'Coordinated structural and services consultants through planning approval',
+        ],
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Fluent',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Fluent',
+      },
+    ],
   },
   {
     id: 'journalist',
@@ -877,6 +2670,82 @@ export const EXAMPLES: ExampleResume[] = [
       },
     ],
     skills: ['News reporting', 'Data journalism', 'Interviewing', 'Broadcast presentation', 'Investigative research', 'Fact-checking', 'Social newswriting'],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Mass Communication',
+        school: 'University of Lagos',
+        location: 'Akoka, Lagos',
+        start: '2014',
+        end: '2018',
+      },
+    ],
+    publications: [
+      {
+        title: 'Hidden charges: how consumers paid extra fees for years',
+        authors: 'Lead reporter',
+        venue: 'National newspaper (digital edition)',
+        date: '2024',
+        description: 'Three-part data investigation that prompted a regulator review and customer refunds',
+      },
+      {
+        title: 'The wallet economy goes rural',
+        authors: 'Lead reporter',
+        venue: 'National newspaper (digital edition)',
+        date: '2023',
+        description: 'Reported feature on mobile-money adoption in 6 states, averaging 85,000 reads',
+      },
+    ],
+    volunteer: [
+      {
+        title: 'Journalism Mentor',
+        organization: 'Campus journalism society',
+        location: 'Lagos',
+        start: '2021',
+        end: '2024',
+        bullets: [
+          'Mentor 10 student journalists monthly on interviewing and data-driven reporting',
+          'Run a fact-checking clinic whose checks were adopted by 3 campus publications',
+        ],
+      },
+    ],
+    languages: [
+      {
+        name: 'English',
+        level: 'Native',
+      },
+      {
+        name: 'Yoruba',
+        level: 'Native',
+      },
+      {
+        name: 'Nigerian Pidgin',
+        level: 'Fluent',
+      },
+    ],
+    customSections: [
+      {
+        heading: 'Professional Memberships',
+        items: [
+          {
+            heading: 'Nigeria Union of Journalists (NUJ)',
+            subheading: 'Lagos chapter',
+            bullets: [
+              'Member since 2021; completed ethics and journalist safety training',
+            ],
+          },
+          {
+            heading: 'Code for Africa data journalism community',
+            bullets: [
+              'Contributor to open-data investigations and FOI request toolkits',
+            ],
+          },
+        ],
+      },
+    ],
+    links: {
+      portfolio: 'your-portfolio.com',
+    },
   },
 ];
 
@@ -896,15 +2765,146 @@ export function buildExampleResume(example: ExampleResume): Resume {
   }
   sections.push(experience);
 
+  if (example.education?.length) {
+    const education = createSection('education');
+    if (education.type === 'education') {
+      education.items = example.education.map((entry) => ({
+        ...createItem('education'),
+        degree: entry.degree,
+        field: entry.field,
+        school: entry.school,
+        location: entry.location,
+        grade: entry.grade ?? '',
+        start: entry.start,
+        end: entry.end,
+        current: entry.current ?? false,
+        bullets: (entry.bullets ?? []).map((t) => bullet(t)),
+      }));
+    }
+    sections.push(education);
+  }
+
   const skills = createSection('skills');
   if (skills.type === 'skills') {
     skills.items = [{ ...createItem('skills'), skills: [...example.skills] }];
   }
   sections.push(skills);
 
+  if (example.projects?.length) {
+    const projects = createSection('projects');
+    if (projects.type === 'projects') {
+      projects.items = example.projects.map((entry) => ({
+        ...createItem('projects'),
+        name: entry.name,
+        role: entry.role ?? '',
+        link: entry.link ?? '',
+        technologies: [...(entry.technologies ?? [])],
+        start: entry.start ?? '',
+        end: entry.end ?? '',
+        current: entry.current ?? false,
+        bullets: entry.bullets.map((t) => bullet(t)),
+      }));
+    }
+    sections.push(projects);
+  }
+
+  if (example.certifications?.length) {
+    const certifications = createSection('certifications');
+    if (certifications.type === 'certifications') {
+      certifications.items = example.certifications.map((entry) => ({
+        ...createItem('certifications'),
+        name: entry.name,
+        issuer: entry.issuer,
+        date: entry.date,
+        expires: entry.expires ?? '',
+        // Deliberately empty: examples never carry invented credential numbers.
+        credentialId: '',
+        link: '',
+      }));
+    }
+    sections.push(certifications);
+  }
+
+  if (example.publications?.length) {
+    const publications = createSection('publications');
+    if (publications.type === 'publications') {
+      publications.items = example.publications.map((entry) => ({
+        ...createItem('publications'),
+        title: entry.title,
+        authors: entry.authors ?? '',
+        venue: entry.venue ?? '',
+        date: entry.date,
+        link: entry.link ?? '',
+        description: entry.description ?? '',
+      }));
+    }
+    sections.push(publications);
+  }
+
+  if (example.awards?.length) {
+    const awards = createSection('awards');
+    if (awards.type === 'awards') {
+      awards.items = example.awards.map((entry) => ({
+        ...createItem('awards'),
+        title: entry.title,
+        issuer: entry.issuer,
+        date: entry.date,
+        description: entry.description ?? '',
+      }));
+    }
+    sections.push(awards);
+  }
+
+  if (example.volunteer?.length) {
+    const volunteer = createSection('volunteer');
+    if (volunteer.type === 'volunteer') {
+      volunteer.items = example.volunteer.map((entry) => ({
+        ...createItem('volunteer'),
+        title: entry.title,
+        organization: entry.organization ?? '',
+        location: entry.location ?? '',
+        start: entry.start ?? '',
+        end: entry.end ?? '',
+        current: entry.current ?? false,
+        bullets: entry.bullets.map((t) => bullet(t)),
+      }));
+    }
+    sections.push(volunteer);
+  }
+
+  if (example.languages?.length) {
+    const languages = createSection('languages');
+    if (languages.type === 'languages') {
+      languages.items = example.languages.map((entry) => ({
+        ...createItem('languages'),
+        name: entry.name,
+        level: entry.level,
+      }));
+    }
+    sections.push(languages);
+  }
+
+  for (const custom of example.customSections ?? []) {
+    const section = createSection('custom', custom.heading);
+    if (section.type === 'custom') {
+      section.items = custom.items.map((entry) => ({
+        ...createItem('custom'),
+        heading: entry.heading ?? '',
+        subheading: entry.subheading ?? '',
+        date: entry.date ?? '',
+        bullets: entry.bullets.map((t) => bullet(t)),
+      }));
+    }
+    sections.push(section);
+  }
+
   const resume = createResume({
     name: `${example.role} example`,
-    profile: { headline: example.role },
+    profile: {
+      headline: example.role,
+      ...(example.nysc ? { nysc: example.nysc, nyscYear: example.nyscYear ?? '' } : {}),
+      ...(example.links ?? {}),
+    },
     sections,
   });
   if (example.templateId) resume.design = designForTemplate(example.templateId, resume.design);
