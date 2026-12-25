@@ -169,6 +169,11 @@ function DataCard({ onRestored }: { onRestored: () => void }) {
 
   const restore = async (file: File | undefined) => {
     if (!file) return;
+    // Refuse absurd files before reading/parsing them into memory.
+    if (file.size > 25 * 1024 * 1024) {
+      toast.error('That file is larger than 25 MB, so it cannot be a SmartResume backup.');
+      return;
+    }
     try {
       const data = parseBackup(await file.text());
       const stays = sync.email ? ' Documents already in your account are kept, and will be downloaded again.' : '';

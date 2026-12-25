@@ -91,7 +91,12 @@ export async function decodeResumeLink(payload: string): Promise<Resume | null> 
     // Validate against the real schema (with its defaults) rather than trusting
     // the shape: crafted links get a clean "invalid" instead of a broken page.
     const checked = resumeSchema.safeParse(parsed);
-    return checked.success ? checked.data : null;
+    if (!checked.success) return null;
+    // Structural sanity caps: real resumes have a handful of sections. Without
+    // these, a crafted link could hand the viewer's browser 10⁵ sections to render.
+    const resume = checked.data;
+    if (resume.sections.length > 100 || resume.sections.some((s) => 'items' in s && Array.isArray(s.items) && s.items.length > 1000)) return null;
+    return resume;
   } catch {
     return null;
   }
