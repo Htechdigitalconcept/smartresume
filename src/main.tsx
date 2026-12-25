@@ -2,6 +2,7 @@ import '@fontsource-variable/inter';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app';
+import { captureReferral } from './lib/analytics/install';
 import { startSync } from './lib/sync/controller';
 import './styles.css';
 
@@ -11,6 +12,7 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 
+void captureReferral();
 void startSync();
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

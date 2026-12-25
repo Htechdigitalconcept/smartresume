@@ -10,10 +10,14 @@
 --     from public.installs;
 --   select count(*) as active_installs_30d
 --     from public.installs where last_seen > now() - interval '30 days';
+--   select referrer_id, count(*) as installs_brought_in
+--     from public.installs where referrer_id is not null
+--     group by referrer_id order by installs_brought_in desc limit 20;
 
 create table if not exists public.installs (
   install_id text primary key check (char_length(install_id) between 1 and 64),
   account_id uuid references auth.users (id) on delete set null,
+  referrer_id text check (referrer_id is null or char_length(referrer_id) between 1 and 64),
   first_seen timestamptz not null default now(),
   last_seen  timestamptz not null default now()
 );
