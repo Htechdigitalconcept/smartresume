@@ -1,25 +1,38 @@
-import { AlertTriangle, BookOpenText, ChevronDown, Copy, FileEdit, Search } from 'lucide-react';
+import { AlertTriangle, BookOpenText, ChevronDown, Copy, FileEdit, Search, X } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Badge, Callout, Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
-import { Input } from '@/components/ui/form';
+import { Input, Select } from '@/components/ui/form';
 import { useDocumentTitle } from '@/hooks/use-media-query';
-import { buildExampleResume, EXAMPLES, type ExampleResume } from '@/lib/examples/library';
+import {
+  buildExampleResume,
+  exampleCategories,
+  filterExamples,
+  EXAMPLES,
+  type ExampleResume,
+  type ExampleSort,
+} from '@/lib/examples/library';
 import { createAndSaveResume, logActivity } from '@/lib/storage/repo';
-import { errorMessage, plural } from '@/lib/utils';
+import { cn, errorMessage, plural } from '@/lib/utils';
 
 export function ExamplesPage() {
   useDocumentTitle('Example resumes');
   const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('All');
+  const [sort, setSort] = useState<ExampleSort>('featured');
   const [openId, setOpenId] = useState<string | null>(null);
   const navigate = useNavigate();
 
-  const q = query.trim().toLowerCase();
-  const shown = EXAMPLES.filter(
-    (e) => !q || [e.role, e.category, ...e.skills].join(' ').toLowerCase().includes(q),
-  );
+  const categories = exampleCategories(EXAMPLES);
+  const shown = filterExamples(EXAMPLES, { query, category, sort });
+  const filtered = query.trim() !== '' || category !== 'All' || sort !== 'featured';
+  const clearFilters = () => {
+    setQuery('');
+    setCategory('All');
+    setSort('featured');
+  };
 
   const copy = async (text: string) => {
     try {
@@ -51,11 +64,48 @@ export function ExamplesPage() {
         Every number and achievement below is illustrative. Rewrite them with your own experience before you apply; submitting someone
         else's details word-for-word will hurt you.
       </Callout>
-      <div className="mb-4 flex max-w-md items-center gap-2">
-        <Search className="size-4 shrink-0 text-slate-400" aria-hidden />
-        <Input aria-label="Search examples" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by role or skill, e.g. Excel" />
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-md">
+          <Search className="size-4 shrink-0 text-slate-400" aria-hidden />
+          <Input
+            aria-label="Search examples"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by role or skill, e.g. Excel or Solidity"
+          />
+        </div>
+        <Select aria-label="Sort examples" value={sort} onChange={(e) => setSort(e.target.value as ExampleSort)} className="w-44 shrink-0">
+          <option value="featured">Featured order</option>
+          <option value="az">Role A–Z</option>
+          <option value="skills">Most skills</option>
+          <option value="bullets">Most bullets</option>
+        </Select>
       </div>
-      {shown.length === 0 && <p className="text-sm text-slate-500">No example matches “{query}”.</p>}
+      <div className="mb-3 flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by category">
+        <CategoryChip active={category === 'All'} label="All" count={EXAMPLES.length} onClick={() => setCategory('All')} />
+        {categories.map((c) => (
+          <CategoryChip key={c.name} active={category === c.name} label={c.name} count={c.count} onClick={() => setCategory(c.name)} />
+        ))}
+      </div>
+      <p className="mb-4 text-[13px] text-slate-500">
+        Showing {shown.length} of {EXAMPLES.length} examples
+        {filtered && (
+          <button type="button" className="ml-2 font-medium text-brand-700 hover:underline" onClick={clearFilters}>
+            Clear filters
+          </button>
+        )}
+      </p>
+      {shown.length === 0 && (
+        <div className="mb-4 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center">
+          <p className="text-sm text-slate-600">
+            No examples match{query.trim() ? ` “${query.trim()}”` : ''}
+            {category !== 'All' ? ` in ${category}` : ''}.
+          </p>
+          <Button size="sm" variant="secondary" className="mt-3" onClick={clearFilters}>
+            <X /> Clear filters
+          </Button>
+        </div>
+      )}
       <div className="grid gap-4 lg:grid-cols-2">
         {shown.map((example) => {
           const open = openId === example.id;
@@ -92,6 +142,24 @@ export function ExamplesPage() {
         })}
       </div>
     </>
+  );
+}
+
+function CategoryChip({ active, label, count, onClick }: { active: boolean; label: string; count: number; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        'rounded-full border px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors',
+        active
+          ? 'border-brand-600 bg-brand-600 text-white'
+          : 'border-slate-200 bg-white text-slate-700 hover:border-brand-300 hover:text-brand-700',
+      )}
+    >
+      {label} <span className={active ? 'text-brand-100' : 'text-slate-400'}>({count})</span>
+    </button>
   );
 }
 
