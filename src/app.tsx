@@ -90,6 +90,7 @@ const router = createBrowserRouter(
             { path: '/letters/:id', lazy: lazyPage(() => import('@/features/letters/letter-page'), (m) => m.LetterPage) },
             { path: '/resumes/:id/check', lazy: lazyPage(() => import('@/features/check/check-page'), (m) => m.CheckPage) },
             { path: '/settings', lazy: lazyPage(() => import('@/features/settings/settings-page'), (m) => m.SettingsPage) },
+            { path: '/privacy', lazy: lazyPage(() => import('@/features/privacy/privacy-page'), (m) => m.PrivacyPage) },
             { path: '*', element: <NotFound /> },
           ],
         },

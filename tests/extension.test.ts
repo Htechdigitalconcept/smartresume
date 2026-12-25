@@ -15,6 +15,7 @@ const readExt = (p: string) => readFileSync(extPath(p), 'utf8');
 
 interface Manifest {
   manifest_version: number;
+  description: string;
   action: { default_popup: string; default_icon: Record<string, string> };
   options_page: string;
   icons: Record<string, string>;
@@ -47,6 +48,16 @@ describe('Job Saver extension manifest', () => {
   it('ships a downloadable zip built from the same sources', () => {
     const zip = readFileSync(fileURLToPath(new URL('../public/smartresume-job-saver.zip', import.meta.url)));
     expect(zip.subarray(0, 2).toString('latin1')).toBe('PK');
+    const names = zip.toString('latin1');
+    for (const entry of ['manifest.json', 'popup.js', 'popup.html', 'icons/icon128.png']) expect(names).toContain(entry);
+  });
+
+  it('fits the Chrome Web Store summary limit (132 chars)', () => {
+    expect(manifest.description.length).toBeLessThanOrEqual(132);
+  });
+
+  it('documents the store publishing pack', () => {
+    expect(readExt('STORE.md')).toContain('EXTENSION_STORE_URL');
   });
 });
 

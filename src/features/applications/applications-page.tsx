@@ -48,6 +48,13 @@ async function changeJob(id: string, change: (job: JobPosting) => JobPosting, li
 }
 
 /** The one-click saver for job pages, pointed back at this copy of the app. */
+/**
+ * Chrome Web Store listing for the Job Saver extension. Paste the listing URL
+ * here once published (see extension/STORE.md) and the save dialog switches
+ * from the manual .zip install to true one-click "Add to Chrome". Empty until then.
+ */
+const EXTENSION_STORE_URL = '';
+
 function bookmarkletCode(): string {
   const base = `${window.location.origin}/applications`;
   return (
@@ -205,11 +212,51 @@ function SaveFromWebDialog({ open, onOpenChange }: { open: boolean; onOpenChange
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Save jobs in one click">
-      <div className="space-y-3 text-sm text-slate-600">
-        <p>
-          Drag the button below to your bookmarks bar. Then, on any job advert page, click it and the job opens here ready to save —
-          title, link and advert text filled in.
-        </p>
+      <div className="space-y-4 text-sm text-slate-600">
+        <div className="rounded-xl border border-brand-200 bg-brand-50/60 p-4">
+          <p className="text-base font-semibold text-slate-900">Easiest: the Job Saver extension</p>
+          <p className="mt-1">
+            One click on the SmartResume toolbar icon saves the job you're viewing — title, link and advert text filled in.
+          </p>
+          {EXTENSION_STORE_URL ? (
+            <a
+              href={EXTENSION_STORE_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2.5 font-medium text-white hover:bg-brand-700"
+            >
+              <Download className="size-4" aria-hidden /> Add to Chrome — one click
+            </a>
+          ) : (
+            <>
+              <a
+                href="/smartresume-job-saver.zip"
+                download
+                className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2.5 font-medium text-white hover:bg-brand-700"
+              >
+                <Download className="size-4" aria-hidden /> Download extension (.zip)
+              </a>
+              <ol className="mt-3 list-decimal space-y-1 pl-5">
+                <li>Unzip the download.</li>
+                <li>
+                  Open <span className="font-medium text-slate-800">chrome://extensions</span> and switch on{' '}
+                  <span className="font-medium text-slate-800">Developer mode</span> (top right).
+                </li>
+                <li>
+                  Click <span className="font-medium text-slate-800">Load unpacked</span> and choose the unzipped folder.
+                </li>
+                <li>Pin the SmartResume icon to your toolbar.</li>
+              </ol>
+              <p className="mt-2 text-[13px] text-slate-500">For Chrome, Edge and Brave. One-click store install is on its way.</p>
+            </>
+          )}
+        </div>
+        <div>
+          <p className="font-medium text-slate-800">Or use the bookmarklet — no install</p>
+          <p className="mt-1">
+            Drag the button below to your bookmarks bar. Then, on any job advert page, click it and the job opens here ready to
+            save — title, link and advert text filled in.
+          </p>
         <div className="flex flex-wrap items-center gap-2">
           <a
             ref={(el) => {
@@ -230,20 +277,6 @@ function SaveFromWebDialog({ open, onOpenChange }: { open: boolean; onOpenChange
           Tip: select the job description text before clicking — the saver uses your selection when the page hides its text from
           scripts. No store approval needed either way.
         </p>
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-          <p className="font-medium text-slate-800">Prefer a toolbar button? Use the Job Saver extension</p>
-          <p className="mt-1">
-            <a
-              href="/smartresume-job-saver.zip"
-              download
-              className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800"
-            >
-              Download the extension (.zip)
-            </a>{' '}
-            for Chrome, Edge or Brave, unzip it, then open <span className="font-medium text-slate-700">chrome://extensions</span>,
-            turn on Developer mode and choose “Load unpacked” on the unzipped folder. Pin the icon, and one click on the toolbar saves
-            any job page — no bookmarks bar needed.
-          </p>
         </div>
       </div>
     </Dialog>

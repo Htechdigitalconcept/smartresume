@@ -1,0 +1,90 @@
+import type { ReactNode } from 'react';
+import { PageHeader } from '@/components/ui/card';
+import { useDocumentTitle } from '@/hooks/use-media-query';
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+      <div className="mt-1.5 space-y-2 text-sm leading-relaxed text-slate-600">{children}</div>
+    </section>
+  );
+}
+
+export function PrivacyPage() {
+  useDocumentTitle('Privacy · SmartResume');
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader
+        title="Privacy"
+        description="How SmartResume handles your data, in plain language. Last updated: December 2026."
+      />
+
+      <Section title="Your work stays on your device">
+        <p>
+          SmartResume is local-first. Your resumes, jobs, cover letters and settings are stored in this browser's storage
+          (IndexedDB) on your own device — not on a SmartResume server. There is no SmartResume account holding your resume
+          content, and you can use the app without signing up for anything.
+        </p>
+      </Section>
+
+      <Section title="Backups and exports happen only when you ask">
+        <p>
+          Downloading a PDF, Word document or backup file is always something you trigger explicitly, and the file goes
+          wherever you choose to save it. Nothing is uploaded in the background.
+        </p>
+      </Section>
+
+      <Section title="AI features (only when you use them)">
+        <p>
+          Some features (tailoring, proofreading, interview prep) can use an AI provider you configure yourself, with your own
+          API key stored only in this browser. When you press an AI button, the text needed for that request is sent to that
+          provider (for example Google Gemini), which processes it under its own terms. If you never configure a provider,
+          nothing is sent anywhere.
+        </p>
+      </Section>
+
+      <Section title="Job Saver browser extension">
+        <p>
+          The optional SmartResume Job Saver extension reads a job page only when you click its Save button — never in the
+          background. It takes the page title, link and advert text (your selection first, then the page's description or main
+          text) and opens SmartResume with them filled in, at the app address you chose in its Settings (smartcvs.vercel.app by
+          default). The extension's developers receive none of this, and it contains no analytics.
+        </p>
+      </Section>
+
+      <Section title="Optional cloud sync">
+        <p>
+          Sync is off unless you turn it on in Settings and connect an account you control (for example your own Supabase
+          project). When it is on, the data needed to sync moves between your devices via that provider, under your control of
+          that account.
+        </p>
+      </Section>
+
+      <Section title="Cookies and tracking">
+        <p>
+          SmartResume does not use tracking cookies, analytics or advertising. There are no third-party trackers in the app or
+          in the Job Saver extension.
+        </p>
+      </Section>
+
+      <Section title="Your control">
+        <p>
+          You can delete resumes, jobs and letters at any time inside the app, and export a backup before you clear your
+          browser data. Because storage is local to this browser profile, clearing this site's data in your browser removes
+          everything SmartResume has stored locally — export a backup first if you need it.
+        </p>
+      </Section>
+
+      <Section title="Questions">
+        <p>
+          SmartResume is built by{' '}
+          <a href="https://htechdc.vercel.app/" target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 hover:underline">
+            Htech
+          </a>
+          . If this policy changes, the updated version will be posted on this page with a new date.
+        </p>
+      </Section>
+    </div>
+  );
+}

@@ -252,6 +252,10 @@ export function AppShell() {
           <a href="https://htechdc.vercel.app/" target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 hover:underline">
             Htech
           </a>
+          {' · '}
+          <Link to="/privacy" className="font-medium text-brand-700 hover:underline">
+            Privacy
+          </Link>
         </footer>
       </main>
     </div>
