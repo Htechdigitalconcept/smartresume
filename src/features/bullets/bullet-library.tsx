@@ -1,4 +1,4 @@
-import { Bookmark, Check, ChevronDown, Copy, LibraryBig, Search, X } from 'lucide-react';
+import { Bookmark, Check, ChevronDown, Copy, LibraryBig, Search, Sparkles, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
@@ -125,6 +125,11 @@ export function BulletLibrary({ bankedTexts, onSave }: BulletLibraryProps) {
                         <Badge tone={assessment.level === 'strong' ? 'green' : assessment.level === 'weak' ? 'red' : 'amber'}>
                           {BULLET_LEVEL_LABEL[assessment.level]}
                         </Badge>
+                        {assessment.level === 'strong' && (
+                          <Badge tone="amber">
+                            <Sparkles className="size-3" aria-hidden /> Premium
+                          </Badge>
+                        )}
                         <Badge tone="brand">{entry.role}</Badge>
                         <span className="text-xs text-slate-400">
                           {entry.jobTitle} ·{' '}
