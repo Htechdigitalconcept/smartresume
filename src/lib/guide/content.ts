@@ -152,7 +152,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     summary: 'Every application in one place, from saved advert to offer.',
     steps: [
       'Save jobs as you find them: with the Job Saver browser extension on any job page, from Job match, or by adding one by hand. The full advert text is saved with it, so it is still there if the posting comes down.',
-      'Move each job through Saved → Applied → Interview → Offer → Closed. Use the list for detail, or switch to the board and drag cards between columns (each card also has a stage menu for touch screens).',
+      'Move each job through Saved → Applied → Interview → Offer → Closed. Use the list for detail — with a search box for finding a title or company fast — or switch to the board and drag cards between columns (each card also has a stage menu for touch screens).',
       'Record the closing date, the date you applied and a follow-up date about a week later — the dashboard and sidebar flag follow-ups that are due.',
       'Attach the exact resume (and letter) you sent — a snapshot is kept, so you always know what each employer received.',
       'Download the Apply Kit for a job: your CV and letter, honestly named, in one ZIP with an application checklist that includes your saved answers.',
