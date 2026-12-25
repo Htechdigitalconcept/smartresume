@@ -44,15 +44,20 @@ export function BulletBankPage() {
   const [tags, setTags] = useState('');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('');
+  const [premiumOnly, setPremiumOnly] = useState(false);
   const [tab, setTab] = useState<'bank' | 'library'>('bank');
 
   const suggestions = useMemo(() => suggestFromResumes(resumes.data ?? [], bank), [resumes.data, bank]);
   const categories = useMemo(() => bankCategories(bank), [bank]);
   const bankedTexts = useMemo(() => new Set(bank.map((e) => normalize(e.text))), [bank]);
+  // Strong bullets (action verb + number + outcome) carry the Premium tag.
+  const premiumCount = useMemo(() => bank.filter((e) => assessBullet(e.text).level === 'strong').length, [bank]);
   const visible = useMemo(() => {
-    const found = searchBank(bank, query);
-    return filter ? found.filter((e) => e.category === filter) : found;
-  }, [bank, query, filter]);
+    let found = searchBank(bank, query);
+    if (filter) found = found.filter((e) => e.category === filter);
+    if (premiumOnly) found = found.filter((e) => assessBullet(e.text).level === 'strong');
+    return found;
+  }, [bank, query, filter, premiumOnly]);
 
   const persist = async (next: BulletBankEntry[]) => {
     try {
@@ -173,7 +178,12 @@ export function BulletBankPage() {
                   <span className="mt-2 size-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-slate-800">{s.text}</p>
-                    <p className="mt-0.5 text-xs text-slate-400">{s.context} · {s.sectionTitle}</p>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      <Badge tone="amber">
+                        <Sparkles className="size-3" aria-hidden /> Premium
+                      </Badge>
+                      <p className="text-xs text-slate-400">{s.context} · {s.sectionTitle}</p>
+                    </div>
                   </div>
                   <Button size="sm" variant="secondary" onClick={() => void save(s.text, '', '')}>
                     <Bookmark /> Save
@@ -199,9 +209,22 @@ export function BulletBankPage() {
           }
         />
         <CardBody className="space-y-3">
-          {categories.length > 1 && (
+          {(categories.length > 1 || premiumCount > 0) && (
             <div className="flex flex-wrap gap-1.5">
-              <FilterChip active={filter === ''} onClick={() => setFilter('')}>All</FilterChip>
+              <FilterChip
+                active={filter === '' && !premiumOnly}
+                onClick={() => {
+                  setFilter('');
+                  setPremiumOnly(false);
+                }}
+              >
+                All
+              </FilterChip>
+              {premiumCount > 0 && (
+                <FilterChip active={premiumOnly} onClick={() => setPremiumOnly((v) => !v)}>
+                  <Sparkles className="size-3" aria-hidden /> Premium ({premiumCount})
+                </FilterChip>
+              )}
               {categories.map((c) => (
                 <FilterChip key={c} active={filter === c} onClick={() => setFilter(filter === c ? '' : c)}>{c}</FilterChip>
               ))}
@@ -224,6 +247,11 @@ export function BulletBankPage() {
                       <p className="text-sm text-slate-800">{entry.text}</p>
                       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                         <Badge tone={assessment.level === 'strong' ? 'green' : assessment.level === 'weak' ? 'red' : 'amber'}>{BULLET_LEVEL_LABEL[assessment.level]}</Badge>
+                        {assessment.level === 'strong' && (
+                          <Badge tone="amber">
+                            <Sparkles className="size-3" aria-hidden /> Premium
+                          </Badge>
+                        )}
                         {entry.category && <Badge tone="brand">{entry.category}</Badge>}
                         {entry.tags.map((t) => (
                           <Badge key={t} tone="neutral">{t}</Badge>
@@ -282,13 +310,13 @@ function TabButton({ active, onClick, children }: { active: boolean; onClick: ()
   );
 }
 
-function FilterChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: string }) {
+function FilterChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`rounded-full border px-2.5 py-1 text-xs font-medium ${active ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-600 hover:border-brand-300 hover:text-brand-700'}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium ${active ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-600 hover:border-brand-300 hover:text-brand-700'}`}
     >
       {children}
     </button>

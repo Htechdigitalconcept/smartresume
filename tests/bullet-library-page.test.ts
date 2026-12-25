@@ -8,6 +8,8 @@ import { BulletBankPage } from '@/features/bullets/bullet-bank-page';
 import { BulletLibrary } from '@/features/bullets/bullet-library';
 import { normalize } from '@/lib/writing/bullet-bank';
 import { buildBulletLibrary } from '@/lib/writing/bullet-library';
+import { assessBullet } from '@/lib/writing/bullet-strength';
+import { loadPreferences, savePreferences } from '@/lib/storage/settings';
 
 afterEach(() => cleanup());
 
@@ -64,6 +66,25 @@ describe('bullet library UI', () => {
     );
     expect(await screen.findByRole('button', { name: /Already in your bank/ })).toBeTruthy();
   });
+
+  it('tags strong library bullets as Premium and leaves weaker ones untagged', async () => {
+    renderLibrary();
+    await screen.findByText(/Showing 228 of 228 bullet examples/);
+    const search = screen.getByLabelText('Search library bullets');
+
+    const strong = LIBRARY.find((e) => assessBullet(e.text).level === 'strong');
+    expect(strong).toBeTruthy();
+    fireEvent.change(search, { target: { value: strong!.text } });
+    await waitFor(() => expect(screen.getByText(/Showing 1 of 228 bullet examples/)).toBeTruthy());
+    expect(screen.getAllByText('Premium')).toHaveLength(1);
+
+    const weaker = LIBRARY.find((e) => assessBullet(e.text).level !== 'strong');
+    if (weaker) {
+      fireEvent.change(search, { target: { value: weaker.text } });
+      await waitFor(() => expect(screen.getByText(/Showing 1 of 228 bullet examples/)).toBeTruthy());
+      expect(screen.queryByText('Premium')).toBeNull();
+    }
+  });
 });
 
 describe('bullet bank page tabs', () => {
@@ -79,5 +100,38 @@ describe('bullet bank page tabs', () => {
     fireEvent.click(libraryTab);
     expect(await screen.findByLabelText('Search library bullets')).toBeTruthy();
     expect(screen.getByText(/Reconciled 200\+ supplier accounts/)).toBeTruthy();
+  });
+});
+
+describe('bullet bank premium tagging', () => {
+  it('tags strong banked bullets Premium, leaves weaker ones untagged, and filters by the tag', async () => {
+    const prefs = await loadPreferences();
+    await savePreferences({
+      ...prefs,
+      bulletBank: [
+        { id: 's1', text: 'Reduced report preparation time from 3 days to 4 hours by automating reconciliations', category: 'Finance', tags: [], createdAt: '' },
+        { id: 'w1', text: 'Responsible for filing 200 documents every week', category: 'Finance', tags: [], createdAt: '' },
+      ],
+    });
+    render(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(BulletBankPage),
+      ),
+    );
+    expect(await screen.findByText(/Reduced report preparation/)).toBeTruthy();
+    expect(screen.getByText(/Responsible for filing/)).toBeTruthy();
+    // Only the strong bullet carries the Premium tag.
+    expect(screen.getAllByText('Premium')).toHaveLength(1);
+
+    // The Premium filter chip narrows the bank to strong bullets only.
+    fireEvent.click(screen.getByRole('button', { name: /Premium \(1\)/ }));
+    await waitFor(() => expect(screen.queryByText(/Responsible for filing/)).toBeNull());
+    expect(screen.getByText(/Reduced report preparation/)).toBeTruthy();
+
+    // All clears the filter and brings the weaker bullet back.
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    await waitFor(() => expect(screen.getByText(/Responsible for filing/)).toBeTruthy());
   });
 });
