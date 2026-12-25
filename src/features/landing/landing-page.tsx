@@ -36,39 +36,39 @@ const FEATURED_EXAMPLE_IDS = ['accountant', 'software-developer', 'nurse', 'teac
 const FEATURES: { icon: LucideIcon; title: string; children: string }[] = [
   {
     icon: ScanSearch,
-    title: 'Resume check & Parse Vision',
+    title: 'See your CV through the recruiter’s software',
     children:
-      'See exactly what Workday, Greenhouse and Lever extract from your CV — plus spelling, grammar and vague-bullet fixes, most important first.',
+      'Before you hit send, preview exactly what Workday, Greenhouse and Lever extract — then fix the blockers first: missing keywords, vague duties, spelling slips and achievements with no numbers.',
   },
   {
     icon: Target,
-    title: 'Job match & tailoring',
+    title: 'One master CV. The right version for every job.',
     children:
-      'Paste any advert to see missing keywords and stated requirements, then tailor a copy for that job. Your original stays untouched.',
+      'Paste an advert and see what it asks for versus what your CV actually proves. Tailor a separate copy for that role while your master stays untouched — and only skills you genuinely have get suggested.',
   },
   {
     icon: BriefcaseBusiness,
-    title: 'Application tracker',
+    title: 'Every application, exactly where you left it',
     children:
-      'List or Kanban board from Saved to Offer, with closing and follow-up dates, contacts linked to each job, and a one-click Apply Kit.',
+      'Saved, applied, interview, offer — a calm board or list with closing dates, follow-up reminders, linked contacts, the exact files you sent, and a one-click Apply Kit.',
   },
   {
     icon: Bookmark,
-    title: 'Bullet Bank & Library',
+    title: 'Your strongest lines, ready to reuse',
     children:
-      'Keep your proven achievement lines ready to reuse, and borrow from 220+ tested bullets drawn from the role examples.',
+      'Save the bullets that land, borrow from 220+ proven examples, and rewrite them with your own facts. Good wording becomes a reusable asset — not a blank-page struggle every single time.',
   },
   {
     icon: Mail,
-    title: 'Cover letters',
+    title: 'Cover letters that connect the dots',
     children:
-      'Drafted from your resume and the advert in four tones — professional, enthusiastic, concise or formal — then edited in your voice.',
+      'Drafted from your resume and the advert in four tones — professional, enthusiastic, concise or formal — then sharpened in your own voice before one ever leaves your drafts.',
   },
   {
     icon: MessageCircleQuestion,
-    title: 'Interview prep',
+    title: 'Walk in knowing your own story',
     children:
-      'Likely questions for each tracked job, built from the advert and your own experience, with STAR talking points.',
+      'Likely questions drawn from the advert, talking points from your experience, and a STAR structure for answers that land on results instead of rambling.',
   },
 ];
 
@@ -76,17 +76,17 @@ const STEPS: { title: string; children: string }[] = [
   {
     title: 'Build',
     children:
-      `Start from a template, import your existing CV (PDF, Word, photo or LinkedIn), or begin from one of ${EXAMPLES.length} complete role examples.`,
+      `Start from a template, import a PDF, Word file, photo or LinkedIn export, or clone the structure of one of ${EXAMPLES.length} complete role examples. Your master CV saves on this device as you write.`,
   },
   {
     title: 'Check & tailor',
     children:
-      'Run Resume check, read the PDF the way screening software does, then tailor a copy for every advert you apply to.',
+      'Run Resume check and Parse Vision to see what hiring software actually extracts. Then compare the advert, fix the gaps, and send a tailored copy — never a generic blast.',
   },
   {
     title: 'Track to the offer',
     children:
-      'Save jobs as you find them, follow up on time, thank interviewers properly, and keep everything in one private place.',
+      'Save the advert before it disappears, set the follow-up date the moment you apply, keep contacts attached, and record exactly what you sent. Then prep, follow up, and close the loop.',
   },
 ];
 
@@ -94,22 +94,22 @@ const FAQS: { question: string; answer: string }[] = [
   {
     question: 'Is it really free?',
     answer:
-      'Yes — builder, unlimited PDF, Word and text downloads, tracker and contacts, and premium templates free with a sign-in. No watermark and no trial that turns into a subscription.',
+      'Yes — really. Build, check, tailor, track and download unlimited PDF, Word and text files with no watermark and no download paywall. Premium templates are free with an account, and there is no trial that quietly turns into a subscription.',
   },
   {
     question: 'Do I need an account?',
     answer:
-      'Not required, but recommended. Everything works in your browser without one — yet a free account (Google, or email & password) backs up your CVs, letters and tracker, syncs them across phone and laptop, and unlocks premium templates. AI features use keys you control yourself.',
+      'Not required to start. Your work lives on this device by default. Create a free account (Google, or email & password) to back up and sync across phone and laptop — and unlock Premium templates. Optional AI help is clearly labelled before anything is sent.',
   },
   {
     question: 'Is my CV private?',
     answer:
-      'Your resumes live on your device, imports are read locally, and share links carry the resume inside the link itself — nothing is uploaded to a SmartResume server.',
+      'Local-first by design: imports are read on your device, and with no account nothing leaves it. If you sign in, a synced copy is stored in your account’s private database so your other devices can reach it. Share links carry the resume inside the link itself.',
   },
   {
     question: 'Can I use it on my phone, offline?',
     answer:
-      'Yes. Install it as an app and it keeps working without a connection — well suited to expensive or patchy data.',
+      'Yes. Install it as an app and keep working through patchy data — or no data at all. When you reconnect and are signed in, everything syncs.',
   },
 ];
 
@@ -128,25 +128,26 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
         <div className="space-y-5">
           <div className="animate-hero-rise">
             <Badge tone="brand">
-              <Sparkles className="size-3.5" aria-hidden /> Free for now · Works offline · Free sign-in syncs devices
+              <Sparkles className="size-3.5" aria-hidden /> Free CV maker · Private by default · Works offline
             </Badge>
           </div>
           <h1
             className="text-4xl font-extrabold tracking-tight text-slate-900 animate-hero-rise sm:text-5xl lg:text-[3.4rem] lg:leading-[1.05]"
             style={{ animationDelay: '90ms' }}
           >
-            A CV that gets read —{' '}
+            Get past the software.{' '}
             <span className="bg-gradient-to-r from-brand-600 via-violet-600 to-brand-600 bg-clip-text text-transparent">
-              not rejected by software.
+              Get in front of a human.
             </span>
           </h1>
           <p
             className="max-w-xl text-base leading-relaxed text-slate-600 animate-hero-rise sm:text-lg"
             style={{ animationDelay: '180ms' }}
           >
-            SmartResume is a CV maker that builds ATS-friendly resumes with honest checking, tailors a copy for
-            every job advert, and tracks your applications to the offer — free for now, private, and saved on your
-            own device.
+            SmartResume is a free CV maker and job-search workspace for people tired of applying into silence.
+            Build one strong master CV, check exactly how hiring systems read it, tailor a copy for every advert,
+            and carry each application calmly to interview and offer — private on your device, with optional sync
+            when you sign in.
           </p>
           <div className="flex flex-wrap items-center gap-2.5 animate-hero-rise" style={{ animationDelay: '270ms' }}>
             <Button size="lg" className="shadow-lg shadow-brand-600/25" onClick={onCreate}>
@@ -169,7 +170,7 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
             className="flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] text-slate-600 animate-hero-rise"
             style={{ animationDelay: '360ms' }}
           >
-            {['Unlimited PDF · Word · text — no watermark', 'Private by default, on your device', 'No trial trap — free sign-in syncs devices'].map(
+            {['Unlimited PDF · Word · text — no watermark', 'See your CV as Workday, Greenhouse & Lever see it', 'No trial trap — free sign-in syncs phone & laptop'].map(
               (line) => (
                 <li key={line} className="flex items-center gap-1.5">
                   <Check className="size-4 text-emerald-600" aria-hidden /> {line}
@@ -182,7 +183,7 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
               { value: `${TEMPLATE_LIST.length}`, label: 'ATS-safe templates' },
               { value: `${EXAMPLES.length}`, label: 'complete CV examples' },
               { value: '220+', label: 'proven bullets to borrow' },
-              { value: '100%', label: 'private, on your device' },
+              { value: '0', label: 'watermarks. Ever.' },
             ].map((stat) => (
               <div key={stat.label}>
                 <p className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">{stat.value}</p>
@@ -195,8 +196,8 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
           <div aria-hidden className="absolute -inset-5 -z-10 rounded-[2rem] bg-gradient-to-br from-brand-400/25 via-violet-400/20 to-amber-300/25 blur-2xl" />
           <HeroDemo />
           <p className="mt-3 text-center text-xs text-slate-500">
-            Watch the loop: build one of {TEMPLATE_LIST.length} ATS-safe layouts, check what screening software reads,
-            then track every application to the offer. Tap a stage to replay it.
+            Watch the loop: build your master CV, check how software parses it, tailor it to the advert, then
+            track the application to offer. Tap a stage to replay it.
           </p>
         </div>
         </div>
@@ -221,7 +222,7 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
 
       <section aria-labelledby="landing-features">
         <Reveal>
-        <SectionHeading id="landing-features" eyebrow="Why SmartResume" title="Everything between “I need a CV” and “offer letter”" />
+        <SectionHeading id="landing-features" eyebrow="More than a builder" title="Everything after “I need a job” — in one calm workspace" />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((feature) => (
             <Card key={feature.title} className="transition duration-300 hover:-translate-y-0.5 hover:shadow-pop motion-reduce:transition-none motion-reduce:hover:translate-y-0">
@@ -240,14 +241,17 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
           <Link to="/guide" className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800">
             user guide
           </Link>{' '}
-          walks through every feature step by step.
+          walks through every feature in ten minutes, no fluff.
         </p>
         </Reveal>
       </section>
 
       <section aria-labelledby="landing-templates">
         <Reveal>
-        <SectionHeading id="landing-templates" eyebrow={`${TEMPLATE_LIST.length} templates · 3 categories`} title="Templates that parse cleanly everywhere" />
+        <SectionHeading id="landing-templates" eyebrow={`${TEMPLATE_LIST.length} templates · 3 categories · ATS-safe`} title="Beautiful to humans. Plain to parsers." />
+        <p className="mb-6 max-w-2xl text-sm leading-relaxed text-slate-600">
+          Single-column layouts, standard headings and honest hierarchy — switch designs freely without scrambling your content or breaking how software reads it.
+        </p>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {showcaseTemplates.map((template) => (
             <Card key={template.id} className="group flex flex-col overflow-hidden transition duration-300 hover:-translate-y-1 hover:shadow-pop motion-reduce:transition-none motion-reduce:hover:translate-y-0">
@@ -287,7 +291,7 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
 
       <section aria-labelledby="landing-examples">
         <Reveal>
-        <SectionHeading id="landing-examples" eyebrow="Learn by example" title={`${EXAMPLES.length} complete resumes, by role`} />
+        <SectionHeading id="landing-examples" eyebrow="Learn by example" title={`${EXAMPLES.length} complete resumes. Zero blank-page panic.`} />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {featuredExamples.map(
             (example) =>
@@ -317,14 +321,14 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
           >
             <BookOpenText className="size-4" aria-hidden /> Browse all {EXAMPLES.length} example resumes
           </Link>{' '}
-          — every section written out, every bullet ready to adapt to your own facts.
+          — steal the structure, never the story: borrow the pattern, then rebuild it with your own facts, numbers and achievements.
         </p>
         </Reveal>
       </section>
 
       <section aria-labelledby="landing-steps">
         <Reveal>
-        <SectionHeading id="landing-steps" eyebrow="Simple process" title="How it works" />
+        <SectionHeading id="landing-steps" eyebrow="How it works" title="From first draft to final follow-up in three moves" />
         <ol className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {STEPS.map((step, index) => (
             <li key={step.title}>
@@ -350,7 +354,7 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
 
       <section aria-labelledby="landing-faq">
         <Reveal>
-        <SectionHeading id="landing-faq" eyebrow="FAQ" title="Straight answers" />
+        <SectionHeading id="landing-faq" eyebrow="FAQ" title="Straight answers. No fine print." />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {FAQS.map((faq) => (
             <Card key={faq.question} className="transition duration-300 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-pop motion-reduce:transition-none motion-reduce:hover:translate-y-0">
@@ -372,11 +376,11 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
           <CardBody className="relative flex flex-col items-start gap-4 sm:flex-row sm:items-center">
             <div className="min-w-0 flex-1">
               <h2 id="landing-start" className="text-xl font-extrabold tracking-tight text-white sm:text-2xl">
-                Start with a sample — two minutes, free to begin
+                Your next application deserves better than “same CV, hope.”
               </h2>
               <p className="mt-1.5 text-sm leading-relaxed text-brand-100">
-                Explore a ready-made resume, or create yours from a template. Everything is saved on this device, so
-                you can close the tab and come back.
+                Build your master CV once — then tailor it, check it and follow it through. Start from a sample in
+                two minutes, or bring the CV you already have.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
