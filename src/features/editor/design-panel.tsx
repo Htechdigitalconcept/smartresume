@@ -1,6 +1,7 @@
 import { Check, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Field, Range, Select } from '@/components/ui/form';
+import { usePremiumGate } from '@/hooks/use-premium-gate';
 import { FONT_FAMILIES, SELECTABLE_FONTS } from '@/lib/fonts/catalog';
 import { formatDate } from '@/lib/model/dates';
 import { DATE_FORMATS, type DesignSettings, type FontId, type TemplateId } from '@/lib/model/schema';
@@ -11,6 +12,7 @@ import { cn } from '@/lib/utils';
 export const ACCENT_COLORS = ['#2563eb', '#1e3a8a', '#0f766e', '#15803d', '#7c3aed', '#9d174d', '#b91c1c', '#b45309', '#334155', '#111827'];
 
 export function TemplatePicker({ value, onSelect, className }: { value: TemplateId; onSelect: (id: TemplateId) => void; className?: string }) {
+  const premiumGate = usePremiumGate();
   return (
     <div role="radiogroup" aria-label="Template" className={cn('space-y-5', className)}>
       {TEMPLATE_CATEGORIES.map((category) => (
@@ -20,7 +22,16 @@ export function TemplatePicker({ value, onSelect, className }: { value: Template
             {TEMPLATE_LIST.filter((t) => t.category === category).map((template) => {
         const selected = template.id === value;
         return (
-          <button key={template.id} type="button" role="radio" aria-checked={selected} onClick={() => onSelect(template.id)} className="group text-left">
+          <button
+            key={template.id}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            onClick={() => {
+              if (!premiumGate(template.premium)) onSelect(template.id);
+            }}
+            className="group text-left"
+          >
             <span
               className={cn(
                 'relative block overflow-hidden rounded-lg border bg-white transition',

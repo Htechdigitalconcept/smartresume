@@ -1035,3 +1035,12 @@ export const TEMPLATE_LIST = Object.values(TEMPLATES);
 export function designForTemplate(templateId: TemplateId, current: DesignSettings): DesignSettings {
   return { ...current, ...TEMPLATES[templateId].defaults, templateId };
 }
+
+/**
+ * Premium templates are a perk of a free sign-in: locked only when the
+ * deployment actually offers accounts (sync configured) and the visitor is
+ * signed out. Without a backend to sign in to, they stay open to everyone.
+ */
+export function isLockedPremium(premium: boolean | undefined, syncEnabled: boolean, email: string | null): boolean {
+  return Boolean(premium) && syncEnabled && !email;
+}

@@ -1,6 +1,6 @@
-import { Book, BookOpenText, Bookmark, BriefcaseBusiness, Calculator, Check, Cloud, CloudAlert, Copy, FileText, FileUp, LayoutTemplate, Mail, Menu, Settings, Share2, ShieldCheck, Sparkles, Target, Wand2, type LucideIcon } from 'lucide-react';
+import { Book, BookOpenText, Bookmark, BriefcaseBusiness, Calculator, Check, Cloud, CloudAlert, Copy, FileText, FileUp, LayoutTemplate, LogIn, Mail, Menu, Settings, Share2, ShieldCheck, Sparkles, Target, UserRound, Wand2, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigation } from 'react-router';
+import { Link, NavLink, Outlet, useNavigate, useNavigation } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/card';
@@ -94,6 +94,25 @@ function AssistantStatus() {
         </p>
       )}
     </div>
+  );
+}
+
+/** Sign-in is free and optional, but it is the only way work follows you across devices — so it stays one tap away. */
+function SignInButton() {
+  const sync = useSync();
+  const navigate = useNavigate();
+  if (!sync.enabled) return null;
+  if (sync.email) {
+    return (
+      <Button variant="ghost" size="sm" onClick={() => navigate('/settings#sync')} title={`Signed in as ${sync.email}`}>
+        <UserRound /> Account
+      </Button>
+    );
+  }
+  return (
+    <Button variant="primary" size="sm" onClick={() => navigate('/settings#sync')}>
+      <LogIn /> Sign in
+    </Button>
   );
 }
 
@@ -229,7 +248,10 @@ export function AppShell() {
         <div className="space-y-6">
           <div className="flex items-center justify-between px-1">
             <Logo />
-            <ShareButton />
+            <div className="flex items-center gap-1">
+              <SignInButton />
+              <ShareButton />
+            </div>
           </div>
           <Navigation />
         </div>
@@ -239,6 +261,7 @@ export function AppShell() {
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white pt-[max(0.625rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-2.5 pl-[max(1rem,env(safe-area-inset-left))] sm:bg-white/95 sm:backdrop-blur lg:hidden">
         <Logo />
         <div className="flex items-center gap-1">
+          <SignInButton />
           <ShareButton />
           <Button variant="ghost" size="icon" aria-label="Open menu" onClick={() => setMenuOpen(true)}>
             <Menu />

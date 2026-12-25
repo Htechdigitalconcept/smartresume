@@ -24,7 +24,9 @@ export function PrivacyPage() {
         <p>
           SmartResume is local-first. Your resumes, jobs, cover letters and settings are stored in this browser's storage
           (IndexedDB) on your own device — not on a SmartResume server. There is no SmartResume account holding your resume
-          content, and you can use the app without signing up for anything.
+          content unless you sign in for cloud sync. Signing in is free (email link, no password) and recommended: your work
+          is then backed up and available on every device, and premium templates unlock. You can also use the app entirely
+          without an account.
         </p>
       </Section>
 
@@ -55,9 +57,9 @@ export function PrivacyPage() {
 
       <Section title="Optional cloud sync">
         <p>
-          Sync is off unless you turn it on in Settings and connect an account you control (for example your own Supabase
-          project). When it is on, the data needed to sync moves between your devices via that provider, under your control of
-          that account.
+          Sync is off unless you turn it on in Settings → Cloud sync and sign in with your email (free, no password). We
+          recommend it: your resumes, letters and tracker are then backed up and follow you across devices. When it is on,
+          the data needed to sync moves between your devices via that provider, under your control of that account.
         </p>
       </Section>
 
