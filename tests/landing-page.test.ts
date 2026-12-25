@@ -37,9 +37,24 @@ describe('landing page', () => {
     expect(onSample).toHaveBeenCalledTimes(1);
   });
 
+  it('shows an animated build → check → track demo with switchable stages', () => {
+    renderLanding();
+    const build = screen.getByRole('button', { name: /Build/ });
+    const check = screen.getByRole('button', { name: /Check/ });
+    const track = screen.getByRole('button', { name: /Track/ });
+    expect(build.getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(check);
+    expect(check.getAttribute('aria-pressed')).toBe('true');
+    expect(build.getAttribute('aria-pressed')).toBe('false');
+
+    fireEvent.click(track);
+    expect(track.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText(/Watch the loop:/)).toBeTruthy();
+  });
+
   it('shows real templates and real example resumes, linked into the app', () => {
     renderLanding();
-    expect(screen.getByAltText(/Modern template showing a complete sample resume/)).toBeTruthy();
     for (const template of TEMPLATE_LIST.slice(0, 4)) {
       expect(screen.getByAltText(new RegExp(`${template.name} template with a sample resume`))).toBeTruthy();
     }

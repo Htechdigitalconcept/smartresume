@@ -13,19 +13,22 @@ import {
   Target,
   type LucideIcon,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Badge, Card, CardBody } from '@/components/ui/card';
+import { TEMPLATE_LIST } from '@/lib/templates/registry';
 import { EXAMPLES } from '@/lib/examples/library';
 import { templateImage } from '@/lib/templates/images';
-import { TEMPLATE_LIST } from '@/lib/templates/registry';
+import { cn } from '@/lib/utils';
+import { HeroDemo } from './hero-demo';
 
 /**
  * The marketing homepage, shown at `/` only while this device has no resumes
  * yet. Once someone creates or imports one, `/` is their dashboard again —
- * the landing page never slows down a returning user. All visuals are real
- * app assets (template images, real example summaries), no stock photos.
+ * the landing page never slows down a returning user. Visuals are real app
+ * assets (template images, real example summaries) plus a live animated
+ * demo of the build → check → track loop — no stock photos, no recordings.
  */
 
 const FEATURED_EXAMPLE_IDS = ['accountant', 'software-developer', 'nurse', 'teacher', 'data-analyst', 'sales-executive'];
@@ -118,18 +121,26 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
     <div className="space-y-12">
       <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-2">
         <div className="space-y-5">
-          <Badge tone="brand">
-            <Sparkles className="size-3.5" aria-hidden /> Free forever · No sign-up · Works offline
-          </Badge>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1]">
+          <div className="animate-hero-rise">
+            <Badge tone="brand">
+              <Sparkles className="size-3.5" aria-hidden /> Free forever · No sign-up · Works offline
+            </Badge>
+          </div>
+          <h1
+            className="text-3xl font-bold tracking-tight text-slate-900 animate-hero-rise sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1]"
+            style={{ animationDelay: '90ms' }}
+          >
             A resume that gets read —{' '}
             <span className="text-brand-600">not rejected by software.</span>
           </h1>
-          <p className="max-w-xl text-base leading-relaxed text-slate-600">
+          <p
+            className="max-w-xl text-base leading-relaxed text-slate-600 animate-hero-rise"
+            style={{ animationDelay: '180ms' }}
+          >
             SmartResume builds ATS-friendly resumes with honest checking, tailors a copy for every job advert, and
             tracks your applications to the offer — free, private, and saved on your own device.
           </p>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5 animate-hero-rise" style={{ animationDelay: '270ms' }}>
             <Button size="lg" onClick={onCreate}>
               <FilePlus2 /> Create a resume — free
             </Button>
@@ -146,7 +157,10 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
               Explore with a sample resume
             </button>
           </div>
-          <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] text-slate-600">
+          <ul
+            className="flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] text-slate-600 animate-hero-rise"
+            style={{ animationDelay: '360ms' }}
+          >
             {['Unlimited PDF · Word · text — no watermark', 'Private by default, on your device', 'No account, no trial trap'].map(
               (line) => (
                 <li key={line} className="flex items-center gap-1.5">
@@ -156,28 +170,21 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
             )}
           </ul>
         </div>
-        <div className="relative mx-auto w-full max-w-md lg:max-w-none">
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 p-4 shadow-pop sm:p-6">
-            <img
-              src={templateImage('modern')}
-              alt="The Modern template showing a complete sample resume"
-              width={612}
-              height={864}
-              className="h-auto w-full rounded-sm shadow-card"
-            />
-          </div>
+        <div className="relative mx-auto w-full max-w-md animate-hero-rise lg:max-w-none" style={{ animationDelay: '200ms' }}>
+          <HeroDemo />
           <p className="mt-3 text-center text-xs text-slate-500">
-            The Modern template — one of {TEMPLATE_LIST.length} single-column, ATS-safe layouts. Switch anytime without
-            retyping.
+            Watch the loop: build one of {TEMPLATE_LIST.length} ATS-safe layouts, check what screening software reads,
+            then track every application to the offer. Tap a stage to replay it.
           </p>
         </div>
       </section>
 
       <section aria-labelledby="landing-features">
+        <Reveal>
         <SectionHeading id="landing-features" title="Everything between “I need a CV” and “offer letter”" />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((feature) => (
-            <Card key={feature.title}>
+            <Card key={feature.title} className="transition duration-300 hover:-translate-y-0.5 hover:shadow-pop motion-reduce:transition-none motion-reduce:hover:translate-y-0">
               <CardBody className="space-y-2">
                 <span className="inline-flex rounded-lg bg-brand-50 p-2 text-brand-600">
                   <feature.icon className="size-5" aria-hidden />
@@ -195,13 +202,15 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
           </Link>{' '}
           walks through every feature step by step.
         </p>
+        </Reveal>
       </section>
 
       <section aria-labelledby="landing-templates">
+        <Reveal>
         <SectionHeading id="landing-templates" title="Templates that parse cleanly everywhere" />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {showcaseTemplates.map((template) => (
-            <Card key={template.id} className="flex flex-col overflow-hidden">
+            <Card key={template.id} className="flex flex-col overflow-hidden transition duration-300 hover:-translate-y-1 hover:shadow-pop motion-reduce:transition-none motion-reduce:hover:translate-y-0">
               <div className="border-b border-slate-100 bg-slate-100 p-4">
                 <img
                   src={templateImage(template.id)}
@@ -225,15 +234,17 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
             </Card>
           ))}
         </div>
+        </Reveal>
       </section>
 
       <section aria-labelledby="landing-examples">
+        <Reveal>
         <SectionHeading id="landing-examples" title={`${EXAMPLES.length} complete resumes, by role`} />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {featuredExamples.map(
             (example) =>
               example && (
-                <Card key={example.id}>
+                <Card key={example.id} className="transition duration-300 hover:-translate-y-0.5 hover:shadow-pop motion-reduce:transition-none motion-reduce:hover:translate-y-0">
                   <CardBody className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="text-sm font-semibold text-slate-900">{example.role} CV</h3>
@@ -260,9 +271,11 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
           </Link>{' '}
           — every section written out, every bullet ready to adapt to your own facts.
         </p>
+        </Reveal>
       </section>
 
       <section aria-labelledby="landing-steps">
+        <Reveal>
         <SectionHeading id="landing-steps" title="How it works" />
         <ol className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {STEPS.map((step, index) => (
@@ -284,9 +297,11 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
             </li>
           ))}
         </ol>
+        </Reveal>
       </section>
 
       <section aria-labelledby="landing-faq">
+        <Reveal>
         <SectionHeading id="landing-faq" title="Straight answers" />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {FAQS.map((faq) => (
@@ -298,9 +313,11 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
             </Card>
           ))}
         </div>
+        </Reveal>
       </section>
 
       <section aria-labelledby="landing-start">
+        <Reveal>
         <Card className="border-brand-200 bg-brand-50">
           <CardBody className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
             <div className="min-w-0 flex-1">
@@ -324,6 +341,7 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
             </div>
           </CardBody>
         </Card>
+        </Reveal>
       </section>
     </div>
   );
@@ -334,5 +352,47 @@ function SectionHeading({ id, title }: { id: string; title: ReactNode }) {
     <h2 id={id} className="mb-4 text-xl font-semibold tracking-tight text-slate-900">
       {title}
     </h2>
+  );
+}
+
+/**
+ * Fades content up the first time it scrolls into view (IntersectionObserver,
+ * once only). Reduced-motion users — and anyone without the observer — see it
+ * immediately, so content is never stuck hidden.
+ */
+function Reveal({ children, className }: { children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.12 },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      className={cn(
+        'transition-all duration-700 ease-out motion-reduce:transition-none',
+        visible ? 'translate-y-0 opacity-100' : 'translate-y-5 opacity-0',
+        className,
+      )}
+    >
+      {children}
+    </div>
   );
 }
