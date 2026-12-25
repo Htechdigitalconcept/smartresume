@@ -98,19 +98,19 @@ function AssistantStatus() {
 }
 
 /** Sign-in is free and optional, but it is the only way work follows you across devices — so it stays one tap away. */
-function SignInButton() {
+function SignInButton({ className }: { className?: string }) {
   const sync = useSync();
   const navigate = useNavigate();
   if (!sync.enabled) return null;
   if (sync.email) {
     return (
-      <Button variant="ghost" size="sm" onClick={() => navigate('/settings#sync')} title={`Signed in as ${sync.email}`}>
+      <Button variant="ghost" size="sm" className={className} onClick={() => navigate('/settings#sync')} title={`Signed in as ${sync.email}`}>
         <UserRound /> Account
       </Button>
     );
   }
   return (
-    <Button variant="primary" size="sm" onClick={() => navigate('/settings#sync')}>
+    <Button variant="primary" size="sm" className={className} onClick={() => navigate('/settings#sync')}>
       <LogIn /> Sign in
     </Button>
   );
@@ -248,10 +248,10 @@ export function AppShell() {
         <div className="space-y-6">
           <div className="flex items-center justify-between px-1">
             <Logo />
-            <div className="flex items-center gap-1">
-              <SignInButton />
-              <ShareButton />
-            </div>
+            <ShareButton />
+          </div>
+          <div className="px-1">
+            <SignInButton className="w-full" />
           </div>
           <Navigation />
         </div>

@@ -98,7 +98,8 @@ const download = async (page, item, file) => {
   return join(work, file);
 };
 const signIn = async (page) => {
-  await go(page, '/settings');
+  // Settings opens on the AI tab; #sync deep-links straight to the sync form.
+  await go(page, '/settings#sync');
   // The contact-details form on the same page also has an "Email" field.
   const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Email me a sign-in link' }) });
   await form.getByLabel('Email').fill(EMAIL);
@@ -112,6 +113,7 @@ const signIn = async (page) => {
 };
 const syncNow = async (page, outcome) => {
   await nav(page, 'Settings');
+  await page.getByRole('tab', { name: /cloud sync/i }).click();
   await page.getByRole('button', { name: 'Sync now' }).click();
   await page.getByText(outcome).waitFor();
 };
@@ -210,6 +212,7 @@ try {
 
   await step('delete the cloud copy and sign out', async () => {
     await nav(laptop, 'Settings');
+    await laptop.getByRole('tab', { name: /cloud sync/i }).click();
     await laptop.getByRole('button', { name: 'Delete cloud copy' }).click();
     await laptop.getByRole('alertdialog').getByRole('button', { name: 'Delete cloud copy' }).click();
     await laptop.getByRole('button', { name: 'Email me a sign-in link' }).waitFor();

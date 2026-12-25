@@ -149,9 +149,14 @@ export async function startMockSupabase() {
       const token = req.headers.authorization?.replace(/^Bearer /, '');
       const [status, reply, extra] = url.pathname.startsWith('/auth/v1/')
         ? await auth(url.pathname.slice('/auth/v1/'.length), body, token)
-        : url.pathname === '/rest/v1/documents'
-          ? await documents(req.method, url.searchParams, body, sessions.get(token))
-          : [404, { message: `Unsupported path ${url.pathname}` }];
+        : url.pathname === '/rest/v1/installs'
+          ? // Anonymous install counting: accept the upsert, store nothing.
+            req.method === 'POST'
+            ? [201, undefined]
+            : [200, []]
+          : url.pathname === '/rest/v1/documents'
+            ? await documents(req.method, url.searchParams, body, sessions.get(token))
+            : [404, { message: `Unsupported path ${url.pathname}` }];
       res
         .writeHead(status, { ...headers, 'content-type': 'application/json', ...(extra ?? {}) })
         .end(reply === undefined ? '' : JSON.stringify(reply));
