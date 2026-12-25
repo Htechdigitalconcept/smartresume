@@ -66,7 +66,7 @@ export function DashboardPage() {
   // First visit on this device (nothing saved yet): the landing page.
   // Anyone with a resume goes straight to their dashboard, as before.
   const showLanding = !resumes.loading && !resumes.error && list.length === 0;
-  useDocumentTitle(showLanding ? 'SmartResume · Free ATS Resume Builder & Job Tracker' : 'Your resumes');
+  useDocumentTitle(showLanding ? 'Free CV Maker & ATS-Friendly Resume Builder' : 'Your resumes');
   if (showLanding) {
     return (
       <>
