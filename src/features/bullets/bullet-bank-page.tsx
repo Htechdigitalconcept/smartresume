@@ -1,16 +1,18 @@
-import { Bookmark, Copy, Plus, Search, Sparkles, Trash2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Bookmark, Copy, LibraryBig, Plus, Search, Sparkles, Trash2 } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Badge, Callout, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner } from '@/components/ui/card';
 import { Field, Input, Textarea } from '@/components/ui/form';
 import { useDocumentTitle } from '@/hooks/use-media-query';
 import { useStored } from '@/hooks/use-stored';
-import { addToBank, bankCategories, removeFromBank, searchBank, suggestFromResumes } from '@/lib/writing/bullet-bank';
+import { BulletLibrary } from '@/features/bullets/bullet-library';
+import { addToBank, bankCategories, normalize, removeFromBank, searchBank, suggestFromResumes } from '@/lib/writing/bullet-bank';
+import type { BulletLibraryEntry } from '@/lib/writing/bullet-library';
 import { assessBullet, BULLET_LEVEL_LABEL, type BulletLevel } from '@/lib/writing/bullet-strength';
 import { listResumes } from '@/lib/storage/repo';
 import { loadPreferences, savePreferences, type BulletBankEntry } from '@/lib/storage/settings';
-import { errorMessage } from '@/lib/utils';
+import { cn, errorMessage } from '@/lib/utils';
 
 const LEVEL_DOT: Record<BulletLevel, string> = {
   empty: 'bg-slate-300',
@@ -42,9 +44,11 @@ export function BulletBankPage() {
   const [tags, setTags] = useState('');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('');
+  const [tab, setTab] = useState<'bank' | 'library'>('bank');
 
   const suggestions = useMemo(() => suggestFromResumes(resumes.data ?? [], bank), [resumes.data, bank]);
   const categories = useMemo(() => bankCategories(bank), [bank]);
+  const bankedTexts = useMemo(() => new Set(bank.map((e) => normalize(e.text))), [bank]);
   const visible = useMemo(() => {
     const found = searchBank(bank, query);
     return filter ? found.filter((e) => e.category === filter) : found;
@@ -69,6 +73,16 @@ export function BulletBankPage() {
     toast.success('Saved to your Bullet Bank.');
   };
 
+  const saveLibraryBullet = async (entry: BulletLibraryEntry) => {
+    const result = addToBank(bank, entry.text, entry.category, [entry.role]);
+    if (!result.added) {
+      toast.info('That bullet is already in your bank.');
+      return;
+    }
+    await persist(result.bank);
+    toast.success('Saved to your Bullet Bank — find it in the My Bullet Bank tab.');
+  };
+
   const copy = async (value: string) => {
     try {
       await navigator.clipboard.writeText(value);
@@ -84,9 +98,20 @@ export function BulletBankPage() {
     <div className="space-y-4">
       <PageHeader
         title="Bullet Bank"
-        description="Your master list of proven achievement lines. Write each bullet once — action, number, result — then reuse and tailor it for every application instead of rewriting from memory."
+        description="Your master list of proven achievement lines, plus a library of bullets from the example resumes. Write each bullet once — action, number, result — then reuse and tailor it for every application instead of rewriting from memory."
       />
 
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="My Bullet Bank or Bullet Library">
+        <TabButton active={tab === 'bank'} onClick={() => setTab('bank')}>
+          <Bookmark className="size-4" aria-hidden /> My Bullet Bank ({bank.length})
+        </TabButton>
+        <TabButton active={tab === 'library'} onClick={() => setTab('library')}>
+          <LibraryBig className="size-4" aria-hidden /> Bullet Library
+        </TabButton>
+      </div>
+
+      {tab === 'bank' && (
+        <>
       <Callout tone="info" title="How to use it">
         Harvest your strongest bullets below, save new ones as you write them, then insert them in the editor with “From Bullet Bank”.
         Tailor the wording to each job — a banked bullet is a starting point, not a stamp to paste everywhere.
@@ -228,7 +253,32 @@ export function BulletBankPage() {
           )}
         </CardBody>
       </Card>
+        </>
+      )}
+
+      {tab === 'library' && (
+        <BulletLibrary bankedTexts={bankedTexts} onSave={(entry) => void saveLibraryBullet(entry)} />
+      )}
     </div>
+  );
+}
+
+function TabButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors',
+        active
+          ? 'border-brand-600 bg-brand-600 text-white'
+          : 'border-slate-200 bg-white text-slate-700 hover:border-brand-300 hover:text-brand-700',
+      )}
+    >
+      {children}
+    </button>
   );
 }
 

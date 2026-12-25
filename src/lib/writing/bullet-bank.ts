@@ -9,7 +9,7 @@ import type { Resume } from '@/lib/model/schema';
 import type { BulletBankEntry } from '@/lib/storage/settings';
 import { assessBullet } from './bullet-strength';
 
-const normalize = (text: string) => text.trim().toLowerCase().replace(/\s+/g, ' ');
+export const normalize = (text: string) => text.trim().toLowerCase().replace(/\s+/g, ' ');
 
 /** Adds a bullet unless the same line (ignoring case/space) is already banked. */
 export function addToBank(
