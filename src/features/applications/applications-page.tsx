@@ -300,7 +300,10 @@ function Tracker({
               </ViewToggle>
             </div>
             {view === 'board' && (
-              <p className="text-[13px] text-slate-500">Drag cards between columns — or use the stage menu on each card.</p>
+              <p className="text-[13px] text-slate-500">
+                <span className="hidden md:inline">Drag cards between columns — or use the stage menu on each card.</span>
+                <span className="md:hidden">Use the stage menu on each card to move it.</span>
+              </p>
             )}
           </div>
           {view === 'board' ? (
@@ -338,7 +341,7 @@ function Tracker({
               </button>
             )}
           </div>
-          <ul className="grid gap-3 lg:grid-cols-2">
+          <ul className="grid gap-3 md:grid-cols-2">
             {shown.map((job) => (
               <li key={job.id}>
                 <Application job={job} library={library} startOpen={job.id === focus} run={run} contacts={contacts} onToggleContact={toggleContactForJob} />
@@ -482,6 +485,7 @@ const Application = memo(function Application({
   job,
   library,
   startOpen,
+  narrow = false,
   run,
   contacts,
   onToggleContact,
@@ -489,6 +493,8 @@ const Application = memo(function Application({
   job: JobPosting;
   library: Library;
   startOpen: boolean;
+  /** Board columns are narrow at every viewport: stack the Details fields in one column. */
+  narrow?: boolean;
   run: (id: string, change: (job: JobPosting) => JobPosting) => Promise<unknown>;
   contacts: Contact[];
   onToggleContact: (jobId: string, contactId: string) => void;
@@ -601,7 +607,7 @@ const Application = memo(function Application({
         )}
 
         {open && (
-          <div className="grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">
+          <div className={cn('grid gap-3 border-t border-slate-100 pt-3', !narrow && 'sm:grid-cols-2')}>
             <Field label="Job title">{(a11y) => <SavedInput {...a11y} value={job.title} commit={(title) => patch({ title })} />}</Field>
             <Field label="Company">{(a11y) => <SavedInput {...a11y} value={job.company} commit={(company) => patch({ company })} />}</Field>
             <Field label="Applied on">{(a11y) => <Input {...a11y} type="date" value={job.appliedOn} onChange={(e) => patch({ appliedOn: e.target.value })} />}</Field>
@@ -636,7 +642,7 @@ const Application = memo(function Application({
             </Field>
             <Field
               label="Contacts"
-              className="sm:col-span-2"
+              className={narrow ? undefined : 'sm:col-span-2'}
               hint={contacts.length ? undefined : 'Add people in the Contacts tab first, then link them here.'}
             >
               {(a11y) => (
@@ -664,18 +670,18 @@ const Application = memo(function Application({
                 </div>
               )}
             </Field>
-            <Field label="Notes" className="sm:col-span-2">
+            <Field label="Notes" className={narrow ? undefined : 'sm:col-span-2'}>
               {(a11y) => <SavedTextarea {...a11y} rows={3} value={job.notes} commit={(notes) => patch({ notes })} placeholder="e.g. Spoke to Mrs Bello; interview at the Ikeja office" />}
             </Field>
             {sent && (
-              <Callout tone="info" className="sm:col-span-2">
+              <Callout tone="info" className={narrow ? undefined : 'sm:col-span-2'}>
                 <p>A copy of the resume was saved on {formatDay(localDate(new Date(sent.createdAt)))}, so you can see what you sent even if you edit it later.</p>
                 <Button size="sm" variant="secondary" className="mt-1" onClick={() => void download(resumeExport(sent.data), 'pdf').catch((e: unknown) => toast.error(errorMessage(e)))}>
                   <Download /> Download that copy
                 </Button>
               </Callout>
             )}
-            <div className="flex flex-wrap gap-2 sm:col-span-2">
+            <div className={cn('flex flex-wrap gap-2', !narrow && 'sm:col-span-2')}>
               <Button asChild size="sm">
                 <Link to={`/match?job=${job.id}${resume ? `&resume=${resume.id}` : ''}`}>
                   <Target /> Job advert and match
@@ -837,7 +843,10 @@ function JobBoard({
   };
 
   return (
-    <div className="flex items-start gap-3 overflow-x-auto pb-2">
+    // Phones stack the stages vertically (empty ones hidden) — sideways
+    // scrolling five columns and touch-dragging between them work badly.
+    // From md up it is the classic horizontal Kanban with drag-and-drop.
+    <div className="flex flex-col gap-3 pb-2 md:flex-row md:items-start md:gap-3 md:overflow-x-auto">
       {APPLICATION_STATUSES.map((status) => (
         <section
           key={status}
@@ -853,7 +862,8 @@ function JobBoard({
             drop(status);
           }}
           className={cn(
-            'w-[290px] shrink-0 rounded-xl border border-slate-200 bg-slate-50 p-2 transition-colors',
+            'w-full rounded-xl border border-slate-200 bg-slate-50 p-2 transition-colors md:w-[290px] md:shrink-0',
+            groups[status].length === 0 && 'hidden md:block',
             over === status && 'border-brand-500 bg-brand-50',
           )}
         >
@@ -865,7 +875,7 @@ function JobBoard({
             {groups[status].map((job) =>
               expandedId === job.id ? (
                 <li key={job.id}>
-                  <Application job={job} library={library} startOpen run={run} contacts={contacts} onToggleContact={onToggleContact} />
+                  <Application job={job} library={library} startOpen narrow run={run} contacts={contacts} onToggleContact={onToggleContact} />
                 </li>
               ) : (
                 <li key={job.id}>
@@ -955,7 +965,7 @@ const BoardCard = memo(function BoardCard({
       <div className="mt-2.5 flex items-center gap-2">
         <Select
           aria-label={`Stage of ${jobLabel(job)}`}
-          className="w-auto flex-1"
+          className="w-auto min-w-0 flex-1"
           value={job.status}
           onChange={(e) => onMove(job, e.target.value as ApplicationStatus)}
         >
