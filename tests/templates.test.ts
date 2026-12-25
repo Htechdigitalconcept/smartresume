@@ -5,7 +5,7 @@ import { buildExampleResume, EXAMPLES } from '@/lib/examples/library';
 import { createSampleResume } from '@/lib/model/sample';
 import { FONT_IDS, TEMPLATE_IDS, designSchema, resumeSchema } from '@/lib/model/schema';
 import { buildDocument } from '@/lib/templates/document';
-import { TEMPLATES, TEMPLATE_LIST, designForTemplate } from '@/lib/templates/registry';
+import { TEMPLATES, TEMPLATE_CATEGORIES, TEMPLATE_LIST, designForTemplate } from '@/lib/templates/registry';
 
 describe('template registry', () => {
   it('every template id has a definition with valid defaults', () => {
@@ -19,6 +19,20 @@ describe('template registry', () => {
       const design = designForTemplate(id, designSchema.parse({}));
       expect(() => designSchema.parse(design)).not.toThrow();
     }
+  });
+
+  it('every template sits in exactly one of the three categories', () => {
+    expect(TEMPLATE_CATEGORIES).toHaveLength(3);
+    const counts = new Map<string, number>();
+    for (const template of TEMPLATE_LIST) {
+      expect(TEMPLATE_CATEGORIES).toContain(template.category);
+      counts.set(template.category, (counts.get(template.category) ?? 0) + 1);
+    }
+    expect(Object.fromEntries(counts)).toEqual({
+      'Corporate & Classic': 15,
+      'Modern & Creative': 13,
+      'Minimal & Technical': 12,
+    });
   });
 
   it('every template renders a document and ships a gallery thumbnail', () => {

@@ -4,7 +4,7 @@ import { Field, Range, Select } from '@/components/ui/form';
 import { FONT_FAMILIES, SELECTABLE_FONTS } from '@/lib/fonts/catalog';
 import { formatDate } from '@/lib/model/dates';
 import { DATE_FORMATS, type DesignSettings, type FontId, type TemplateId } from '@/lib/model/schema';
-import { designForTemplate, TEMPLATE_LIST, TEMPLATES } from '@/lib/templates/registry';
+import { designForTemplate, TEMPLATE_CATEGORIES, TEMPLATE_LIST, TEMPLATES } from '@/lib/templates/registry';
 import { templateImage } from '@/lib/templates/images';
 import { cn } from '@/lib/utils';
 
@@ -12,8 +12,12 @@ export const ACCENT_COLORS = ['#2563eb', '#1e3a8a', '#0f766e', '#15803d', '#7c3a
 
 export function TemplatePicker({ value, onSelect, className }: { value: TemplateId; onSelect: (id: TemplateId) => void; className?: string }) {
   return (
-    <div role="radiogroup" aria-label="Template" className={cn('grid grid-cols-2 gap-3 sm:grid-cols-4', className)}>
-      {TEMPLATE_LIST.map((template) => {
+    <div role="radiogroup" aria-label="Template" className={cn('space-y-5', className)}>
+      {TEMPLATE_CATEGORIES.map((category) => (
+        <div key={category}>
+          <h3 className="mb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">{category}</h3>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {TEMPLATE_LIST.filter((t) => t.category === category).map((template) => {
         const selected = template.id === value;
         return (
           <button key={template.id} type="button" role="radio" aria-checked={selected} onClick={() => onSelect(template.id)} className="group text-left">
@@ -37,8 +41,11 @@ export function TemplatePicker({ value, onSelect, className }: { value: Template
             </span>
             <span className="mt-1.5 block truncate text-xs font-medium text-slate-700">{template.name}</span>
           </button>
-        );
-      })}
+            );
+            })}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
