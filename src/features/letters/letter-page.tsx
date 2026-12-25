@@ -191,12 +191,12 @@ function LetterEditor({ letter: initial, resume, job, locale }: Loaded) {
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]">
         <div className="space-y-4">
           {!resume && <Callout tone="warning">The resume this letter was written from no longer exists, so your contact details are not shown.</Callout>}
           <Card>
             <CardHeader title="Details" />
-            <CardBody className="grid gap-3 sm:grid-cols-2">
+            <CardBody className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <TextField label="Job title" value={letter.role} onValue={(role) => update({ role })} />
               <TextField label="Company" value={letter.company} onValue={(company) => update({ company })} />
               <TextField

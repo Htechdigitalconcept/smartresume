@@ -49,7 +49,7 @@ function Matcher({ resumes, jobs }: { resumes: Resume[]; jobs: JobPosting[] }) {
         title="Job match"
         description="Paste a job description to see which of its skills and requirements your resume already shows, then tailor a copy."
       />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
         <div className="space-y-4">
           {jobs.length > 0 && (
             <Field label="Saved job descriptions">

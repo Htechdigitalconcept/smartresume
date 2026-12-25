@@ -94,7 +94,7 @@ function CheckResults({ resume }: { resume: Resume }) {
       <Card className="mb-4">
         <CardBody className="flex flex-col items-center gap-5 sm:flex-row">
           <ScoreRing score={analysis.score} size={112} label="Resume health score" />
-          <div className="grid w-full flex-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 w-full flex-1 gap-3 sm:grid-cols-2">
             {analysis.categories.map((category) => (
               <div key={category.id}>
                 <div className="mb-1 flex justify-between text-[13px]">
@@ -462,7 +462,7 @@ function ParseVision({ resume }: { resume: Resume }) {
         dates. Our single-column templates with standard headings parse cleanly everywhere — run the PDF read-back tab for the exact
         text your file contains.
       </Callout>
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {simulations.map((sim) => (
           <AtsCard key={sim.id} sim={sim} />
         ))}

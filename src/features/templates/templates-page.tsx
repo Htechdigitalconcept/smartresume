@@ -16,7 +16,7 @@ export function TemplatesPage() {
         title="Templates"
         description="All templates are single-column with real, selectable text — the safest structure for applicant tracking systems. Switch any time without retyping."
       />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {TEMPLATE_LIST.map((template) => (
           <Card key={template.id} className="flex flex-col overflow-hidden">
             <div className="border-b border-slate-100 bg-slate-100 p-4">

@@ -92,7 +92,7 @@ export function DashboardPage() {
       ) : list.length === 0 ? (
         <Welcome onCreate={() => setCreating(true)} onSample={() => void trySample()} />
       ) : (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
           <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-3">
             {list.map((resume) => (
               <ResumeCard key={resume.id} resume={resume} />
@@ -170,7 +170,7 @@ function Welcome({ onCreate, onSample }: { onCreate: () => void; onSample: () =>
       >
         ATS-friendly templates, a live preview that matches the PDF exactly, and honest writing help. Free, private, and it works on your phone.
       </EmptyState>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <QuickAction to="/templates" icon={LayoutTemplate} title={`${TEMPLATE_LIST.length} clean templates`}>
           Single-column layouts that screening software can read
         </QuickAction>

@@ -77,7 +77,7 @@ function NewResumeForm({ template }: { template: TemplateId }) {
 
   return (
     <form onSubmit={(e) => void submit(e)} className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <TextField label="Target job title (optional)" value={form.role} onValue={(role) => setForm({ ...form, role })} placeholder="e.g. Accountant" autoFocus />
         <Field label="Career level (optional)">
           {(a11y) => (

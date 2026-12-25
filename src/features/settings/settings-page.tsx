@@ -29,7 +29,7 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" />
-      <div className="mx-auto grid max-w-3xl gap-4 lg:mx-0">
+      <div className="mx-auto grid grid-cols-1 max-w-3xl gap-4 lg:mx-0">
         {ai.data ? <AiSettingsCard initial={ai.data} /> : <Spinner />}
         {preferences.data ? <PreferencesCard initial={preferences.data} /> : <Spinner />}
         <SyncCard />
@@ -53,7 +53,7 @@ function PreferencesCard({ initial }: { initial: Preferences }) {
     <>
       <Card>
         <CardHeader icon={SlidersHorizontal} title="Defaults" description="Used for new resumes." />
-        <CardBody className="grid gap-3 sm:grid-cols-3">
+        <CardBody className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Field label="Paper size">
             {(a11y) => (
               <Select {...a11y} value={value.paperSize} onChange={(e) => patch({ paperSize: e.target.value as Preferences['paperSize'] })}>
@@ -119,7 +119,7 @@ function AnswersCard({
       />
       <CardBody className="space-y-3">
         {answers.map((item, i) => (
-          <div key={item.id || i} className="grid gap-2 rounded-lg border border-slate-100 p-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_auto]">
+          <div key={item.id || i} className="grid grid-cols-1 gap-2 rounded-lg border border-slate-100 p-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_auto]">
             <Input aria-label="Question" value={item.question} placeholder="e.g. Notice period" onChange={(e) => update(i, { question: e.target.value })} />
             <Textarea aria-label={`Answer to ${item.question || 'question'}`} rows={2} value={item.answer} placeholder="Your answer…" onChange={(e) => update(i, { answer: e.target.value })} />
             <Button

@@ -25,7 +25,7 @@ export function TemplatePicker({ value, onSelect, className }: { value: Template
             >
               <img src={templateImage(template.id)} alt="" loading="lazy" width={300} height={424} className="h-auto w-full" />
               {selected && (
-                <span className="absolute top-1.5 right-1.5 grid size-5 place-items-center rounded-full bg-brand-600 text-white">
+                <span className="absolute top-1.5 right-1.5 grid grid-cols-1 size-5 place-items-center rounded-full bg-brand-600 text-white">
                   <Check className="size-3.5" aria-hidden />
                 </span>
               )}
@@ -98,7 +98,7 @@ export function DesignPanel({ design, onChange }: { design: DesignSettings; onCh
         </div>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2">
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Paper size">
           {(a11y) => (
             <Select {...a11y} value={design.paperSize} onChange={(e) => onChange({ paperSize: e.target.value as DesignSettings['paperSize'] })}>
