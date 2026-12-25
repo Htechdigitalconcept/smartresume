@@ -1,4 +1,5 @@
 import {
+  Book,
   BookOpenText,
   Bookmark,
   Copy,
@@ -184,6 +185,9 @@ function Welcome({ onCreate, onSample }: { onCreate: () => void; onSample: () =>
         </QuickAction>
         <QuickAction to="/bullets" icon={Bookmark} title="Bullet Bank">
           Keep proven achievement lines ready to reuse
+        </QuickAction>
+        <QuickAction to="/guide" icon={Book} title="User guide">
+          Every feature, explained step by step
         </QuickAction>
       </div>
     </div>

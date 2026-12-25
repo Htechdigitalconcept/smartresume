@@ -14,7 +14,7 @@ import { TEMPLATE_LIST } from '@/lib/templates/registry';
 export const DEFAULT_SITE_URL = 'https://smartcvs.vercel.app';
 
 /** Public pages worth indexing alongside the 43 example pages. */
-export const STATIC_PATHS = ['/', '/examples', '/templates', '/privacy'];
+export const STATIC_PATHS = ['/', '/examples', '/templates', '/privacy', '/guide'];
 
 const baseOf = (baseUrl: string) => baseUrl.replace(/\/+$/, '');
 

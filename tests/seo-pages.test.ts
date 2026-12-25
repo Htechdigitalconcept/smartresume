@@ -46,6 +46,7 @@ describe('example page meta', () => {
     expect(new Set(titles).size).toBe(EXAMPLES.length);
     expect(new Set(paths).size).toBe(EXAMPLES.length);
     expect(STATIC_PATHS).toContain('/examples');
+    expect(STATIC_PATHS).toContain('/guide');
   });
 });
 
