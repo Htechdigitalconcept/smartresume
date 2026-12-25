@@ -21,6 +21,7 @@ import { deleteJob, getJob, listJobs, listResumes, logActivity, saveJob, saveRes
 import { errorMessage, plural } from '@/lib/utils';
 import { BuiltinOffer } from '../ai/builtin-offer';
 import { useAiProvider } from '../ai/use-ai';
+import { CreateResumeFirst } from '../dashboard/new-resume';
 import { planTailoring, TailorDialog, type TailorPlan } from './tailor-dialog';
 
 export function MatchPage() {
@@ -70,9 +71,7 @@ function Matcher({ resumes, jobs }: { resumes: Resume[]; jobs: JobPosting[] }) {
 
         <div className="space-y-4">
           {!resumes.length ? (
-            <EmptyState icon={FileEdit} title="Create a resume first" action={<Button asChild variant="primary"><Link to="/">Go to your resumes</Link></Button>}>
-              The match compares a job with one of your resumes.
-            </EmptyState>
+            <CreateResumeFirst icon={FileEdit}>The match compares a job with one of your resumes.</CreateResumeFirst>
           ) : (
             <>
               <Field label="Resume to compare">

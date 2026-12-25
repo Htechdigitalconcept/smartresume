@@ -17,6 +17,7 @@ import { getJob, listResumes, saveJob } from '@/lib/storage/repo';
 import { errorMessage, timeAgo } from '@/lib/utils';
 import { commonQuestions } from '@/lib/writing/interview';
 import { BuiltinOffer } from '../ai/builtin-offer';
+import { CreateResumeFirst } from '../dashboard/new-resume';
 import { useAiProvider } from '../ai/use-ai';
 
 export function InterviewPage() {
@@ -104,9 +105,7 @@ function Prep({ job, resumes }: { job: JobPosting; resumes: Resume[] }) {
             </CardBody>
           </Card>
         ) : !resume ? (
-          <EmptyState icon={MessageCircleQuestion} title="Create a resume first" action={<Button asChild variant="primary"><Link to="/">Go to your resumes</Link></Button>}>
-            The talking points come from your resume.
-          </EmptyState>
+          <CreateResumeFirst icon={MessageCircleQuestion}>The talking points come from your resume.</CreateResumeFirst>
         ) : (
           <Card>
             <CardBody className="space-y-3">

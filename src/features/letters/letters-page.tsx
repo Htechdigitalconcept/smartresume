@@ -15,6 +15,7 @@ import { deleteLetter, listJobs, listLetters, listResumes, logActivity, saveLett
 import { errorMessage, timeAgo } from '@/lib/utils';
 import { BuiltinOffer } from '../ai/builtin-offer';
 import { useAiProvider } from '../ai/use-ai';
+import { CreateResumeFirst } from '../dashboard/new-resume';
 import { generateLetter } from './generate';
 
 export const TONE_LABELS: Record<LetterTone, string> = {
@@ -96,9 +97,7 @@ export function NewLetterPage() {
   if (resumes.loading || jobs.loading) return <Spinner />;
   if (!resumes.data?.length) {
     return (
-      <EmptyState icon={FileText} title="Create a resume first" action={<Button asChild variant="primary"><Link to="/">Go to your resumes</Link></Button>}>
-        The letter is written from the facts in your resume.
-      </EmptyState>
+      <CreateResumeFirst icon={FileText}>The letter is written from the facts in your resume.</CreateResumeFirst>
     );
   }
   return <NewLetter resumes={resumes.data} jobs={jobs.data ?? []} />;
