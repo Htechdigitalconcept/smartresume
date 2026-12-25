@@ -26,19 +26,23 @@ function base64UrlToBytes(text: string): Uint8Array<ArrayBuffer> {
 
 async function gzip(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
   const stream = new CompressionStream('gzip');
+  const bufferPromise = new Response(stream.readable).arrayBuffer();
   const writer = stream.writable.getWriter();
-  void writer.write(bytes);
-  void writer.close();
-  const buffer = await new Response(stream.readable).arrayBuffer();
+  // Consume write errors here so they cannot surface as unhandled rejections;
+  // a real failure still rejects the read below for the caller to handle.
+  await writer.write(bytes).catch(() => undefined);
+  await writer.close().catch(() => undefined);
+  const buffer = await bufferPromise;
   return new Uint8Array(buffer);
 }
 
 async function gunzip(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
   const stream = new DecompressionStream('gzip');
+  const bufferPromise = new Response(stream.readable).arrayBuffer();
   const writer = stream.writable.getWriter();
-  void writer.write(bytes);
-  void writer.close();
-  const buffer = await new Response(stream.readable).arrayBuffer();
+  await writer.write(bytes).catch(() => undefined);
+  await writer.close().catch(() => undefined);
+  const buffer = await bufferPromise;
   return new Uint8Array(buffer);
 }
 
