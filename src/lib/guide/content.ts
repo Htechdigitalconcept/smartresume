@@ -221,7 +221,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     title: 'Your data: privacy, backup and offline',
     summary: 'Local-first means your work lives on your device — back it up like it matters.',
     steps: [
-      'Your resumes, letters, jobs and settings are stored in this browser on your device (IndexedDB). There is no SmartResume account holding your content unless you sign in for cloud sync — free (email link, no password), recommended for backup across devices, and it unlocks premium templates. Everything also works locally with no account at all.',
+      'Your resumes, letters, jobs and settings are stored in this browser on your device (IndexedDB). There is no SmartResume account holding your content unless you sign in for cloud sync — free (Google, or email & password), recommended for backup across devices, and it unlocks premium templates. Everything also works locally with no account at all.',
       'Install SmartResume as an app (PWA) and it keeps working offline — useful on expensive or patchy connections.',
       'In Settings → Your data, download a backup file regularly. Backups include resumes, versions, letters, job descriptions and preferences — never API keys.',
       'To restore, choose "merge" to add backup contents to what is here, or "replace" to start from the backup alone.',

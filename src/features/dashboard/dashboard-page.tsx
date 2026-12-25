@@ -25,6 +25,7 @@ import { ResumeThumbnail } from '@/components/resume/preview';
 import { Button } from '@/components/ui/button';
 import { Callout, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner } from '@/components/ui/card';
 import { useConfirm, usePrompt } from '@/components/ui/confirm';
+import { useAuthDialog } from '@/features/auth/auth-dialog';
 import { Dropdown, MenuItem, MenuSeparator } from '@/components/ui/overlay';
 import { useDocumentTitle } from '@/hooks/use-media-query';
 import { useStored } from '@/hooks/use-stored';
@@ -172,6 +173,8 @@ const SYNC_BANNER_DISMISSED = 'smartresume:sync-banner-dismissed';
 /** One-time reminder for signed-out users: signing in backs their work up across devices. */
 function SyncBanner() {
   const sync = useSync();
+  const auth = useAuthDialog();
+  const navigate = useNavigate();
   const [dismissed, setDismissed] = useState(() => {
     try {
       return localStorage.getItem(SYNC_BANNER_DISMISSED) === '1';
@@ -184,11 +187,11 @@ function SyncBanner() {
     <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3">
       <Cloud className="size-5 shrink-0 text-brand-700" aria-hidden />
       <p className="min-w-0 flex-1 text-sm text-slate-700">
-        <span className="font-semibold">Back up your work.</span> Sign in free (email link, no password) to sync your CVs, letters and
-        tracker across phone and laptop — and unlock Premium templates.
+        <span className="font-semibold">Back up your work.</span> Create a free account (Google or email &amp; password) to sync your CVs,
+        letters and tracker across phone and laptop — and unlock Premium templates.
       </p>
-      <Button asChild size="sm" variant="primary">
-        <Link to="/settings#sync">Sign in free</Link>
+      <Button size="sm" variant="primary" onClick={() => (auth ? auth.openAuth('signup') : navigate('/settings#sync'))}>
+        Sign in free
       </Button>
       <Button
         variant="ghost"

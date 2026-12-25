@@ -1,12 +1,13 @@
-import { Cloud, LogOut, Mail, RefreshCw, Trash2 } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { Cloud, LogIn, LogOut, RefreshCw, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Callout, Card, CardBody, CardHeader, Spinner } from '@/components/ui/card';
 import { useConfirm } from '@/components/ui/confirm';
-import { TextField } from '@/components/ui/form';
+import { useAuthDialog } from '@/features/auth/auth-dialog';
 import { useSync } from '@/hooks/use-sync';
-import { deleteCloudCopy, sendSignInEmail, signOut, syncNow, verifySignInCode } from '@/lib/sync/controller';
+import { deleteCloudCopy, signOut, syncNow } from '@/lib/sync/controller';
 import { errorMessage, plural, timeAgo } from '@/lib/utils';
 
 export function SyncCard() {
@@ -17,7 +18,7 @@ export function SyncCard() {
       <CardHeader
         icon={Cloud}
         title="Cloud backup and sync"
-        description="Free sign-in (email link, no password): back up your resumes, cover letters and saved jobs, and reach them on every device."
+        description="Create a free account (email & password or Google): back up your resumes, cover letters and saved jobs, and reach them on every device."
       />
       <CardBody className="space-y-4">
         {!sync.ready ? <Spinner /> : sync.email ? <SignedIn /> : <SignIn />}
@@ -47,53 +48,17 @@ function useAction() {
 
 function SignIn() {
   const sync = useSync();
-  const [email, setEmail] = useState('');
-  const [sentTo, setSentTo] = useState('');
-  const [code, setCode] = useState('');
-  const [busy, run] = useAction();
-
-  const send = (event: FormEvent) => {
-    event.preventDefault();
-    void run(async () => {
-      await sendSignInEmail(email.trim());
-      setSentTo(email.trim());
-    });
-  };
-  const verify = (event: FormEvent) => {
-    event.preventDefault();
-    void run(() => verifySignInCode(sentTo, code.trim()));
-  };
-
+  const auth = useAuthDialog();
+  const navigate = useNavigate();
   return (
     <div className="space-y-3">
       {sync.status === 'error' && <Callout tone="warning">{sync.message}</Callout>}
-      <form onSubmit={send} className="flex flex-wrap items-end gap-2">
-        <TextField
-          label="Email"
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          onValue={setEmail}
-          className="min-w-56 flex-1"
-        />
-        <Button type="submit" variant="primary" loading={busy && !sentTo} disabled={!email.trim()}>
-          <Mail /> {sentTo ? 'Send again' : 'Email me a sign-in link'}
-        </Button>
-      </form>
-      {sentTo && (
-        <>
-          <Callout>
-            We sent an email to {sentTo}. Open its link in this browser, or type the code here if the email contains one.
-          </Callout>
-          <form onSubmit={verify} className="flex flex-wrap items-end gap-2">
-            <TextField label="Code from the email" inputMode="numeric" autoComplete="one-time-code" value={code} onValue={setCode} className="w-48" />
-            <Button type="submit" loading={busy} disabled={code.trim().length < 6}>
-              Sign in
-            </Button>
-          </form>
-        </>
-      )}
+      <p className="text-sm text-slate-600">
+        Sign in with Google, or create a free account with email and password. Premium templates unlock as soon as you do.
+      </p>
+      <Button variant="primary" onClick={() => (auth ? auth.openAuth('signin') : navigate('/settings#sync'))}>
+        <LogIn /> Sign in or create account
+      </Button>
     </div>
   );
 }

@@ -55,7 +55,9 @@ function columns(select = '*') {
 export async function startMockSupabase() {
   const db = await createDatabase();
   const users = new Map(); // email → user
+  const passwords = new Map(); // email → password (set by signup)
   const sessions = new Map(); // access token → user
+  const refreshTokens = new Map(); // refresh token → user
 
   /** Runs queries as the signed-in user, so RLS decides what they see. */
   const as = (userId, work) =>
@@ -79,10 +81,28 @@ export async function startMockSupabase() {
     const part = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
     const access_token = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: user.id, email: user.email, exp: expires_at })}.${randomUUID()}`;
     sessions.set(access_token, user);
-    return { access_token, token_type: 'bearer', expires_in: 3600, expires_at, refresh_token: randomUUID(), user };
+    const refresh_token = randomUUID();
+    refreshTokens.set(refresh_token, user);
+    return { access_token, token_type: 'bearer', expires_in: 3600, expires_at, refresh_token, user };
   }
 
   async function auth(path, body, token) {
+    if (path === 'signup') {
+      passwords.set(body.email, body.password);
+      return [200, session(await userFor(body.email))];
+    }
+    if (path === 'token') {
+      if (body.password !== undefined) {
+        const user = users.get(body.email);
+        if (!user || passwords.get(body.email) !== body.password)
+          return [401, { code: 'invalid_credentials', msg: 'Invalid login credentials', message: 'Invalid login credentials' }];
+        return [200, session(user)];
+      }
+      const refreshed = refreshTokens.get(body.refresh_token);
+      if (!refreshed) return [401, { code: 'invalid_credentials', msg: 'Invalid Refresh Token', message: 'Invalid Refresh Token' }];
+      return [200, session(refreshed)];
+    }
+    if (path === 'recover') return [200, {}];
     if (path === 'otp') return [200, {}];
     if (path === 'verify') {
       if (body.token !== SIGN_IN_CODE) return [403, { error_code: 'otp_expired', msg: 'Token has expired or is invalid' }];
