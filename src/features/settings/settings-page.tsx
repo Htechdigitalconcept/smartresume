@@ -378,7 +378,11 @@ function PrivacyCard() {
       <CardHeader icon={ShieldCheck} title="Privacy" />
       <CardBody>
         <ul className="list-disc space-y-1.5 pl-5 text-[13px] text-slate-600">
-          <li>{sync.enabled ? 'No tracking, analytics or advertising. An account is optional.' : 'No account, tracking, analytics or advertising.'}</li>
+          <li>
+            {sync.enabled
+              ? 'No advertising and no third-party trackers. A random anonymous install ID kept on this device (no personal details) is counted so we know roughly how many people use SmartResume — linked to your account only if you sign in.'
+              : 'No account, tracking, analytics or advertising.'}
+          </li>
           <li>
             Resumes, job descriptions and letters are stored in your browser.
             {sync.enabled && ' If you sign in, a copy is also kept in this site’s database.'}

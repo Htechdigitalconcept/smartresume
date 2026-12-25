@@ -7,6 +7,7 @@ import { nowIso } from '@/lib/model/ids';
 import { onChange, type Topic } from '@/lib/storage/events';
 import { logActivity } from '@/lib/storage/repo';
 import { debounce, errorMessage } from '@/lib/utils';
+import { reportInstall } from '../analytics/install';
 import { syncConfig } from './config';
 import { countLocalDocuments, describeResult, hasPendingChanges, syncDocuments } from './engine';
 import { loadSyncMemory, saveSyncMemory } from './memory';
@@ -96,8 +97,13 @@ export async function startSync() {
       userId = user?.id ?? null;
       set({ ready: true, email: user?.email ?? null, ...(changed && !user ? { status: 'idle', message: '' } : {}) });
       // Supabase holds a lock during this callback, so sync on the next tick.
-      if (user && changed) setTimeout(() => void syncNow(), 0);
+      if (user && changed) {
+        setTimeout(() => void syncNow(), 0);
+        // Link this anonymous install to the account for the install count.
+        void reportInstall(user.id);
+      }
     });
+    void reportInstall();
   } catch (error) {
     set({ ready: true, status: 'error', message: errorMessage(error) });
     return;

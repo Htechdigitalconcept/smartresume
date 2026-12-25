@@ -31,7 +31,7 @@ export function PrivacyPage() {
       <Section title="Backups and exports happen only when you ask">
         <p>
           Downloading a PDF, Word document or backup file is always something you trigger explicitly, and the file goes
-          wherever you choose to save it. Nothing is uploaded in the background.
+          wherever you choose to save it. Your files are never uploaded in the background.
         </p>
       </Section>
 
@@ -61,10 +61,14 @@ export function PrivacyPage() {
         </p>
       </Section>
 
-      <Section title="Cookies and tracking">
+      <Section title="Cookies, tracking and install counts">
         <p>
-          SmartResume does not use tracking cookies, analytics or advertising. There are no third-party trackers in the app or
-          in the Job Saver extension.
+          SmartResume sets no tracking cookies, runs no advertising and includes no third-party trackers — in the app or in
+          the Job Saver extension. The one exception: when this deployment has cloud sync switched on, it counts installs
+          anonymously so the site owner knows roughly how many people use it. A random ID is stored in this browser on your
+          device and reported to the deployment's database with the dates first and last seen (at most daily). The ID
+          carries no name, email or CV content, and it is linked to your sync account only when you sign in. Clearing this
+          site's data removes the ID.
         </p>
       </Section>
 
