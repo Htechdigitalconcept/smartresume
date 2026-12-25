@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { Check, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Field, Range, Select } from '@/components/ui/form';
 import { FONT_FAMILIES, SELECTABLE_FONTS } from '@/lib/fonts/catalog';
@@ -24,6 +24,11 @@ export function TemplatePicker({ value, onSelect, className }: { value: Template
               )}
             >
               <img src={templateImage(template.id)} alt="" loading="lazy" width={300} height={424} className="h-auto w-full" />
+              {template.premium && (
+                <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-amber-800 uppercase shadow-card">
+                  <Sparkles className="size-2.5" aria-hidden /> Premium
+                </span>
+              )}
               {selected && (
                 <span className="absolute top-1.5 right-1.5 grid grid-cols-1 size-5 place-items-center rounded-full bg-brand-600 text-white">
                   <Check className="size-3.5" aria-hidden />
