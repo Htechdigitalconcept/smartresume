@@ -1,5 +1,5 @@
 import { BellRing, BookmarkPlus, BriefcaseBusiness, Check, ChevronDown, Copy, Download, ExternalLink, GripVertical, LayoutGrid, List, Mail, MessageCircleQuestion, Package, Plus, Target, Trash2, Users } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -35,7 +35,7 @@ import {
 } from '@/lib/applications';
 import { createJob } from '@/lib/model/factory';
 import { APPLICATION_STATUSES, type ApplicationStatus, type CoverLetter, type JobPosting, type Resume } from '@/lib/model/schema';
-import { deleteJob, getJob, getVersion, listJobs, listLetters, listResumes, logActivity, saveJob, saveVersion } from '@/lib/storage/repo';
+import { deleteJob, getJob, getResume, getVersion, listJobs, listLetters, listResumes, logActivity, saveJob, saveVersion } from '@/lib/storage/repo';
 import { loadPreferences, savePreferences, type Contact } from '@/lib/storage/settings';
 import { cn, errorMessage } from '@/lib/utils';
 import { download, resumeExport } from '../export/export-menu';
@@ -55,11 +55,19 @@ export function ApplicationsPage() {
   const resumes = useStored(['resumes'], listResumes);
   const letters = useStored(['letters'], listLetters);
   const preferences = useStored(['settings'], loadPreferences);
-  if (jobs.loading || resumes.loading || letters.loading || preferences.loading) return <Spinner />;
+  // Resumes and letters can be large and are only needed inside an expanded
+  // card (or when a stage move picks a default to send), so they load in the
+  // background instead of holding the whole tracker behind a spinner. Moves
+  // and sent-version snapshots fall back to reading from storage directly.
+  const library = useMemo<Library>(
+    () => ({ resumes: resumes.data ?? [], letters: letters.data ?? [] }),
+    [resumes.data, letters.data],
+  );
+  if (jobs.loading || preferences.loading) return <Spinner />;
   return (
     <Tracker
       jobs={jobs.data ?? []}
-      library={{ resumes: resumes.data ?? [], letters: letters.data ?? [] }}
+      library={library}
       contacts={preferences.data?.contacts ?? []}
       onContactsChange={async (next) => {
         try {
@@ -78,7 +86,9 @@ async function changeJob(id: string, change: (job: JobPosting) => JobPosting, li
   const current = await getJob(id);
   if (!current) return;
   const next = change(current);
-  const sent = library.resumes.find((r) => r.id === next.resumeId);
+  const sent =
+    library.resumes.find((r) => r.id === next.resumeId) ??
+    (next.resumeId ? await getResume(next.resumeId) : undefined);
   const newlySent = next.status !== 'saved' && sent && (current.status === 'saved' || current.resumeId !== next.resumeId);
   if (newlySent) next.sentVersionId = (await saveVersion(sent, 'manual', `Sent to ${next.company || next.title || 'an employer'}`)).id;
   else if (next.status === 'saved' || !next.resumeId) next.sentVersionId = '';
@@ -118,6 +128,7 @@ function Tracker({
   const [params, setParams] = useSearchParams();
   const focus = params.get('job') ?? '';
   const [filter, setFilter] = useState<ApplicationStatus | 'all' | 'closing'>('all');
+  const [search, setSearch] = useState('');
   const [section, setSection] = useState<'jobs' | 'contacts'>('jobs');
   const [view, setView] = useState<'list' | 'board'>(() => {
     try {
@@ -151,17 +162,52 @@ function Tracker({
     if (params.get('save')) setParams(new URLSearchParams(), { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const due = dueFollowUps(jobs);
-  const closingCount = jobs.filter((j) => closingSoon(j)).length;
-  const shown = jobs.filter((j) => (filter === 'all' ? true : filter === 'closing' ? closingSoon(j) : j.status === filter));
-  // The job linked to comes first; in "Closes soon", sort earliest deadline first.
-  if (filter === 'closing') shown.sort((a, b) => a.closingOn.localeCompare(b.closingOn));
-  else shown.sort((a, b) => Number(b.id === focus) - Number(a.id === focus));
+  const due = useMemo(() => dueFollowUps(jobs), [jobs]);
+  const counts = useMemo(() => {
+    const byStatus = Object.fromEntries(APPLICATION_STATUSES.map((s) => [s, 0])) as Record<ApplicationStatus, number>;
+    let closing = 0;
+    for (const job of jobs) {
+      byStatus[job.status] += 1;
+      if (closingSoon(job)) closing += 1;
+    }
+    return { byStatus, closing };
+  }, [jobs]);
+  const shown = useMemo(() => {
+    const tokens = search.toLowerCase().split(/\s+/).filter(Boolean);
+    const next = jobs.filter((j) => {
+      if (filter === 'closing' ? !closingSoon(j) : filter !== 'all' && j.status !== filter) return false;
+      if (!tokens.length) return true;
+      const haystack = `${j.title} ${j.company}`.toLowerCase();
+      return tokens.every((token) => haystack.includes(token));
+    });
+    // The job linked to comes first; in "Closes soon", sort earliest deadline first.
+    if (filter === 'closing') next.sort((a, b) => a.closingOn.localeCompare(b.closingOn));
+    else next.sort((a, b) => Number(b.id === focus) - Number(a.id === focus));
+    return next;
+  }, [jobs, filter, focus, search]);
+  const closingCount = counts.closing;
 
-  const run = (id: string, change: (job: JobPosting) => JobPosting) => changeJob(id, change, library).catch((e: unknown) => toast.error(errorMessage(e)));
-  const toggleContactForJob = (jobId: string, contactId: string) => run(jobId, (j) => toggleJobContact(j, contactId));
-  const moveJob = (job: JobPosting, status: ApplicationStatus) =>
-    run(job.id, (j) => moveTo(j, status, library.resumes, library.letters));
+  // Stable callbacks (and memoized cards below) so unrelated state changes —
+  // filtering, dragging over a board column — don't re-render every card.
+  const run = useCallback(
+    (id: string, change: (job: JobPosting) => JobPosting) =>
+      changeJob(id, change, library).catch((e: unknown) => toast.error(errorMessage(e))),
+    [library],
+  );
+  const toggleContactForJob = useCallback(
+    (jobId: string, contactId: string) => run(jobId, (j) => toggleJobContact(j, contactId)),
+    [run],
+  );
+  const moveJob = useCallback(
+    async (job: JobPosting, status: ApplicationStatus) => {
+      // The library may still be loading in the background; fall back to a
+      // direct read so the default resume/letter picks behave as before.
+      const resumes = library.resumes.length ? library.resumes : await listResumes().catch(() => []);
+      const letters = library.letters.length ? library.letters : await listLetters().catch(() => []);
+      await run(job.id, (j) => moveTo(j, status, resumes, letters));
+    },
+    [library, run],
+  );
   const deleteContact = async (contact: Contact) => {
     await onContactsChange(removeContact(contacts, contact.id));
     for (const job of jobsForContact(contact.id, jobs)) run(job.id, (j) => withoutContact(j, contact.id));
@@ -261,6 +307,14 @@ function Tracker({
             <JobBoard jobs={jobs} library={library} contacts={contacts} run={run} moveJob={moveJob} onToggleContact={toggleContactForJob} />
           ) : (
             <>
+          <div className="mb-3 sm:max-w-xs">
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by job title or company…"
+              aria-label="Search applications"
+            />
+          </div>
           <div role="group" aria-label="Show" className="mb-3 flex flex-wrap gap-1.5">
             {(['all', ...APPLICATION_STATUSES] as const).map((status) => (
               <button
@@ -270,7 +324,7 @@ function Tracker({
                 onClick={() => setFilter(status)}
                 className={`rounded-full border px-3 py-1 text-[13px] ${filter === status ? 'border-brand-500 bg-brand-50 text-brand-800' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}
               >
-                {status === 'all' ? 'All' : STATUS_LABELS[status]} {status === 'all' ? jobs.length : jobs.filter((j) => j.status === status).length}
+                {status === 'all' ? 'All' : STATUS_LABELS[status]} {status === 'all' ? jobs.length : counts.byStatus[status]}
               </button>
             ))}
             {closingCount > 0 && (
@@ -291,7 +345,11 @@ function Tracker({
               </li>
             ))}
           </ul>
-          {!shown.length && <p className="text-sm text-slate-500">Nothing at this stage.</p>}
+          {!shown.length && (
+            <p className="text-sm text-slate-500">
+              {search.trim() ? 'No applications match your search.' : 'Nothing at this stage.'}
+            </p>
+          )}
             </>
           )}
         </>
@@ -420,7 +478,7 @@ function SavedTextarea({ value, commit, ...props }: Omit<ComponentProps<typeof T
   return <Textarea {...props} value={draft.value} onChange={(e) => draft.onChange(e.target.value)} onBlur={draft.onBlur} />;
 }
 
-function Application({
+const Application = memo(function Application({
   job,
   library,
   startOpen,
@@ -637,7 +695,7 @@ function Application({
       </CardBody>
     </Card>
   );
-}
+});
 
 const blank = { title: '', company: '', description: '', url: '', closingOn: '', status: 'applied' as ApplicationStatus };
 
@@ -763,6 +821,13 @@ function JobBoard({
   const [dragId, setDragId] = useState('');
   const [over, setOver] = useState<ApplicationStatus | null>(null);
   const [expandedId, setExpandedId] = useState('');
+  // Stable handlers so memoized cards don't re-render while dragging over columns.
+  const handleExpand = useCallback((id: string) => setExpandedId(id), []);
+  const handleDragStart = useCallback((id: string) => setDragId(id), []);
+  const handleDragEnd = useCallback(() => {
+    setOver(null);
+    setDragId('');
+  }, []);
 
   const drop = (status: ApplicationStatus) => {
     const job = jobs.find((j) => j.id === dragId);
@@ -808,12 +873,9 @@ function JobBoard({
                     job={job}
                     contacts={contacts}
                     onMove={moveJob}
-                    onExpand={() => setExpandedId(job.id)}
-                    onDragStart={() => setDragId(job.id)}
-                    onDragEnd={() => {
-                      setOver(null);
-                      setDragId('');
-                    }}
+                    onExpand={handleExpand}
+                    onDragStart={handleDragStart}
+                    onDragEnd={handleDragEnd}
                   />
                 </li>
               ),
@@ -826,7 +888,7 @@ function JobBoard({
   );
 }
 
-function BoardCard({
+const BoardCard = memo(function BoardCard({
   job,
   contacts,
   onMove,
@@ -837,8 +899,8 @@ function BoardCard({
   job: JobPosting;
   contacts: Contact[];
   onMove: (job: JobPosting, status: ApplicationStatus) => void;
-  onExpand: () => void;
-  onDragStart: () => void;
+  onExpand: (id: string) => void;
+  onDragStart: (id: string) => void;
   onDragEnd: () => void;
 }) {
   const linked = contactsForJob(job, contacts);
@@ -848,7 +910,7 @@ function BoardCard({
       onDragStart={(e) => {
         e.dataTransfer.setData('text/plain', job.id);
         e.dataTransfer.effectAllowed = 'move';
-        onDragStart();
+        onDragStart(job.id);
       }}
       onDragEnd={onDragEnd}
       className="cursor-grab rounded-lg border border-slate-200 bg-white p-3 shadow-card active:cursor-grabbing"
@@ -903,13 +965,13 @@ function BoardCard({
             </option>
           ))}
         </Select>
-        <Button size="sm" variant="ghost" onClick={onExpand}>
+        <Button size="sm" variant="ghost" onClick={() => onExpand(job.id)}>
           Details
         </Button>
       </div>
     </div>
   );
-}
+});
 
 const CONTACT_BLANK = { name: '', role: '', company: '', email: '', phone: '', notes: '' };
 

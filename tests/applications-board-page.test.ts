@@ -84,3 +84,21 @@ describe('contacts tab', () => {
     expect(screen.getByText(/Your contacts \(2\)/)).toBeTruthy();
   });
 });
+
+describe('tracker list search', () => {
+  it('filters applications by title or company as you type', async () => {
+    await saveJob(createJob({ title: 'Accountant', company: 'Acme Ltd', status: 'applied' }));
+    await saveJob(createJob({ title: 'Teacher', company: 'Bright School', status: 'applied' }));
+    renderPage();
+
+    expect(await screen.findByText('Accountant')).toBeTruthy();
+    expect(screen.getByText('Teacher')).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Search applications'), { target: { value: 'bright' } });
+    await waitFor(() => expect(screen.queryByText('Accountant')).toBeNull());
+    expect(screen.getByText('Teacher')).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Search applications'), { target: { value: 'zzzznomatch' } });
+    await waitFor(() => expect(screen.getByText('No applications match your search.')).toBeTruthy());
+  });
+});
