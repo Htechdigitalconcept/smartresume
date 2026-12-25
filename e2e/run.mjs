@@ -104,7 +104,9 @@ const signIn = async (page) => {
   await form.getByLabel('Email').fill(EMAIL);
   await form.getByRole('button', { name: 'Email me a sign-in link' }).click();
   await page.getByLabel('Code from the email').fill(SIGN_IN_CODE);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  // The app shell also has a "Sign in" button these days — scope to the OTP form.
+  const otpForm = page.locator('form').filter({ has: page.getByLabel('Code from the email') });
+  await otpForm.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.getByText(`Signed in as ${EMAIL}`).waitFor();
   await page.getByText(/Last synced/).waitFor();
 };
