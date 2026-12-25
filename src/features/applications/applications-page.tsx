@@ -30,6 +30,7 @@ import {
   removeContact,
   STATUS_LABELS,
   toggleContact as toggleJobContact,
+  trackerStats,
   updateContact,
   withoutContact,
 } from '@/lib/applications';
@@ -172,6 +173,7 @@ function Tracker({
     }
     return { byStatus, closing };
   }, [jobs]);
+  const stats = useMemo(() => trackerStats(jobs), [jobs]);
   const shown = useMemo(() => {
     const tokens = search.toLowerCase().split(/\s+/).filter(Boolean);
     const next = jobs.filter((j) => {
@@ -265,6 +267,30 @@ function Tracker({
                 </li>
               ))}
             </ul>
+          </CardBody>
+        </Card>
+      )}
+
+      {jobs.length > 0 && (
+        <Card className="mb-4">
+          <CardBody>
+            <div className="flex flex-wrap gap-x-8 gap-y-3">
+              {[
+                { label: 'Applied', value: `${stats.applied}` },
+                { label: 'Reached interview', value: `${stats.interviews} (${stats.interviewRate}%)` },
+                { label: 'Offers', value: `${stats.offers}` },
+                ...(stats.avgWaitDays !== null ? [{ label: 'Waiting on reply', value: `avg ${stats.avgWaitDays}d` }] : []),
+                ...(stats.overdueFollowUps > 0 ? [{ label: 'Follow-ups overdue', value: `${stats.overdueFollowUps}` }] : []),
+                ...(stats.topOffer ? [{ label: 'Highest offer', value: stats.topOffer.raw }] : []),
+              ].map((tile) => (
+                <div key={tile.label} className="min-w-0">
+                  <p className="truncate text-lg leading-tight font-bold text-slate-900" title={tile.value}>
+                    {tile.value}
+                  </p>
+                  <p className="text-[11px] font-medium tracking-wide text-slate-500 uppercase">{tile.label}</p>
+                </div>
+              ))}
+            </div>
           </CardBody>
         </Card>
       )}
@@ -516,6 +542,7 @@ const Application = memo(function Application({
     job.followUpOn && `follow up ${formatDay(job.followUpOn)}`,
     job.status !== 'saved' && resume && `sent “${resume.name}”`,
     job.status !== 'saved' && letter && 'with a letter',
+    job.offeredSalary && `offered ${job.offeredSalary}`,
     linked.length > 0 && `with ${linked.map((c) => c.name || 'a contact').join(', ')}`,
   ]
     .filter(Boolean)
@@ -616,6 +643,15 @@ const Application = memo(function Application({
             <Field label="Application URL">
               {(a11y) => <SavedInput {...a11y} type="url" value={job.url} commit={(url) => patch({ url })} placeholder="https://…" />}
             </Field>
+            <Field label="Advertised pay">
+              {(a11y) => <SavedInput {...a11y} value={job.advertisedSalary} commit={(advertisedSalary) => patch({ advertisedSalary })} placeholder="e.g. ₦300k–400k/month" />}
+            </Field>
+            <Field label="Your expected pay">
+              {(a11y) => <SavedInput {...a11y} value={job.expectedSalary} commit={(expectedSalary) => patch({ expectedSalary })} placeholder="e.g. ₦450k/month" />}
+            </Field>
+            <Field label="Offered pay">
+              {(a11y) => <SavedInput {...a11y} value={job.offeredSalary} commit={(offeredSalary) => patch({ offeredSalary })} placeholder="e.g. ₦400k/month" />}
+            </Field>
             <Field label="Resume sent">
               {(a11y) => (
                 <Select {...a11y} value={resume?.id ?? ''} onChange={(e) => patch({ resumeId: e.target.value })}>
@@ -703,7 +739,7 @@ const Application = memo(function Application({
   );
 });
 
-const blank = { title: '', company: '', description: '', url: '', closingOn: '', status: 'applied' as ApplicationStatus };
+const blank = { title: '', company: '', description: '', url: '', closingOn: '', advertisedSalary: '', status: 'applied' as ApplicationStatus };
 
 function AddDialog({
   open,
@@ -757,6 +793,7 @@ function AddDialog({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <TextField label="Closing date (optional)" type="date" value={form.closingOn} onValue={(closingOn) => set({ closingOn })} />
           <TextField label="Application URL (optional)" type="url" value={form.url} onValue={(url) => set({ url })} placeholder="https://…" />
+          <TextField label="Advertised pay (optional)" value={form.advertisedSalary} onValue={(advertisedSalary) => set({ advertisedSalary })} placeholder="e.g. ₦300k–400k/month" />
         </div>
         <Field label="Job advert (optional)" hint="Needed for matching and interview prep.">
           {(a11y) => <Textarea {...a11y} rows={4} value={form.description} onChange={(e) => set({ description: e.target.value })} />}

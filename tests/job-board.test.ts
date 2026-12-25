@@ -6,14 +6,16 @@ import {
   contactsForJob,
   groupJobsByStatus,
   jobsForContact,
+  parseSalaryAmount,
   removeContact,
   sortBoardColumn,
   toggleContact,
+  trackerStats,
   updateContact,
   withoutContact,
 } from '@/lib/applications';
 import { createJob } from '@/lib/model/factory';
-import type { ApplicationStatus, JobPosting } from '@/lib/model/schema';
+import { jobPostingSchema, type ApplicationStatus, type JobPosting } from '@/lib/model/schema';
 import { preferencesSchema, type Contact } from '@/lib/storage/settings';
 
 const job = (partial: Partial<JobPosting>): JobPosting => createJob(partial);
@@ -118,5 +120,66 @@ describe('contacts', () => {
     expect(createJob({ title: 'T' }).contactIds).toEqual([]);
     const parsed = preferencesSchema.parse({ contacts: [{ id: 'c9', name: 'Saved Person' }] });
     expect(parsed.contacts[0]).toMatchObject({ id: 'c9', name: 'Saved Person', role: '' });
+  });
+});
+
+describe('salary parsing and tracker stats', () => {
+  it('reads amounts out of free-text pay', () => {
+    expect(parseSalaryAmount('₦300k')).toBe(300_000);
+    expect(parseSalaryAmount('₦1.2m')).toBe(1_200_000);
+    expect(parseSalaryAmount('$2,000')).toBe(2_000);
+    expect(parseSalaryAmount('250000')).toBe(250_000);
+    expect(parseSalaryAmount('₦300k–400k/month')).toBe(300_000);
+    expect(parseSalaryAmount('negotiable')).toBeNull();
+    expect(parseSalaryAmount('')).toBeNull();
+  });
+
+  it('older saved jobs parse with empty salary fields', () => {
+    const parsed = jobPostingSchema.parse({
+      id: 'j-old',
+      title: 'Clerk',
+      company: '',
+      description: '',
+      url: '',
+      closingOn: '',
+      appliedOn: '',
+      followUpOn: '',
+      resumeId: '',
+      letterId: '',
+      sentVersionId: '',
+      notes: '',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    });
+    expect(parsed.advertisedSalary).toBe('');
+    expect(parsed.expectedSalary).toBe('');
+    expect(parsed.offeredSalary).toBe('');
+  });
+
+  it('summarises the pipeline honestly', () => {
+    const jobs = [
+      job({ title: 'Saved', status: 'saved' }),
+      job({ title: 'A', status: 'applied', appliedOn: '2026-01-22', followUpOn: '2026-01-20' }),
+      job({ title: 'B', status: 'applied', appliedOn: '2026-01-12' }),
+      job({ title: 'C', status: 'interview', appliedOn: '2026-01-27' }),
+      job({ title: 'D', status: 'offer', appliedOn: '2026-01-10', offeredSalary: '₦450k/month' }),
+      job({ title: 'E', status: 'offer', appliedOn: '2026-01-10', offeredSalary: '₦300k' }),
+    ];
+    const stats = trackerStats(jobs, '2026-02-01');
+    expect(stats.total).toBe(6);
+    expect(stats.applied).toBe(5);
+    expect(stats.interviews).toBe(3);
+    expect(stats.offers).toBe(2);
+    expect(stats.interviewRate).toBe(60);
+    expect(stats.overdueFollowUps).toBe(1);
+    // Waiting: A (10d) + B (20d) + C (5d) = 35/3 → 12.
+    expect(stats.avgWaitDays).toBe(12);
+    expect(stats.salaryOffers).toBe(2);
+    expect(stats.topOffer).toEqual({ amount: 450_000, raw: '₦450k/month' });
+  });
+
+  it('handles an empty pipeline', () => {
+    const stats = trackerStats([], '2026-02-01');
+    expect(stats).toMatchObject({ total: 0, applied: 0, interviewRate: 0, avgWaitDays: null, topOffer: null });
   });
 });
