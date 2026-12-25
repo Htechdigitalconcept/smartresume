@@ -70,9 +70,27 @@ export function htmlToLines(html: string): ImportedLine[] {
   return lines;
 }
 
-async function headerLines(data: ArrayBuffer): Promise<ImportedLine[]> {
+type ZipFile = { async(type: 'string'): Promise<string>; _data?: { uncompressedSize?: number } };
+type ZipArchive = { files: Record<string, ZipFile> };
+
+/** A CV's XML expands to a few MB at most; a small crafted .docx can otherwise
+ *  expand to gigabytes (a "zip bomb") trying to exhaust memory. */
+const MAX_EXPANDED_BYTES = 25 * 1024 * 1024;
+const MAX_ZIP_ENTRIES = 2000;
+
+async function loadGuardedZip(data: ArrayBuffer): Promise<ZipArchive> {
   const { default: JSZip } = await import('jszip');
-  const zip = await JSZip.loadAsync(data);
+  const zip = (await JSZip.loadAsync(data)) as unknown as ZipArchive;
+  const names = Object.keys(zip.files);
+  let expanded = 0;
+  for (const name of names) expanded += zip.files[name]!._data?.uncompressedSize ?? 0;
+  if (names.length > MAX_ZIP_ENTRIES || expanded > MAX_EXPANDED_BYTES) {
+    throw new Error('That Word file expands to an unreasonable size, so it was not opened. If it is a real CV, save it again from Word and try once more.');
+  }
+  return zip;
+}
+
+async function headerLines(zip: ZipArchive): Promise<ImportedLine[]> {
   const lines: ImportedLine[] = [];
   const headers = Object.keys(zip.files).filter((f) => /^word\/header\d*\.xml$/.test(f));
   for (const name of headers.sort()) {
@@ -89,6 +107,16 @@ async function headerLines(data: ArrayBuffer): Promise<ImportedLine[]> {
 }
 
 export async function extractDocxText(data: ArrayBuffer): Promise<ExtractedDocument> {
+  // Refuse zip bombs before mammoth inflates anything; the same archive then
+  // serves the header scan below. A file that is not a zip at all falls through
+  // to mammoth, which reports it in friendlier words.
+  let zip: ZipArchive;
+  try {
+    zip = await loadGuardedZip(data);
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith('That Word file expands')) throw error;
+    zip = { files: {} };
+  }
   const mammoth = (await import('mammoth')).default;
   let html: string;
   try {
@@ -100,7 +128,7 @@ export async function extractDocxText(data: ArrayBuffer): Promise<ExtractedDocum
     throw new Error('This file could not be read as a Word (.docx) document. Old .doc files are not supported — save as .docx first.');
   }
   const body = htmlToLines(html);
-  const header = (await headerLines(data).catch(() => [])).filter((h) => !body.slice(0, 8).some((b) => b.text === h.text));
+  const header = (await headerLines(zip).catch(() => [])).filter((h) => !body.slice(0, 8).some((b) => b.text === h.text));
   const lines = [...header, ...body];
   return { format: 'docx', lines, text: lines.map((l) => l.text).join('\n'), warnings: [] };
 }

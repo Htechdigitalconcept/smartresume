@@ -4,10 +4,13 @@
  * the link decodes it in their browser and sees a read-only resume. Nothing
  * is uploaded anywhere, and links work on any static host.
  */
-import type { Resume } from '@/lib/model/schema';
+import { resumeSchema, type Resume } from '@/lib/model/schema';
 
 const PREFIX = 'z.';
 const RAW_PREFIX = 'r.';
+/** A real resume serialises to far less than this; the cap stops crafted
+ *  links whose tiny gzip payload expands without bound (a "gzip bomb"). */
+const MAX_JSON_BYTES = 2_000_000;
 
 function bytesToBase64Url(bytes: Uint8Array): string {
   let binary = '';
@@ -38,12 +41,29 @@ async function gzip(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuf
 
 async function gunzip(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
   const stream = new DecompressionStream('gzip');
-  const bufferPromise = new Response(stream.readable).arrayBuffer();
   const writer = stream.writable.getWriter();
-  await writer.write(bytes).catch(() => undefined);
-  await writer.close().catch(() => undefined);
-  const buffer = await bufferPromise;
-  return new Uint8Array(buffer);
+  const writing = writer.write(bytes).catch(() => undefined).then(() => writer.close()).catch(() => undefined);
+  const reader = stream.readable.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_JSON_BYTES) {
+      await reader.cancel().catch(() => undefined);
+      throw new Error('The link expands to more than a resume could contain.');
+    }
+    chunks.push(value);
+  }
+  await writing;
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
 }
 
 export async function encodeResumeLink(resume: Resume, origin: string): Promise<string> {
@@ -57,17 +77,6 @@ export async function encodeResumeLink(resume: Resume, origin: string): Promise<
   return `${origin}/r/${RAW_PREFIX}${bytesToBase64Url(json)}`;
 }
 
-const isResume = (value: unknown): value is Resume =>
-  Boolean(
-    value &&
-      typeof value === 'object' &&
-      typeof (value as Resume).id === 'string' &&
-      typeof (value as Resume).name === 'string' &&
-      Array.isArray((value as Resume).sections) &&
-      (value as Resume).profile &&
-      typeof (value as Resume).profile === 'object',
-  );
-
 export async function decodeResumeLink(payload: string): Promise<Resume | null> {
   try {
     const compressed = payload.startsWith(PREFIX);
@@ -76,9 +85,13 @@ export async function decodeResumeLink(payload: string): Promise<Resume | null> 
     const body = payload.slice(2);
     if (!body || body.length > 120_000) return null;
     const bytes = base64UrlToBytes(body);
+    if (bytes.byteLength > MAX_JSON_BYTES) return null;
     const json = compressed ? await gunzip(bytes) : bytes;
     const parsed: unknown = JSON.parse(new TextDecoder().decode(json));
-    return isResume(parsed) ? parsed : null;
+    // Validate against the real schema (with its defaults) rather than trusting
+    // the shape: crafted links get a clean "invalid" instead of a broken page.
+    const checked = resumeSchema.safeParse(parsed);
+    return checked.success ? checked.data : null;
   } catch {
     return null;
   }

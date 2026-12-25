@@ -4,7 +4,7 @@
  */
 import { MAX_OUTPUT_TOKENS, type TaskKind } from '../src/lib/ai/prompts';
 import { AllowanceError, handleAi, json, limitsFrom, type AiService, type LimitSettings } from '../server/handler';
-import { fetchJobPage } from '../src/lib/jobs/fetch';
+import { fetchJobPage, isSameSiteRequest, jobFetchOverLimit } from '../src/lib/jobs/fetch';
 import { AiLimiter, type LimitReply } from './limiter';
 
 export { AiLimiter };
@@ -71,6 +71,10 @@ export async function handle(request: Request, env: Env, now = new Date()): Prom
   const { pathname, searchParams } = new URL(request.url);
   if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
   if (pathname === '/api/job') {
+    if (!isSameSiteRequest(request)) return json({ error: 'Requests must come from this site.' }, 403);
+    if (jobFetchOverLimit(request.headers.get('cf-connecting-ip') ?? 'unknown')) {
+      return json({ error: 'Too many link fetches. Wait a minute and try again.' }, 429);
+    }
     try {
       return json(await fetchJobPage(searchParams.get('url') ?? ''));
     } catch (error) {

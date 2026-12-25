@@ -3,6 +3,26 @@ import { twMerge } from 'tailwind-merge';
 
 export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 
+/**
+ * Returns the URL only when it is a plain http(s) web address with no embedded
+ * credentials — anything else (`javascript:`, `data:`, malformed) becomes
+ * undefined so callers render no link at all. Guards user-entered links such
+ * as saved job URLs, which may arrive via paste, the extension, a shared
+ * backup or a bookmarklet.
+ */
+export function safeWebUrl(value: string | undefined | null): string | undefined {
+  const text = value?.trim();
+  if (!text) return undefined;
+  try {
+    const url = new URL(text);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return undefined;
+    if (url.username || url.password) return undefined;
+    return url.href;
+  } catch {
+    return undefined;
+  }
+}
+
 export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
 
 export function timeAgo(iso: string, now = Date.now()): string {

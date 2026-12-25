@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { extractJob, htmlToText, jobFromJsonLd } from '@/lib/jobs/extract';
-import { validateJobUrl } from '@/lib/jobs/fetch';
+import { fetchJobPage, isPrivateHost, validateJobUrl } from '@/lib/jobs/fetch';
 
 const jsonLdPage = `
 <html><head><title>Accounts Officer at Acme | JobBoard</title>
@@ -51,5 +51,66 @@ describe('job page extraction', () => {
     expect(() => validateJobUrl('ftp://example.com/job')).toThrow(/http/);
     expect(() => validateJobUrl('not a url')).toThrow(/web address/);
     expect(validateJobUrl('https://example.com/jobs/1').hostname).toBe('example.com');
+  });
+
+  it('validateJobUrl rejects disguised private targets', () => {
+    const disguised = [
+      'http://2852039166/latest/meta-data', // 169.254.169.254 as one integer
+      'http://2130706433/admin', // 127.0.0.1 as one integer
+      'http://0x7f000001/admin', // hex loopback
+      'http://localhost./admin', // trailing-dot localhost
+      'http://[::ffff:127.0.0.1]/admin', // IPv4-mapped loopback
+      'http://[::ffff:7f00:1]/admin',
+      'http://[fe80::1]/admin', // link-local
+      'http://[fd00::1]/admin', // unique-local
+      'http://[::1]/admin',
+      'http://0.0.0.0/admin',
+      'http://100.64.0.1/admin', // CGNAT range
+      'http://user:pass@example.com/job', // embedded credentials
+    ];
+    for (const url of disguised) {
+      expect(() => validateJobUrl(url), url).toThrow();
+    }
+    expect(isPrivateHost('[64:ff9b::a9fe:a9fe]')).toBe(true); // NAT64-wrapped 169.254.169.254
+    expect(isPrivateHost('8.8.8.8')).toBe(false);
+    expect(isPrivateHost('example.com')).toBe(false);
+  });
+});
+
+describe('fetchJobPage SSRF defences', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const html = `<html><head><title>Accountant — Acme</title></head><body><article><h1>Accountant</h1><p>${'We are hiring an accountant with three years of experience. '.repeat(4)}</p></article></body></html>`;
+
+  it('refuses a redirect into a private address', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 302, headers: { location: 'http://169.254.169.254/latest/meta-data' } })),
+    );
+    await expect(fetchJobPage('https://example.com/job')).rejects.toThrow(/private network/);
+  });
+
+  it('follows a redirect to a public page and extracts the advert', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 301, headers: { location: '/jobs/2' } }))
+      .mockResolvedValueOnce(new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    const job = await fetchJobPage('https://example.com/job');
+    expect(job.text).toContain('accountant');
+    expect(job.url).toBe('https://example.com/jobs/2');
+  });
+
+  it('aborts a body larger than the cap while streaming', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('a'.repeat(2_100_000), { headers: { 'content-type': 'text/html' } })),
+    );
+    await expect(fetchJobPage('https://example.com/big')).rejects.toThrow(/too large/);
+  });
+
+  it('refuses non-page content types', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { headers: { 'content-type': 'application/pdf' } })));
+    await expect(fetchJobPage('https://example.com/cv.pdf')).rejects.toThrow(/does not look like a web page/);
   });
 });
