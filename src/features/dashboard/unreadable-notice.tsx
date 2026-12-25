@@ -5,7 +5,6 @@ import { useConfirm } from '@/components/ui/confirm';
 import { useStored } from '@/hooks/use-stored';
 import { deleteUnreadable, listUnreadable, type DocumentStore } from '@/lib/storage/repo';
 import { errorMessage, plural } from '@/lib/utils';
-import { downloadBackup } from '../settings/download-backup';
 
 const NAMES: Record<DocumentStore, string> = { resumes: 'resume', versions: 'saved version', jobs: 'job', letters: 'cover letter' };
 
@@ -22,6 +21,8 @@ export function UnreadableNotice() {
 
   const attempt = (action: () => Promise<unknown>) => action().catch((error: unknown) => toast.error(errorMessage(error)));
   const backup = async () => {
+    // On demand, so the backup code does not ship with the dashboard.
+    const { downloadBackup } = await import('../settings/download-backup');
     await downloadBackup();
     toast.success('Backup downloaded, including what could not be opened.');
   };

@@ -1,16 +1,24 @@
 import { Eye, EyeOff, PlugZap, Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Callout, Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Callout, Card, CardBody, CardHeader, CollapseToggle } from '@/components/ui/card';
 import { Field, Input, Select, Switch } from '@/components/ui/form';
 import { useBuiltinStatus } from '@/features/ai/use-ai';
 import { clockTime, SERVICES } from '@/lib/ai/builtin';
 import { AiError, listModels, PROVIDER_IDS, PROVIDERS, type ProviderId } from '@/lib/ai/providers';
 import { configFor, saveAiSettings, type AiSettings } from '@/lib/ai/settings';
-import { errorMessage, plural } from '@/lib/utils';
+import { debounce, errorMessage, plural } from '@/lib/utils';
 
-export function AiSettingsCard({ initial }: { initial: AiSettings }) {
+export function AiSettingsCard({
+  initial,
+  collapsed = false,
+  onToggleCollapse,
+}: {
+  initial: AiSettings;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
+}) {
   const [settings, setSettings] = useState(initial);
   const [showKey, setShowKey] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -22,9 +30,14 @@ export function AiSettingsCard({ initial }: { initial: AiSettings }) {
   const info = id ? PROVIDERS[id] : null;
   const config = id ? configFor(settings, id) : null;
 
+  // Writes are debounced: typing a key or model used to hit IndexedDB on every
+  // keystroke. The flush on unmount keeps a last-second change from being lost.
+  const [save] = useState(() => debounce((next: AiSettings) => void saveAiSettings(next).catch((e) => toast.error(errorMessage(e))), 400));
+  useEffect(() => () => save.flush(), [save]);
+
   const persist = (next: AiSettings) => {
     setSettings(next);
-    void saveAiSettings(next).catch((e) => toast.error(errorMessage(e)));
+    save(next);
   };
   const patch = (value: Partial<NonNullable<typeof config>>) => {
     if (!id || !config) return;
@@ -58,8 +71,10 @@ export function AiSettingsCard({ initial }: { initial: AiSettings }) {
         icon={Sparkles}
         title="AI writing assistant"
         description="Optional. Without it, SmartResume uses its built-in rules, which work offline and never send your text anywhere."
+        action={onToggleCollapse ? <CollapseToggle collapsed={collapsed} onToggle={onToggleCollapse} label="AI writing assistant" /> : undefined}
       />
-      <CardBody className="space-y-4">
+      {!collapsed && (
+        <CardBody className="space-y-4">
         <Field label="Provider">
           {(a11y) => (
             <Select
@@ -202,7 +217,8 @@ export function AiSettingsCard({ initial }: { initial: AiSettings }) {
             </div>
           </>
         )}
-      </CardBody>
+        </CardBody>
+      )}
     </Card>
   );
 }

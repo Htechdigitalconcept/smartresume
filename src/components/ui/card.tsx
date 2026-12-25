@@ -1,6 +1,7 @@
-import { AlertTriangle, CheckCircle2, Info, LoaderCircle, XCircle, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Info, LoaderCircle, XCircle, type LucideIcon } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { Button } from './button';
 
 export function Card({ className, ...props }: ComponentProps<'div'>) {
   return <div className={cn('rounded-xl border border-slate-200 bg-white shadow-card', className)} {...props} />;
@@ -23,6 +24,22 @@ export function CardHeader({ title, description, action, icon: Icon }: { title: 
 
 export function CardBody({ className, ...props }: ComponentProps<'div'>) {
   return <div className={cn('px-4 py-4 sm:px-5', className)} {...props} />;
+}
+
+/** Chevron for a Card that can collapse down to just its header. */
+export function CollapseToggle({ collapsed, onToggle, label }: { collapsed: boolean; onToggle: () => void; label: string }) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      aria-expanded={!collapsed}
+      aria-label={collapsed ? `Expand ${label}` : `Collapse ${label}`}
+      onClick={onToggle}
+    >
+      {collapsed ? <ChevronDown /> : <ChevronUp />}
+    </Button>
+  );
 }
 
 const tones = {
