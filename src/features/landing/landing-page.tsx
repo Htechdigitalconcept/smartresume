@@ -123,7 +123,7 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
         <div className="space-y-5">
           <div className="animate-hero-rise">
             <Badge tone="brand">
-              <Sparkles className="size-3.5" aria-hidden /> Free forever · No sign-up · Works offline
+              <Sparkles className="size-3.5" aria-hidden /> Free for now · No sign-up · Works offline
             </Badge>
           </div>
           <h1
