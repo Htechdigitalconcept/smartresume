@@ -85,6 +85,24 @@ describe('contacts tab', () => {
   });
 });
 
+describe('tracker board responsiveness', () => {
+  it('hides empty stage columns on small screens and stacks expanded Details fields', async () => {
+    await saveJob(createJob({ title: 'Accountant', company: 'Acme Ltd', status: 'saved' }));
+    renderPage();
+    expect(await screen.findByText('Accountant')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Board/ }));
+    const savedColumn = await screen.findByRole('region', { name: 'Saved' });
+    // Empty stages are collapsed away below md (shown again from md up).
+    expect(screen.getByRole('region', { name: 'Offer' }).className).toContain('hidden');
+
+    // Expanded in a board column, the editor fields stack in one column.
+    fireEvent.click(within(savedColumn).getByRole('button', { name: /^Details/ }));
+    await within(savedColumn).findByLabelText('Job title');
+    expect(savedColumn.querySelector('.sm\\:grid-cols-2')).toBeNull();
+  });
+});
+
 describe('tracker list search', () => {
   it('filters applications by title or company as you type', async () => {
     await saveJob(createJob({ title: 'Accountant', company: 'Acme Ltd', status: 'applied' }));
