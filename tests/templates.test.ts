@@ -1,0 +1,46 @@
+import { existsSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { buildExampleResume, EXAMPLES } from '@/lib/examples/library';
+import { createSampleResume } from '@/lib/model/sample';
+import { FONT_IDS, TEMPLATE_IDS, designSchema, resumeSchema } from '@/lib/model/schema';
+import { buildDocument } from '@/lib/templates/document';
+import { TEMPLATES, TEMPLATE_LIST, designForTemplate } from '@/lib/templates/registry';
+
+describe('template registry', () => {
+  it('every template id has a definition with valid defaults', () => {
+    expect(TEMPLATE_LIST).toHaveLength(TEMPLATE_IDS.length);
+    for (const id of TEMPLATE_IDS) {
+      const template = TEMPLATES[id];
+      expect(template.id).toBe(id);
+      expect(FONT_IDS).toContain(template.defaults.fontId);
+      expect(template.defaults.accentColor).toMatch(/^#[0-9a-f]{6}$/);
+      expect(template.sectionOrder.length).toBeGreaterThan(0);
+      const design = designForTemplate(id, designSchema.parse({}));
+      expect(() => designSchema.parse(design)).not.toThrow();
+    }
+  });
+
+  it('every template renders a document and ships a gallery thumbnail', () => {
+    for (const id of TEMPLATE_IDS) {
+      const resume = createSampleResume(id);
+      resume.design = designForTemplate(id, resume.design);
+      expect(resumeSchema.parse(resume)).toBeTruthy();
+      const document = buildDocument(resume);
+      expect(document.blocks[0]?.type).toBe('header');
+      const thumb = fileURLToPath(new URL(`../public/templates/${id}.webp`, import.meta.url));
+      expect(existsSync(thumb)).toBe(true);
+      expect(statSync(thumb).size).toBeGreaterThan(1024);
+    }
+  });
+
+  it('examples that name a template start from that template', () => {
+    for (const example of EXAMPLES) {
+      if (!example.templateId) continue;
+      expect(buildExampleResume(example).design.templateId).toBe(example.templateId);
+    }
+    // The six newest templates are each demonstrated by a sample resume.
+    const shown = new Set(EXAMPLES.map((e) => e.templateId).filter(Boolean));
+    for (const id of ['bold', 'elegant', 'fresh', 'campus', 'warm', 'swiss'] as const) expect(shown.has(id)).toBe(true);
+  });
+});

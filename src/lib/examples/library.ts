@@ -6,7 +6,8 @@
  * examples to replace, never submit as written.
  */
 import { bullet, createItem, createResume, createSection } from '@/lib/model/factory';
-import type { Resume } from '@/lib/model/schema';
+import type { Resume, TemplateId } from '@/lib/model/schema';
+import { designForTemplate } from '@/lib/templates/registry';
 
 export interface ExampleExperience {
   title: string;
@@ -20,6 +21,8 @@ export interface ExampleResume {
   summary: string;
   experience: ExampleExperience[];
   skills: string[];
+  /** Template applied when starting from this example, so the gallery shows it in use. */
+  templateId?: TemplateId;
 }
 
 export const EXAMPLES: ExampleResume[] = [
@@ -175,6 +178,166 @@ export const EXAMPLES: ExampleResume[] = [
     ],
     skills: ['Phone & email support', 'Live chat', 'CRM ticketing', 'De-escalation', 'Order & billing queries', 'Written communication'],
   },
+  {
+    id: 'marketing-manager',
+    role: 'Marketing Manager',
+    category: 'Sales & Marketing',
+    templateId: 'bold',
+    summary:
+      'Marketing manager with 5 years running demand-generation and brand programmes for consumer and SME markets. Grew qualified leads by 64% year-on-year while cutting cost per lead by a third through channel testing and landing-page optimisation.',
+    experience: [
+      {
+        title: 'Marketing Manager',
+        bullets: [
+          'Grew qualified marketing leads by 64% year-on-year (from 380 to 620 per quarter) by testing 3 new acquisition channels',
+          'Cut average cost per lead by 32% by reallocating spend from underperforming ads to SEO and partnerships',
+          'Ran a 6-week product launch campaign that delivered 14,000 sign-ups against a 10,000 target',
+          'Built a weekly dashboard tracking conversion by channel, adopted by the sales team for pipeline reviews',
+        ],
+      },
+    ],
+    skills: ['Digital campaign planning', 'SEO & content strategy', 'Google Ads & Meta Ads', 'Marketing analytics (GA4)', 'Email marketing', 'Budget ownership', 'A/B testing'],
+  },
+  {
+    id: 'product-manager',
+    role: 'Product Manager',
+    category: 'Product',
+    templateId: 'swiss',
+    summary:
+      'Product manager with 4 years shipping B2B SaaS features used by 25,000+ accounts. Led a billing revamp that lifted trial-to-paid conversion by 9 points and reduced churn-related tickets by 40%.',
+    experience: [
+      {
+        title: 'Product Manager',
+        bullets: [
+          'Shipped a self-serve billing revamp used by 25,000+ accounts, lifting trial-to-paid conversion by 9 percentage points',
+          'Cut churn-related support tickets by 40% by fixing the top 5 failure points found in usability testing',
+          'Ran a 30-interview discovery sprint that reshaped the roadmap and removed 3 low-value features',
+          'Defined activation metrics and event tracking adopted across 4 product squads',
+        ],
+      },
+    ],
+    skills: ['Roadmapping', 'User research', 'SQL & funnels', 'A/B testing', 'Stakeholder management', 'Agile delivery', 'Pricing experiments'],
+  },
+  {
+    id: 'it-support',
+    role: 'IT Support Specialist',
+    category: 'Technology',
+    templateId: 'fresh',
+    summary:
+      'Former teacher turned IT support specialist with 2 years resolving hardware, account and software issues for a 600-person organisation. Known for patient explanations and clear documentation, with an 88% first-contact fix rate.',
+    experience: [
+      {
+        title: 'IT Support Specialist',
+        bullets: [
+          'Resolve 40–60 tickets daily (88% first-contact fix rate) across hardware, accounts and office applications',
+          'Rebuilt the onboarding checklist for 120 new joiners a year, cutting setup time from 2 days to half a day',
+          'Documented the 25 most common issues in a self-help knowledge base used by 600 staff',
+          'Bring 5 years of teaching experience to staff training sessions rated 4.9/5 by attendees',
+        ],
+      },
+    ],
+    skills: ['Microsoft 365', 'Windows & macOS support', 'Ticketing (Zendesk)', 'Account provisioning', 'Hardware troubleshooting', 'Technical writing', 'Staff training'],
+  },
+  {
+    id: 'nysc-graduate',
+    role: 'NYSC Corps Member',
+    category: 'Early Career',
+    templateId: 'campus',
+    summary:
+      'Recent B.Sc. Computer Science graduate (Second Class Upper) serving as a Mathematics and ICT teacher under NYSC. Built a computer-lab timetable used daily and taught 120 students to type and use spreadsheets confidently.',
+    experience: [
+      {
+        title: 'Mathematics & ICT Teacher (NYSC)',
+        bullets: [
+          'Teach Mathematics and ICT to 120 junior secondary students, maintaining an average class score of 74%',
+          'Set up a computer-lab schedule and 30-seat practical rotation so every student gets hands-on time weekly',
+          'Created free past-question revision packs used by 3 classes during terminal examinations',
+          'Volunteer-run coding club for 25 students, 8 of whom presented projects at the school open day',
+        ],
+      },
+    ],
+    skills: ['Classroom teaching', 'Microsoft Office', 'Basic Python', 'Lesson notes & marking', 'Student mentoring', 'Computer lab setup'],
+  },
+  {
+    id: 'content-writer',
+    role: 'Content Writer',
+    category: 'Creative & Media',
+    templateId: 'elegant',
+    summary:
+      'Content writer with 4 years producing articles, web copy and email campaigns for fintech and education brands. Published 300+ pieces averaging 4,200 monthly readers, with 3 articles ranking on page one for competitive keywords.',
+    experience: [
+      {
+        title: 'Content Writer',
+        bullets: [
+          'Published 300+ articles and landing pages averaging 4,200 monthly readers across client sites',
+          'Ranked 3 articles on page one for competitive keywords, lifting organic traffic by 38%',
+          'Wrote a 12-email onboarding series that improved day-7 activation by 14%',
+          'Interviewed 40+ subject-matter experts to produce accurate, quotable long-form guides',
+        ],
+      },
+    ],
+    skills: ['SEO writing', 'Long-form reporting', 'Email copywriting', 'WordPress', 'Editorial calendars', 'Interviewing', 'Proofreading'],
+  },
+  {
+    id: 'retail-sales-associate',
+    role: 'Retail Sales Associate',
+    category: 'Sales & Marketing',
+    templateId: 'warm',
+    summary:
+      'Retail sales associate with 3 years in high-footfall Lagos stores, consistently in the top quartile for conversion and basket size. Recognised twice as staff of the month for customer compliments and accurate stock handling.',
+    experience: [
+      {
+        title: 'Senior Sales Associate',
+        bullets: [
+          'Convert footfall at 31% against a store average of 24%, greeting and qualifying every customer within a minute',
+          'Grow average basket by 18% through confident add-on suggestions across 3,000+ transactions',
+          'Handle returns and complaints to resolution, keeping escalations below 2% of transactions',
+          'Train 6 new associates on product knowledge and the till system; all passed probation first time',
+        ],
+      },
+    ],
+    skills: ['Customer service', 'POS & cash handling', 'Product knowledge', 'Upselling', 'Stock counts', 'Complaint handling', 'Team training'],
+  },
+  {
+    id: 'civil-engineer',
+    role: 'Civil Engineer',
+    category: 'Engineering',
+    templateId: 'classic',
+    summary:
+      'Civil/structural engineer with 5 years on road, drainage and building projects from design to site supervision. Delivered a 2.4km drainage upgrade ₦18m under budget by value-engineering materials without compromising specifications.',
+    experience: [
+      {
+        title: 'Civil Engineer',
+        bullets: [
+          'Supervised site works for a 2.4km drainage upgrade completed 3 weeks early and ₦18m under budget',
+          'Checked structural drawings for 3 residential blocks, catching 14 specification clashes before construction',
+          'Managed 18 site staff and 6 subcontractors with zero lost-time injuries across 11 months',
+          'Introduced weekly progress reporting that cut client query response times from 5 days to 1',
+        ],
+      },
+    ],
+    skills: ['AutoCAD & Civil 3D', 'Structural calculations', 'Site supervision', 'Bill of quantities', 'Quantity surveying basics', 'HSE compliance', 'Project reporting'],
+  },
+  {
+    id: 'graphic-designer',
+    role: 'Graphic Designer',
+    category: 'Design',
+    templateId: 'creative',
+    summary:
+      'Graphic designer with 4 years crafting brand identities, marketing collateral and social templates for SMEs and agencies. Designed a rebrand associated with a 27% lift in weekend footfall for a retail client.',
+    experience: [
+      {
+        title: 'Graphic Designer',
+        bullets: [
+          'Designed 3 complete brand identities (logo, palette, guidelines) adopted by growing SMEs',
+          'Produced 200+ social and print assets a year to tight deadlines with a first-proof approval rate of 92%',
+          'Rebranded a retail client whose weekend footfall rose 27% in the quarter after launch',
+          'Built reusable template kits that cut routine design turnaround from 2 days to 4 hours',
+        ],
+      },
+    ],
+    skills: ['Adobe Photoshop & Illustrator', 'Brand identity', 'Print preparation', 'Social media design', 'Typography', 'Template systems', 'Client presentation'],
+  },
 ];
 
 export function buildExampleResume(example: ExampleResume): Resume {
@@ -199,9 +362,11 @@ export function buildExampleResume(example: ExampleResume): Resume {
   }
   sections.push(skills);
 
-  return createResume({
+  const resume = createResume({
     name: `${example.role} example`,
     profile: { headline: example.role },
     sections,
   });
+  if (example.templateId) resume.design = designForTemplate(example.templateId, resume.design);
+  return resume;
 }
