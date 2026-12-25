@@ -25,19 +25,19 @@ const renderLibrary = (bankedTexts: ReadonlySet<string> = new Set(), onSave = vi
 describe('bullet library UI', () => {
   it('shows library bullets with counts, then narrows by search words and category', async () => {
     renderLibrary();
-    expect(await screen.findByText(/Showing 172 of 172 bullet examples/)).toBeTruthy();
+    expect(await screen.findByText(/Showing 228 of 228 bullet examples/)).toBeTruthy();
     expect(screen.getByText(/Reconciled 200\+ supplier accounts/)).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('Search library bullets'), { target: { value: 'discord 85,000' } });
-    await waitFor(() => expect(screen.getByText(/Showing 1 of 172 bullet examples/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Showing 1 of 228 bullet examples/)).toBeTruthy());
     expect(screen.getByText(/Discord community from 2,000 to 85,000/)).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('Search library bullets'), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: /Web3 \(20\)/ }));
-    await waitFor(() => expect(screen.getByText(/Showing 20 of 172 bullet examples/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Showing 20 of 228 bullet examples/)).toBeTruthy());
 
     fireEvent.click(screen.getByRole('button', { name: /Clear filters/ }));
-    await waitFor(() => expect(screen.getByText(/Showing 172 of 172 bullet examples/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Showing 228 of 228 bullet examples/)).toBeTruthy());
   });
 
   it('saves a bullet to the bank and reflects already-banked state', async () => {

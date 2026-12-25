@@ -13,7 +13,7 @@ export interface ExtractedDocument {
   scanned?: boolean;
 }
 
-export const BULLET_PATTERN = /^\s*(?:[•●▪■◦‣⁃∙○◆▶➤✓✔»›\uf0b7\uf0a7\uf076\uf0d8]|[-–*](?=\s))\s*/;
+export const BULLET_PATTERN = /^\s*(?:[•●▪■◦‣⁃∙○◆▶➤✓✔»›\uf0b7\uf0a7\uf076\uf0d8]|[-–*](?=\s)|>(?=\s))\s*/;
 
 export function toLine(raw: string, kind: ImportedLine['kind'] = 'text'): ImportedLine {
   const stripped = raw.replace(BULLET_PATTERN, '');

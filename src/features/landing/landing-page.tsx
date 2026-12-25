@@ -53,7 +53,7 @@ const FEATURES: { icon: LucideIcon; title: string; children: string }[] = [
     icon: Bookmark,
     title: 'Bullet Bank & Library',
     children:
-      'Keep your proven achievement lines ready to reuse, and borrow from 170+ tested bullets drawn from the role examples.',
+      'Keep your proven achievement lines ready to reuse, and borrow from 220+ tested bullets drawn from the role examples.',
   },
   {
     icon: Mail,
@@ -73,7 +73,7 @@ const STEPS: { title: string; children: string }[] = [
   {
     title: 'Build',
     children:
-      'Start from a template, import your existing CV (PDF, Word, photo or LinkedIn), or begin from one of 43 complete role examples.',
+      `Start from a template, import your existing CV (PDF, Word, photo or LinkedIn), or begin from one of ${EXAMPLES.length} complete role examples.`,
   },
   {
     title: 'Check & tailor',

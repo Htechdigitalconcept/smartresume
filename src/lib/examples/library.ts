@@ -2747,6 +2747,491 @@ export const EXAMPLES: ExampleResume[] = [
       portfolio: 'your-portfolio.com',
     },
   },
+  {
+    id: 'mechanical-engineer',
+    role: 'Mechanical Engineer',
+    category: 'Engineering',
+    templateId: 'technical',
+    summary:
+      'Mechanical engineer with 5 years in manufacturing and plant maintenance, keeping 120+ production machines running at 94% availability. Cut unplanned downtime by 38% through preventive maintenance and root-cause analysis on recurring failures.',
+    experience: [
+      {
+        title: 'Mechanical Engineer',
+        bullets: [
+          'Lead preventive maintenance for 120+ production machines, lifting plant availability from 81% to 94% in 18 months',
+          'Investigate recurring breakdowns with root-cause analysis, cutting generator faults by 42% within a quarter',
+          'Supervise a team of 8 technicians and welders, scheduling shifts that halved overtime costs',
+          'Manage spare-parts inventory worth ₦85m, reducing stock-out stoppages by 60%',
+        ],
+      },
+      {
+        title: 'Maintenance Engineer',
+        bullets: [
+          'Service pumps, compressors and conveyor systems to planned schedules across two production lines',
+          'Fabricate jigs and machine guards, cutting changeover time on the bottling line by 25%',
+          'Record maintenance hours in a CMMS, improving planned-work completion from 70% to 96%',
+          'Support safety audits that closed 140 findings without a lost-time injury in 2 years',
+        ],
+      },
+    ],
+    skills: [
+      'Plant & preventive maintenance',
+      'Root-cause analysis',
+      'AutoCAD & SolidWorks',
+      'Pneumatics & hydraulics',
+      'CMMS (computerised maintenance)',
+      'Welding & fabrication oversight',
+      'HSE safety compliance',
+      'Team leadership',
+    ],
+    education: [
+      {
+        degree: 'B.Eng',
+        field: 'Mechanical Engineering',
+        school: 'University of Benin',
+        location: 'Benin City, Edo',
+        grade: 'Second Class Upper',
+        start: '2013',
+        end: '2018',
+        bullets: [
+          'Final-year project: design and fabrication of a pedal-powered maize thresher adopted by a local cooperative',
+        ],
+      },
+    ],
+    certifications: [
+      {
+        name: 'Registered Engineer',
+        issuer: 'Council for the Regulation of Engineering in Nigeria (COREN)',
+        date: '2019',
+      },
+      {
+        name: 'HSE Level 3 Certification',
+        issuer: 'Institute of Safety Professionals of Nigeria (ISPON)',
+        date: '2021',
+      },
+    ],
+    languages: [
+      { name: 'English', level: 'Fluent' },
+      { name: 'Igbo', level: 'Native' },
+    ],
+    nysc: 'completed',
+    nyscYear: '2019',
+  },
+  {
+    id: 'bank-officer',
+    role: 'Bank Officer',
+    category: 'Finance',
+    templateId: 'meridian',
+    summary:
+      'Retail bank officer with 4 years growing deposits and lending for individuals and SMEs. Grew a savings book by 1,800 accounts in one year while keeping the loan portfolio’s non-performing rate below 2%.',
+    experience: [
+      {
+        title: 'Bank Officer',
+        bullets: [
+          'Grow current and savings accounts by 1,800 in 12 months through market activations and referral drives',
+          'Appraise and process SME and personal loans worth ₦240m, holding non-performing loans below 2%',
+          'Cross-sell savings, cards and mobile banking to 95% of new account holders',
+          'Resolve customer complaints within 24 hours, lifting branch satisfaction scores by 14 points',
+        ],
+      },
+      {
+        title: 'Banking Associate',
+        bullets: [
+          'Process daily cash transactions averaging ₦35m with zero shortages in 18 months',
+          'Open 600+ accounts with full KYC and BVN checks, passing two internal audits without findings',
+          'Teach new staff core-banking (Finacle) procedures, cutting onboarding errors by half',
+          'Support cash-up and CBN returns, closing every month-end within the deadline',
+        ],
+      },
+    ],
+    skills: [
+      'Retail & SME banking',
+      'Credit appraisal',
+      'Deposit mobilisation',
+      'KYC & AML compliance',
+      'Customer relationship management',
+      'Cross-selling',
+      'Finacle core banking',
+      'Cash management',
+    ],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Economics',
+        school: 'University of Lagos',
+        location: 'Akoka, Lagos',
+        grade: 'Second Class Upper',
+        start: '2016',
+        end: '2020',
+        bullets: ['Final-year project on mobile-money adoption among market traders in Lagos'],
+      },
+    ],
+    certifications: [
+      {
+        name: 'Associate of the Chartered Institute of Bankers of Nigeria (ACIB)',
+        issuer: 'Chartered Institute of Bankers of Nigeria (CIBN)',
+        date: '2022',
+      },
+    ],
+    languages: [
+      { name: 'English', level: 'Fluent' },
+      { name: 'Yoruba', level: 'Native' },
+    ],
+    nysc: 'completed',
+    nyscYear: '2021',
+  },
+  {
+    id: 'procurement-officer',
+    role: 'Procurement Officer',
+    category: 'Operations',
+    templateId: 'ledger',
+    summary:
+      'Procurement officer with 5 years sourcing raw materials and services for manufacturing and logistics. Reduced annual purchase spend by 14% (₦120m) through competitive tendering and supplier renegotiation.',
+    experience: [
+      {
+        title: 'Procurement Officer',
+        bullets: [
+          'Run tendering for 60+ suppliers a year, saving ₦120m (14% of spend) through competition and renegotiation',
+          'Buy ₦900m of raw materials annually on SAP, keeping stock-outs below 2% of production days',
+          'Audit 25 key suppliers on quality and delivery, exiting the worst performers and cutting rejects by 38%',
+          'Negotiate payment terms that improved working capital by ₦45m without supply disputes',
+        ],
+      },
+      {
+        title: 'Assistant Procurement Officer',
+        bullets: [
+          'Raise and track 300+ purchase orders a month, matching invoices to goods-received notes before payment',
+          'Maintain the approved-vendor list and price library used across three plants',
+          'Chase overdue deliveries daily by phone and email, improving on-time delivery from 78% to 91%',
+          'File tender documents for audit, passing two external audits with no procurement findings',
+        ],
+      },
+    ],
+    skills: [
+      'Strategic sourcing',
+      'Tendering & RFQ management',
+      'Supplier negotiation',
+      'SAP procurement (MM)',
+      'Inventory control',
+      'Contract management',
+      'Spend & cost analysis',
+      'Vendor evaluation',
+    ],
+    education: [
+      {
+        degree: 'HND',
+        field: 'Purchasing and Supply',
+        school: 'Yaba College of Technology',
+        location: 'Yaba, Lagos',
+        grade: 'Upper Credit',
+        start: '2015',
+        end: '2019',
+      },
+    ],
+    certifications: [
+      {
+        name: 'CIPS Level 4 Diploma in Procurement and Supply',
+        issuer: 'Chartered Institute of Procurement & Supply',
+        date: '2022',
+      },
+    ],
+    languages: [
+      { name: 'English', level: 'Fluent' },
+      { name: 'Hausa', level: 'Conversational' },
+    ],
+    nysc: 'completed',
+    nyscYear: '2020',
+  },
+  {
+    id: 'hr-manager',
+    role: 'Human Resources Manager',
+    category: 'Human Resources',
+    templateId: 'heritage',
+    summary:
+      'Human resources manager with 7 years across manufacturing and services, supporting a workforce of about 400. Cut attrition by 35% and halved hiring time by rebuilding onboarding and performance reviews.',
+    experience: [
+      {
+        title: 'Human Resources Manager',
+        bullets: [
+          'Lead HR for 400 staff across two sites — payroll, contracts, discipline and welfare',
+          'Cut voluntary attrition by 35% in a year with structured onboarding, stay interviews and supervisor coaching',
+          'Reduce average time-to-fill from 45 to 21 days using talent pools and referral bonuses',
+          'Roll out a quarterly performance system adopted by 92% of line managers',
+        ],
+      },
+      {
+        title: 'Human Resources Officer',
+        bullets: [
+          'Run recruitment that hired 180 employees in a year across factory and office roles',
+          'Process payroll for 250 staff with zero salary errors in 14 consecutive months',
+          'Design induction training completed by 300 new hires, lifting 90-day retention to 88%',
+          'Resolve grievances and disciplinary cases within policy timelines',
+        ],
+      },
+    ],
+    skills: [
+      'Talent acquisition',
+      'HR policy & contracts',
+      'Performance management',
+      'Payroll & HRIS',
+      'Employee relations',
+      'Training & development',
+      'Nigerian labour law',
+      'HR analytics',
+    ],
+    education: [
+      {
+        degree: 'B.Sc',
+        field: 'Psychology',
+        school: 'University of Ibadan',
+        location: 'Ibadan, Oyo',
+        grade: 'Second Class Upper',
+        start: '2012',
+        end: '2016',
+      },
+    ],
+    certifications: [
+      {
+        name: 'Member, Chartered Institute of Personnel Management of Nigeria (MCIPM)',
+        issuer: 'CIPM Nigeria',
+        date: '2019',
+      },
+      {
+        name: 'Associate Member',
+        issuer: 'Nigeria Institute of Management (NIM)',
+        date: '2018',
+      },
+    ],
+    awards: [
+      {
+        title: 'Best HR Team Lead 2023',
+        issuer: 'Internal staff awards',
+        date: '2023',
+        description: 'Recognised for retention and hiring improvements',
+      },
+    ],
+    languages: [
+      { name: 'English', level: 'Fluent' },
+      { name: 'Yoruba', level: 'Native' },
+    ],
+    nysc: 'completed',
+    nyscYear: '2017',
+  },
+  {
+    id: 'security-officer',
+    role: 'Security Officer',
+    category: 'Security',
+    templateId: 'slate',
+    summary:
+      'Security officer with 6 years protecting logistics facilities and corporate sites. Supervise 25 guards across three locations and cut recorded theft incidents by 60% with access control and CCTV discipline.',
+    experience: [
+      {
+        title: 'Security Officer',
+        bullets: [
+          'Supervise 25 guards across three sites, rostering patrols, gate duties and night shifts',
+          'Cut theft and shrinkage incidents by 60% in a year with visitor vetting, bag checks and CCTV review',
+          'Lead the response to 40+ incidents — intrusions, accidents and medical emergencies — with clear incident reports',
+          'Train new guards on access control, search procedures and customer-facing conduct',
+        ],
+      },
+      {
+        title: 'Security Supervisor',
+        bullets: [
+          'Run daily gate operations for 800+ vehicle and staff movements at a distribution centre',
+          'Investigate 30+ cases of stock loss, recovering goods worth ₦6m and supporting disciplinary outcomes',
+          'Conduct quarterly emergency drills — fire evacuation and first response — for 120 staff',
+          'Report security risks to management weekly, closing 90% of raised actions within 30 days',
+        ],
+      },
+    ],
+    skills: [
+      'Access control & gate operations',
+      'CCTV monitoring',
+      'Patrol & incident reporting',
+      'Emergency response',
+      'Guard supervision',
+      'First aid',
+      'Loss prevention',
+      'Report writing',
+    ],
+    education: [
+      {
+        degree: 'National Diploma',
+        field: 'Public Administration',
+        school: 'Kaduna Polytechnic',
+        location: 'Kaduna, Kaduna',
+        start: '2016',
+        end: '2018',
+      },
+    ],
+    certifications: [
+      {
+        name: 'Licensed Private Security Practitioner',
+        issuer: 'Nigeria Security and Civil Defence Corps (NSCDC)',
+        date: '2019',
+      },
+      {
+        name: 'First Aid & CPR Certification',
+        issuer: 'Nigerian Red Cross Society',
+        date: '2022',
+      },
+    ],
+    languages: [
+      { name: 'English', level: 'Fluent' },
+      { name: 'Hausa', level: 'Native' },
+    ],
+    nysc: 'completed',
+    nyscYear: '2019',
+  },
+  {
+    id: 'medical-lab-scientist',
+    role: 'Medical Laboratory Scientist',
+    category: 'Healthcare',
+    templateId: 'public',
+    summary:
+      'Registered medical laboratory scientist with 4 years in hospital diagnostics, running about 300 samples a day. Strengthened quality control so repeat testing fell by 22% and results met clinicians’ turnaround targets.',
+    experience: [
+      {
+        title: 'Medical Laboratory Scientist',
+        bullets: [
+          'Process 300+ samples daily across haematology, chemistry and serology with results inside target turnaround',
+          'Run daily internal quality control (Westgard rules); repeat runs fell by 22% after recalibration discipline',
+          'Perform malaria, TB and HIV testing for donor-funded programmes covering 12,000 patients a year',
+          'Maintain and troubleshoot bench analysers, cutting machine downtime by a third',
+        ],
+      },
+      {
+        title: 'Medical Laboratory Intern',
+        bullets: [
+          'Complete a 12-month internship rotating through haematology, microbiology and blood bank',
+          'Screen 5,000+ blood units for transfusion safety, with accurate labelling and group records',
+          'Assist in a community hepatitis-B screening outreach that tested 900 residents',
+          'Keep specimen registers and results books complete for teaching-hospital audits',
+        ],
+      },
+    ],
+    skills: [
+      'Haematology',
+      'Clinical chemistry',
+      'Microbiology',
+      'Serology & ELISA',
+      'Quality control (Westgard)',
+      'Laboratory safety & waste',
+      'Result validation',
+      'Specimen management',
+    ],
+    education: [
+      {
+        degree: 'B.MLS',
+        field: 'Medical Laboratory Science',
+        school: 'University of Jos',
+        location: 'Jos, Plateau',
+        start: '2015',
+        end: '2019',
+      },
+    ],
+    certifications: [
+      {
+        name: 'Registered Medical Laboratory Scientist',
+        issuer: 'Medical Laboratory Science Council of Nigeria (MLSCN)',
+        date: '2020',
+      },
+    ],
+    volunteer: [
+      {
+        title: 'Volunteer Laboratory Scientist',
+        organization: 'Community health screening outreach',
+        location: 'Jos, Plateau',
+        start: '2021',
+        end: '2023',
+        bullets: [
+          'Tested blood pressure, blood group and genotype for 700+ residents at screening camps',
+          'Counselled patients on results and directed abnormal cases to hospital follow-up',
+        ],
+      },
+    ],
+    languages: [
+      { name: 'English', level: 'Fluent' },
+      { name: 'Hausa', level: 'Conversational' },
+    ],
+    nysc: 'completed',
+    nyscYear: '2020',
+  },
+  {
+    id: 'video-editor',
+    role: 'Video Editor',
+    category: 'Creative & Media',
+    templateId: 'aurora',
+    summary:
+      'Video editor with 4 years turning raw footage into ads and social content for fintech, e-commerce and entertainment brands. Edit 40+ videos a month; lifted average YouTube retention by 31% through pacing and hooks.',
+    experience: [
+      {
+        title: 'Video Editor',
+        bullets: [
+          'Lead editor on campaigns for 25+ brands, delivering 40+ videos a month from brief to final export',
+          'Lift average YouTube retention by 31% by re-cutting openers, captions and pattern interrupts',
+          'Build motion-graphics templates in After Effects that cut repeat ad production time by half',
+          'Colour-grade and mix audio to broadcast-ready standard under 24-hour turnarounds',
+        ],
+      },
+      {
+        title: 'Freelance Video Editor',
+        bullets: [
+          'Edit wedding films, music videos and business promos for 60+ paying clients in 2 years',
+          'Create short-form edits for TikTok and Instagram Reels averaging 150,000 views each',
+          'Manage client revisions calmly by email and WhatsApp, keeping a 5-star average rating',
+          'Deliver 300+ projects priced from ₦50,000, with repeat clients providing 70% of work',
+        ],
+      },
+    ],
+    skills: [
+      'Adobe Premiere Pro',
+      'After Effects & motion graphics',
+      'Colour grading',
+      'Sound design & mixing',
+      'Short-form video (Reels/TikTok)',
+      'Storyboarding',
+      'Captioning & accessibility',
+      'Client communication',
+    ],
+    education: [
+      {
+        degree: 'B.A',
+        field: 'Mass Communication',
+        school: 'University of Nigeria Nsukka',
+        location: 'Nsukka, Enugu',
+        grade: 'Second Class Upper',
+        start: '2017',
+        end: '2021',
+      },
+    ],
+    certifications: [
+      {
+        name: 'Adobe Certified Professional — Premiere Pro',
+        issuer: 'Adobe',
+        date: '2023',
+      },
+    ],
+    projects: [
+      {
+        name: 'Fintech app launch campaign',
+        role: 'Lead editor',
+        link: 'your-portfolio.com',
+        technologies: ['Premiere Pro', 'After Effects'],
+        bullets: [
+          'Edited a 45-second launch film and 12 cutdowns for social ads',
+          'Campaign reached 2.1m views and helped pass 100,000 downloads in launch month',
+        ],
+      },
+    ],
+    languages: [
+      { name: 'English', level: 'Fluent' },
+      { name: 'Igbo', level: 'Native' },
+    ],
+    links: {
+      portfolio: 'your-portfolio.com',
+    },
+  },
 ];
 
 export function buildExampleResume(example: ExampleResume): Resume {
