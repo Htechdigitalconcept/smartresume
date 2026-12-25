@@ -106,6 +106,11 @@ export async function startMockSupabase() {
       const query = `select ${columns(params.get('select') ?? '*')} from public.documents${sql} order by ${order.join(', ')} limit ${limit} offset ${offset}`;
       return [200, (await as(user?.id, (tx) => tx.query(query, values))).rows];
     }
+    if (method === 'HEAD') {
+      // supabase-js count queries: the total travels in content-range, like PostgREST.
+      const counted = await as(user?.id, (tx) => tx.query(`select count(*)::int as n from public.documents${sql}`, values));
+      return [200, undefined, { 'content-range': `*/${counted.rows[0].n}` }];
+    }
     if (method === 'DELETE') {
       await as(user?.id, (tx) => tx.query(`delete from public.documents${sql}`, values));
       return [204];
@@ -132,7 +137,7 @@ export async function startMockSupabase() {
   const server = createServer(async (req, res) => {
     const headers = {
       'access-control-allow-origin': '*',
-      'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+      'access-control-allow-methods': 'GET, POST, PATCH, DELETE, HEAD, OPTIONS',
       'access-control-allow-headers': req.headers['access-control-request-headers'] ?? '*',
     };
     if (req.method === 'OPTIONS') return res.writeHead(204, headers).end();
@@ -142,12 +147,14 @@ export async function startMockSupabase() {
       const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : undefined;
       const url = new URL(req.url, 'http://mock');
       const token = req.headers.authorization?.replace(/^Bearer /, '');
-      const [status, reply] = url.pathname.startsWith('/auth/v1/')
+      const [status, reply, extra] = url.pathname.startsWith('/auth/v1/')
         ? await auth(url.pathname.slice('/auth/v1/'.length), body, token)
         : url.pathname === '/rest/v1/documents'
           ? await documents(req.method, url.searchParams, body, sessions.get(token))
           : [404, { message: `Unsupported path ${url.pathname}` }];
-      res.writeHead(status, { ...headers, 'content-type': 'application/json' }).end(reply === undefined ? '' : JSON.stringify(reply));
+      res
+        .writeHead(status, { ...headers, 'content-type': 'application/json', ...(extra ?? {}) })
+        .end(reply === undefined ? '' : JSON.stringify(reply));
     } catch (error) {
       console.error('mock supabase:', error.message);
       res.writeHead(400, { ...headers, 'content-type': 'application/json' }).end(JSON.stringify({ message: error.message, code: error.code }));
