@@ -1,8 +1,9 @@
 import { Link } from 'react-router';
 import { Field, Input, Select } from '@/components/ui/form';
 import { useStored } from '@/hooks/use-stored';
-import { CAREER_LEVELS, type CareerLevel, type Target } from '@/lib/model/schema';
+import { CAREER_LEVELS, TARGET_COUNTRIES, type CareerLevel, type Target, type TargetCountry } from '@/lib/model/schema';
 import { listJobs } from '@/lib/storage/repo';
+import { COUNTRY_LABELS } from '@/lib/target/country';
 
 export const LEVEL_LABELS: Record<CareerLevel, string> = {
   student: 'Student',
@@ -63,6 +64,17 @@ export function TargetForm({ target, onChange }: { target: Target; onChange: (pa
               {CAREER_LEVELS.map((level) => (
                 <option key={level} value={level}>
                   {LEVEL_LABELS[level]}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Field label="Target country (Japa mode)" hint="Tailors the market-fit guidance in Resume check. It does not appear on your resume.">
+          {(a11y) => (
+            <Select {...a11y} value={target.country} onChange={(e) => onChange({ country: e.target.value as TargetCountry })}>
+              {TARGET_COUNTRIES.map((country) => (
+                <option key={country} value={country}>
+                  {COUNTRY_LABELS[country]}
                 </option>
               ))}
             </Select>

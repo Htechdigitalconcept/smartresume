@@ -68,6 +68,10 @@ export type FontId = (typeof FONT_IDS)[number];
 export const CAREER_LEVELS = ['student', 'entry', 'mid', 'senior', 'lead', 'executive', 'career-change'] as const;
 export type CareerLevel = (typeof CAREER_LEVELS)[number];
 
+/** Where the resume is aimed — drives "Japa mode" market-fit guidance in Resume check. */
+export const TARGET_COUNTRIES = ['NG', 'UK', 'US', 'CA'] as const;
+export type TargetCountry = (typeof TARGET_COUNTRIES)[number];
+
 export const bulletSchema = z.object({ id, text });
 export type Bullet = z.infer<typeof bulletSchema>;
 
@@ -234,6 +238,7 @@ export const targetSchema = z.object({
   role: text,
   industry: text,
   level: z.enum([...CAREER_LEVELS, '']).default(''),
+  country: z.enum(TARGET_COUNTRIES).default('NG'),
   jobId: text,
 });
 export type Target = z.infer<typeof targetSchema>;
