@@ -158,8 +158,27 @@ export async function signUpWithPassword(email: string, password: string): Promi
   return data.session ? 'session' : 'confirm';
 }
 
-/** Hands the browser over to Google; the session arrives back through onAuthStateChange. */
+const GOOGLE_NOT_ENABLED = 'Google sign-in isn’t enabled on this site yet. Use email and password below.';
+
+/**
+ * Hands the browser over to Google; the session arrives back through onAuthStateChange.
+ * signInWithOAuth navigates away immediately, so when the provider is switched off in
+ * Supabase the user would land on a raw JSON error page — ask first, and fail politely
+ * inside the popup instead. An inconclusive check (offline, odd response) falls through
+ * to the redirect, which is the pre-existing behaviour.
+ */
 export async function signInWithGoogle() {
+  if (syncConfig) {
+    try {
+      const settings = await fetch(`${syncConfig.url}/auth/v1/settings`, { headers: { apikey: syncConfig.key } });
+      if (settings.ok) {
+        const body = (await settings.json()) as { external?: Record<string, unknown> };
+        if (body.external && body.external.google !== true) throw new Error(GOOGLE_NOT_ENABLED);
+      }
+    } catch (error) {
+      if (error instanceof Error && error.message === GOOGLE_NOT_ENABLED) throw error;
+    }
+  }
   const { supabase } = await load();
   const { error } = await supabase().auth.signInWithOAuth({
     provider: 'google',

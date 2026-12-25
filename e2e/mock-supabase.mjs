@@ -87,6 +87,7 @@ export async function startMockSupabase() {
   }
 
   async function auth(path, body, token) {
+    if (path === 'settings') return [200, { external: { email: true, google: false } }];
     if (path === 'signup') {
       passwords.set(body.email, body.password);
       return [200, session(await userFor(body.email))];
