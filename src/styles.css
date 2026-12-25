@@ -24,6 +24,7 @@
   --animate-hero-card: hero-card 2.8s ease-in-out both;
   --animate-hero-progress: hero-progress 3.2s linear both;
   --animate-hero-ring: hero-ring 1.1s ease-out 0.35s both;
+  --animate-marquee: marquee 36s linear infinite;
 
   @keyframes fade-in {
     from {
@@ -90,6 +91,11 @@
     }
     to {
       stroke-dashoffset: 8;
+    }
+  }
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
     }
   }
 }
