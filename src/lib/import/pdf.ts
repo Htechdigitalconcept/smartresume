@@ -59,7 +59,11 @@ export async function renderPdfPages(data: Uint8Array, maxPages: number): Promis
   try {
     for (let n = 1; n <= Math.min(pdf.numPages, maxPages); n++) {
       const page = await pdf.getPage(n);
-      const viewport = page.getViewport({ scale: 1800 / page.getViewport({ scale: 1 }).width });
+      const natural = page.getViewport({ scale: 1 });
+      // Fit inside a 1800×3600 box: a page with a monstrous aspect ratio must
+      // not force a gigapixel canvas (and a frozen tab) when recognised.
+      const scale = Math.min(1800 / Math.max(1, natural.width), 3600 / Math.max(1, natural.height));
+      const viewport = page.getViewport({ scale });
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(viewport.width);
       canvas.height = Math.round(viewport.height);

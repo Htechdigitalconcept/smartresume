@@ -32,6 +32,15 @@ describe('shareable resume links', () => {
     expect(await decodeResumeLink('r.' + wrongSections)).toBeNull();
   });
 
+  it('refuses structurally absurd resumes (section flood)', async () => {
+    const flooded = {
+      ...resume,
+      sections: Array.from({ length: 150 }, (_, i) => ({ ...resume.sections[0], id: `s${i}` })),
+    };
+    const payload = 'r.' + btoa(JSON.stringify(flooded)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+    expect(await decodeResumeLink(payload)).toBeNull();
+  });
+
   it('refuses a gzip bomb instead of expanding it without bound', async () => {
     const stream = new CompressionStream('gzip');
     const writer = stream.writable.getWriter();

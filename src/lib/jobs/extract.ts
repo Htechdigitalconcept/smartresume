@@ -31,18 +31,25 @@ const ENTITIES: Record<string, string> = {
 };
 
 export function decodeEntities(input: string): string {
+  // Out-of-range code points (&#x110000;) must not throw on hostile pages.
+  const fromCode = (m: string, n: number) =>
+    Number.isInteger(n) && n >= 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : m;
   return input
-    .replace(/&#x([0-9a-f]+);/gi, (_m, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16)))
-    .replace(/&#(\d+);/g, (_m, dec: string) => String.fromCodePoint(Number.parseInt(dec, 10)))
+    .replace(/&#x([0-9a-f]+);/gi, (m, hex: string) => fromCode(m, Number.parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (m, dec: string) => fromCode(m, Number.parseInt(dec, 10)))
     .replace(/&([a-z][a-z0-9]*);/gi, (m, name: string) => ENTITIES[name.toLowerCase()] ?? m);
 }
 
-const asText = (value: unknown): string => {
+/** Depth-capped: crafted JSON-LD nested 20k deep must not overflow the stack. */
+const MAX_DEPTH = 32;
+
+const asText = (value: unknown, depth = 0): string => {
+  if (depth > MAX_DEPTH) return '';
   if (typeof value === 'string') return value;
-  if (Array.isArray(value)) return value.map(asText).filter(Boolean).join(' ');
+  if (Array.isArray(value)) return value.map((v) => asText(v, depth + 1)).filter(Boolean).join(' ');
   if (value && typeof value === 'object') {
     const record = value as Record<string, unknown>;
-    return asText(record.name ?? record.text ?? '');
+    return asText(record.name ?? record.text ?? '', depth + 1);
   }
   return '';
 };
@@ -53,24 +60,46 @@ const clean = (text: string): string =>
     .trim()
     .slice(0, MAX_JOB_TEXT);
 
+/**
+ * The contents of every JSON-LD script block, found with a linear scan.
+ * (A lazy regex over an attacker-controlled 2 MB page is quadratic when
+ * closing tags are missing — measured at ~1 minute of CPU per request.)
+ */
+function ldJsonBlocks(html: string): string[] {
+  const blocks: string[] = [];
+  const lower = html.toLowerCase();
+  let i = 0;
+  for (;;) {
+    const start = lower.indexOf('<script', i);
+    if (start === -1) break;
+    const gt = html.indexOf('>', start);
+    if (gt === -1) break;
+    const close = lower.indexOf('</script', gt);
+    if (close === -1) break;
+    if (/type\s*=\s*["']application\/ld\+json["']/.test(lower.slice(start, gt))) blocks.push(html.slice(gt + 1, close));
+    i = close + 9;
+  }
+  return blocks;
+}
+
 /** JobPosting JSON-LD, shaped {"@type":"JobPosting", title, hiringOrganization, description}. */
 export function jobFromJsonLd(html: string): ExtractedJob | null {
-  const blocks = [...html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
-  for (const [, raw] of blocks) {
+  for (const raw of ldJsonBlocks(html)) {
     let parsed: unknown;
     try {
-      parsed = JSON.parse(raw!.trim());
+      parsed = JSON.parse(raw.trim());
     } catch {
       continue;
     }
     const candidates: Record<string, unknown>[] = [];
-    const collect = (value: unknown) => {
-      if (Array.isArray(value)) value.forEach(collect);
+    const collect = (value: unknown, depth = 0) => {
+      if (depth > MAX_DEPTH) return;
+      if (Array.isArray(value)) value.forEach((v) => collect(v, depth + 1));
       else if (value && typeof value === 'object') {
         const record = value as Record<string, unknown>;
         const type = record['@type'];
         if (type === 'JobPosting' || (Array.isArray(type) && type.includes('JobPosting'))) candidates.push(record);
-        if (record['@graph']) collect(record['@graph']);
+        if (record['@graph']) collect(record['@graph'], depth + 1);
       }
     };
     collect(parsed);
@@ -89,11 +118,53 @@ export function jobFromJsonLd(html: string): ExtractedJob | null {
 
 const BLOCK_TAGS = /<\/(p|div|li|tr|h[1-6]|section|article|br|blockquote)>/gi;
 
+const STRIPPED_TAGS = new Set(['script', 'style', 'nav', 'header', 'footer', 'form', 'noscript', 'svg', 'iframe']);
+
+/**
+ * Removes comments and whole script/style/nav/etc. elements in one linear
+ * pass. The previous regex pair was quadratic on pages with unclosed tags
+ * (measured: 52 s for scripts, 109 s for comments on a ~1.6 MB hostile page).
+ * An unclosed stripped element swallows the rest of the page, matching how
+ * browsers treat <script> content.
+ */
+function stripBlocks(html: string): string {
+  const lower = html.toLowerCase();
+  let out = '';
+  let i = 0;
+  for (;;) {
+    const lt = html.indexOf('<', i);
+    if (lt === -1) return out + html.slice(i);
+    out += html.slice(i, lt);
+    if (html.startsWith('<!--', lt)) {
+      const end = html.indexOf('-->', lt + 4);
+      if (end === -1) return out;
+      i = end + 3;
+      continue;
+    }
+    let j = lt + 1;
+    if (html[j] === '/') j++;
+    let name = '';
+    while (j < html.length && /[a-z]/i.test(html[j]!)) {
+      name += lower[j];
+      j++;
+    }
+    if (name && STRIPPED_TAGS.has(name) && html[lt + 1] !== '/') {
+      out += ' ';
+      const close = lower.indexOf(`</${name}`, j);
+      if (close === -1) return out;
+      const gt = html.indexOf('>', close);
+      if (gt === -1) return out;
+      i = gt + 1;
+      continue;
+    }
+    out += '<';
+    i = lt + 1;
+  }
+}
+
 export function htmlToText(html: string): string {
   return decodeEntities(
-    html
-      .replace(/<!--[\s\S]*?-->/g, ' ')
-      .replace(/<(script|style|nav|header|footer|form|noscript|svg|iframe)[\s\S]*?<\/\1>/gi, ' ')
+    stripBlocks(html)
       .replace(/<br\s*\/?>/gi, '\n')
       .replace(BLOCK_TAGS, '\n')
       .replace(/<[^>]+>/g, ' '),

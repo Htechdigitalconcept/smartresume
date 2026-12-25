@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { extractJob, htmlToText, jobFromJsonLd } from '@/lib/jobs/extract';
+import { decodeEntities, extractJob, htmlToText, jobFromJsonLd } from '@/lib/jobs/extract';
 import { fetchJobPage, isPrivateHost, validateJobUrl } from '@/lib/jobs/fetch';
 
 const jsonLdPage = `
@@ -42,6 +42,20 @@ describe('job page extraction', () => {
   it('htmlToText keeps line structure', () => {
     const text = htmlToText('<p>First</p><p>Second</p>');
     expect(text).toBe('First\nSecond');
+  });
+
+  it('survives hostile pages that used to exhaust the CPU or crash', () => {
+    // Unclosed-tag floods were quadratic in the old regex stripper
+    // (52s / 109s measured on ~1.6MB pages). Completing at all is the assertion.
+    expect(extractJob('<script>'.repeat(100_000) + '<p>hello</p>').text).toBe('');
+    expect(extractJob('<!--'.repeat(100_000) + '<p>hello</p>').text).toBe('');
+    expect(extractJob('<script type="application/ld+json">'.repeat(20_000)).text).toBe('');
+    // Out-of-range numeric entities used to throw RangeError from fromCodePoint.
+    expect(decodeEntities('a &#x110000; &#999999999; b')).toContain('a ');
+    // Deeply nested JSON-LD used to overflow the stack in the collector.
+    let deep = '{"@type":"Thing","name":"x"}';
+    for (let i = 0; i < 5000; i++) deep = `[${deep}]`;
+    expect(() => extractJob(`<script type="application/ld+json">${deep}</script><p>${'word '.repeat(30)}</p>`)).not.toThrow();
   });
 
   it('validateJobUrl rejects private and non-http targets', () => {
