@@ -39,6 +39,7 @@ import { createJob } from '@/lib/model/factory';
 import { APPLICATION_STATUSES, type ApplicationStatus, type CoverLetter, type JobPosting, type Resume } from '@/lib/model/schema';
 import { deleteJob, getJob, getResume, getVersion, listJobs, listLetters, listResumes, logActivity, saveJob, saveVersion } from '@/lib/storage/repo';
 import { loadPreferences, savePreferences, type Contact } from '@/lib/storage/settings';
+import { dueForShareNudge, recordShareNudge, shareInvite } from '@/lib/analytics/install';
 import { cn, errorMessage, safeWebUrl } from '@/lib/utils';
 import { download, resumeExport } from '../export/export-menu';
 import { downloadApplyKit } from './apply-kit';
@@ -208,6 +209,17 @@ function Tracker({
       const resumes = library.resumes.length ? library.resumes : await listResumes().catch(() => []);
       const letters = library.letters.length ? library.letters : await listLetters().catch(() => []);
       await run(job.id, (j) => moveTo(j, status, resumes, letters));
+      // The happiest moment in the tracker: an offer. Once a week at most, ask for a share.
+      if (status === 'offer' && job.status !== 'offer' && (await dueForShareNudge())) {
+        await recordShareNudge();
+        toast.success('Congratulations on the offer! Know someone still searching? Share SmartResume with them.', {
+          duration: 7000,
+          action: {
+            label: 'Share',
+            onClick: () => void shareInvite().then((r) => r === 'copied' && toast.success('Share link copied — paste it anywhere.')),
+          },
+        });
+      }
     },
     [library, run],
   );

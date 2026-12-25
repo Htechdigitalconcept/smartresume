@@ -1,5 +1,5 @@
 import { Book, BookOpenText, Bookmark, BriefcaseBusiness, Calculator, Check, Cloud, CloudAlert, Copy, FileText, FileUp, LayoutTemplate, Mail, Menu, Settings, Share2, ShieldCheck, Sparkles, Target, Wand2, type LucideIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigation } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,7 @@ import { Dialog } from '@/components/ui/overlay';
 import { useAiProvider } from '@/features/ai/use-ai';
 import { useStored } from '@/hooks/use-stored';
 import { useSync } from '@/hooks/use-sync';
+import { referralShareUrl } from '@/lib/analytics/install';
 import { dueFollowUps } from '@/lib/applications';
 import { listJobs } from '@/lib/storage/repo';
 import { cn, plural, SUPPORT_URL } from '@/lib/utils';
@@ -99,7 +100,13 @@ function AssistantStatus() {
 function ShareButton() {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const url = window.location.origin + import.meta.env.BASE_URL;
+  // Shared links carry this install's referral code, so new installs credit the sharer.
+  const [url, setUrl] = useState(() => window.location.origin + import.meta.env.BASE_URL);
+  useEffect(() => {
+    void referralShareUrl()
+      .then(setUrl)
+      .catch(() => undefined);
+  }, []);
   const text = 'Build ATS-friendly resumes, cover letters and track applications — free and private. Created by Htech.';
   const encodedUrl = encodeURIComponent(url);
   const encodedText = encodeURIComponent(text);

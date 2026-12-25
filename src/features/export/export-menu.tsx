@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button, type ButtonProps } from '@/components/ui/button';
 import { Dropdown, MenuItem, MenuLabel } from '@/components/ui/overlay';
+import { dueForShareNudge, recordShareNudge, shareInvite } from '@/lib/analytics/install';
 import { downloadBytes, exportDocument, exportFileName, MIME, type ExportFormat } from '@/lib/export';
 import type { DesignSettings, Resume } from '@/lib/model/schema';
 import { logActivity } from '@/lib/storage/repo';
@@ -36,6 +37,20 @@ export async function download(source: Exportable, format: ExportFormat) {
   downloadBytes(bytes, source.fileName(format), MIME[format]);
   await logActivity('export', `${source.activity} as ${format.toUpperCase()}`, source.resumeId);
   if (source.warnings?.length) toast.warning(`Downloaded, but it is missing ${source.warnings.join(' and ')}.`);
+  else void nudgeAfterDownload();
+}
+
+/** A gentle "tell a friend" after a download — welcome back at most weekly, never nagging. */
+async function nudgeAfterDownload() {
+  if (!(await dueForShareNudge())) return;
+  await recordShareNudge();
+  toast.success('Know someone job-hunting? Tell them about SmartResume — free and private.', {
+    duration: 7000,
+    action: {
+      label: 'Share',
+      onClick: () => void shareInvite().then((r) => r === 'copied' && toast.success('Share link copied — paste it anywhere.')),
+    },
+  });
 }
 
 /** Opens the PDF in a new tab so the browser's print dialog can be used. */
