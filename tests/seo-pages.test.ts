@@ -122,6 +122,7 @@ describe('prerendered example HTML', () => {
     expect(html).toContain('<h1>Nurse CV Example</h1>');
     expect(html).toContain('Registered Nurse (RN)');
     expect(html).toContain('University of Benin');
+    expect(html).toContain('Cared for 20\u201330 patients per shift');
   });
 
   it('escapes markup and quotes coming from example content', () => {

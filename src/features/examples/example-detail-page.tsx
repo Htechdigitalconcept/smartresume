@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpenText, Check, ChevronRight, FileEdit, LayoutTemplate } from 'lucide-react';
+import { ArrowRight, BookOpenText, Check, ChevronRight, Copy, FileEdit, LayoutTemplate } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
@@ -72,6 +72,15 @@ function ExampleDetailContent({ example }: { example: ExampleResume }) {
       await navigate(`/resumes/${saved.id}`);
     } catch (error) {
       toast.error(errorMessage(error));
+    }
+  };
+
+  const copy = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success('Bullet copied — swap in your own numbers before using it.');
+    } catch {
+      window.prompt('Copy this bullet:', value);
     }
   };
 
@@ -180,6 +189,27 @@ function ExampleDetailContent({ example }: { example: ExampleResume }) {
           </Card>
         </div>
       </div>
+
+      <Card className="mt-5">
+        <CardHeader
+          icon={Copy}
+          title={`${example.role} bullet examples`}
+          description="Copy any line, then swap in your own numbers — or start from this example and edit in place."
+        />
+        <CardBody>
+          <ul className="space-y-2">
+            {example.experience.flatMap((job) => job.bullets).map((text) => (
+              <li key={text} className="flex items-start gap-2 rounded-lg border border-slate-200 bg-white p-3">
+                <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-brand-500" />
+                <p className="min-w-0 flex-1 text-sm text-slate-800">{text}</p>
+                <Button size="icon-sm" variant="ghost" aria-label="Copy bullet" onClick={() => void copy(text)}>
+                  <Copy />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </CardBody>
+      </Card>
 
       <Callout tone="warning" title="Examples teach the form — they are not your facts" className="mt-5">
         Every number and achievement here is illustrative. Rewrite them with your own experience before you apply; submitting someone

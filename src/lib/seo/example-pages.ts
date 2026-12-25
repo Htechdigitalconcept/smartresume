@@ -129,6 +129,11 @@ export function staticExampleHtml(example: ExampleResume, baseUrl = DEFAULT_SITE
       .join('')}</ul>`,
     `<h2>Skills</h2>`,
     `<p>${escText(example.skills.join(', '))}</p>`,
+    `<h2>Bullet examples</h2>`,
+    `<ul>${example.experience
+      .flatMap((e) => e.bullets)
+      .map((b) => `<li>${escText(b)}</li>`)
+      .join('')}</ul>`,
   ];
   if (example.education?.length) {
     lines.push(
