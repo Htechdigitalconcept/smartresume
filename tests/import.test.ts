@@ -165,6 +165,15 @@ describe('file handling', () => {
     await expect(extractFile(fileFrom('cv.docx', new TextEncoder().encode('PK nonsense')))).rejects.toThrow(/could not be read/);
   });
 
+  it('refuses a DOCX zip bomb before inflating it', async () => {
+    const { default: JSZip } = await import('jszip');
+    const zip = new JSZip();
+    zip.file('word/document.xml', 'x'.repeat(26 * 1024 * 1024));
+    const bomb = new Uint8Array(await zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' }));
+    expect(bomb.length).toBeLessThan(1024 * 1024); // tiny archive, huge contents
+    await expect(extractFile(fileFrom('bomb.docx', bomb))).rejects.toThrow(/expands/);
+  });
+
   it('warns when a PDF has no selectable text', async () => {
     const doc = new jsPDF();
     doc.rect(20, 20, 100, 100);

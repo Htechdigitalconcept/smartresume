@@ -26,4 +26,22 @@ describe('shareable resume links', () => {
     expect(await decodeResumeLink('r.' + btoa('{"hello":true}'))).toBeNull();
     expect(await decodeResumeLink('r.' + btoa('not json'))).toBeNull();
   });
+
+  it('rejects payloads whose decoded shape is not a resume', async () => {
+    const wrongSections = btoa(JSON.stringify({ id: 'x', name: 'CV', sections: 'nope', profile: {} }));
+    expect(await decodeResumeLink('r.' + wrongSections)).toBeNull();
+  });
+
+  it('refuses a gzip bomb instead of expanding it without bound', async () => {
+    const stream = new CompressionStream('gzip');
+    const writer = stream.writable.getWriter();
+    void writer.write(new TextEncoder().encode('a'.repeat(3_000_000)));
+    void writer.close();
+    const compressed = new Uint8Array(await new Response(stream.readable).arrayBuffer());
+    let binary = '';
+    for (let i = 0; i < compressed.length; i += 0x8000) binary += String.fromCharCode(...compressed.subarray(i, i + 0x8000));
+    const payload = 'z.' + btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+    expect(payload.length).toBeLessThan(120_000);
+    expect(await decodeResumeLink(payload)).toBeNull();
+  });
 });

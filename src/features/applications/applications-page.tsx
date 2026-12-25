@@ -37,7 +37,7 @@ import { createJob } from '@/lib/model/factory';
 import { APPLICATION_STATUSES, type ApplicationStatus, type CoverLetter, type JobPosting, type Resume } from '@/lib/model/schema';
 import { deleteJob, getJob, getResume, getVersion, listJobs, listLetters, listResumes, logActivity, saveJob, saveVersion } from '@/lib/storage/repo';
 import { loadPreferences, savePreferences, type Contact } from '@/lib/storage/settings';
-import { cn, errorMessage } from '@/lib/utils';
+import { cn, errorMessage, safeWebUrl } from '@/lib/utils';
 import { download, resumeExport } from '../export/export-menu';
 import { downloadApplyKit } from './apply-kit';
 import { MessageDialog } from './message-dialog';
@@ -581,9 +581,9 @@ const Application = memo(function Application({
           >
             <Package /> Apply kit
           </Button>
-          {job.url && (
+          {safeWebUrl(job.url) && (
             <Button asChild size="sm" variant="ghost">
-              <a href={job.url} target="_blank" rel="noopener noreferrer">
+              <a href={safeWebUrl(job.url)} target="_blank" rel="noopener noreferrer">
                 <ExternalLink /> Open advert
               </a>
             </Button>
@@ -931,9 +931,9 @@ const BoardCard = memo(function BoardCard({
           <h4 className="truncate text-sm font-semibold text-slate-900">{job.title || 'Untitled job'}</h4>
           <p className="truncate text-[13px] text-slate-500">{job.company || 'No company given'}</p>
         </div>
-        {job.url && (
+        {safeWebUrl(job.url) && (
           <a
-            href={job.url}
+            href={safeWebUrl(job.url)}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Open advert for ${jobLabel(job)}`}
