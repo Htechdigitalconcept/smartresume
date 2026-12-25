@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge, Card, PageHeader } from '@/components/ui/card';
 import { useDocumentTitle } from '@/hooks/use-media-query';
+import { usePremiumGate } from '@/hooks/use-premium-gate';
 import type { TemplateId } from '@/lib/model/schema';
 import { templateImage } from '@/lib/templates/images';
 import { TEMPLATE_CATEGORIES, TEMPLATE_LIST, type TemplateCategory } from '@/lib/templates/registry';
@@ -15,6 +16,7 @@ export function TemplatesPage() {
   useDocumentTitle('Templates');
   const [chosen, setChosen] = useState<TemplateId | null>(null);
   const [filter, setFilter] = useState<Filter>('All');
+  const premiumGate = usePremiumGate();
 
   const counts = useMemo(() => {
     const map = new Map<Filter, number>([['All', TEMPLATE_LIST.length]]);
@@ -30,7 +32,7 @@ export function TemplatesPage() {
     <>
       <PageHeader
         title="Templates"
-        description={`All ${TEMPLATE_LIST.length} templates are single-column with real, selectable text — the safest structure for applicant tracking systems. Switch any time without retyping. Premium designs carry a gold badge.`}
+        description={`All ${TEMPLATE_LIST.length} templates are single-column with real, selectable text — the safest structure for applicant tracking systems. Switch any time without retyping. Premium designs (gold badge) are free with a sign-in.`}
       />
       <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="Template category">
         {(['All', ...TEMPLATE_CATEGORIES] as Filter[]).map((category) => (
@@ -78,7 +80,14 @@ export function TemplatesPage() {
                 ))}
               </div>
               <p className="text-xs text-slate-500">ATS: {template.atsNote}</p>
-              <Button variant="secondary" size="sm" className="mt-auto" onClick={() => setChosen(template.id)}>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="mt-auto"
+                onClick={() => {
+                  if (!premiumGate(template.premium)) setChosen(template.id);
+                }}
+              >
                 Use this template
               </Button>
             </div>

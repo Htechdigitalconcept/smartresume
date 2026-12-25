@@ -221,11 +221,11 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     title: 'Your data: privacy, backup and offline',
     summary: 'Local-first means your work lives on your device — back it up like it matters.',
     steps: [
-      'Your resumes, letters, jobs and settings are stored in this browser on your device (IndexedDB). There is no SmartResume account holding your content, and no sign-up to use the app.',
+      'Your resumes, letters, jobs and settings are stored in this browser on your device (IndexedDB). There is no SmartResume account holding your content unless you sign in for cloud sync — free (email link, no password), recommended for backup across devices, and it unlocks premium templates. Everything also works locally with no account at all.',
       'Install SmartResume as an app (PWA) and it keeps working offline — useful on expensive or patchy connections.',
       'In Settings → Your data, download a backup file regularly. Backups include resumes, versions, letters, job descriptions and preferences — never API keys.',
       'To restore, choose "merge" to add backup contents to what is here, or "replace" to start from the backup alone.',
-      'Cloud sync is off by default. If you turn it on, it uses an account you control (for example your own Supabase project).',
+      'Cloud sync is off by default. Turning it on is free and recommended: sign in with your email in Settings → Cloud sync, and your work backs up and follows you across devices — premium templates unlock too.',
     ],
     tip: 'Clearing browser data or site storage deletes local work. A backup downloaded today is the difference between an annoyance and a lost career history.',
     links: [
@@ -244,7 +244,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       '"My PDF looks different from the preview." It should not — the preview is generated from the same layout as the PDF. Re-open the read-back tab in Resume check to see the exact text screening software receives.',
       '"I cleared my browser data and my resumes are gone." Local-first storage was cleared with everything else. Restore your Settings backup if you made one — and make one now.',
       '"The Job Saver extension does not see this page." It reads a page only when you click Save, and some sites block extensions. Select the advert text first, or copy it into Job match instead.',
-      '"Is it really free?" Yes — builder, templates, PDF/Word/text downloads, tracker and contacts. No watermarks, no download paywall, no trial that turns into a subscription.',
+      '"Is it really free?" Yes — builder, PDF/Word/text downloads, tracker and contacts, and premium templates free with a sign-in. No watermarks, no download paywall, no trial that turns into a subscription.',
     ],
     tip: 'Still stuck after this guide? The privacy page explains exactly what leaves your device, and Settings shows your sync and storage status at a glance.',
     links: [

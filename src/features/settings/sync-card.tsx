@@ -1,5 +1,5 @@
 import { Cloud, LogOut, Mail, RefreshCw, Trash2 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Callout, Card, CardBody, CardHeader, Spinner } from '@/components/ui/card';
@@ -7,7 +7,7 @@ import { useConfirm } from '@/components/ui/confirm';
 import { TextField } from '@/components/ui/form';
 import { useSync } from '@/hooks/use-sync';
 import { deleteCloudCopy, sendSignInEmail, signOut, syncNow, verifySignInCode } from '@/lib/sync/controller';
-import { errorMessage, timeAgo } from '@/lib/utils';
+import { errorMessage, plural, timeAgo } from '@/lib/utils';
 
 export function SyncCard() {
   const sync = useSync();
@@ -17,7 +17,7 @@ export function SyncCard() {
       <CardHeader
         icon={Cloud}
         title="Cloud backup and sync"
-        description="Optional. Sign in to copy your resumes, cover letters and saved jobs to your other devices."
+        description="Free sign-in (email link, no password): back up your resumes, cover letters and saved jobs, and reach them on every device."
       />
       <CardBody className="space-y-4">
         {!sync.ready ? <Spinner /> : sync.email ? <SignedIn /> : <SignIn />}
@@ -102,6 +102,30 @@ function SignedIn() {
   const sync = useSync();
   const confirm = useConfirm();
   const [busy, run] = useAction();
+  const [counts, setCounts] = useState<Record<string, number> | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const [{ supabase }, { SYNC_KINDS }] = await Promise.all([import('@/lib/sync/supabase'), import('@/lib/sync/engine')]);
+        const db = supabase();
+        const uid = (await db.auth.getUser()).data.user?.id;
+        if (!uid || !alive) return;
+        const entries = await Promise.all(
+          SYNC_KINDS.map(async (kind) => {
+            const { count } = await db.from('documents').select('kind', { count: 'exact', head: true }).eq('user_id', uid).eq('kind', kind);
+            return [kind, count ?? 0] as const;
+          }),
+        );
+        if (alive) setCounts(Object.fromEntries(entries));
+      } catch {
+        // Counts are a nicety; the sync status below still tells the story.
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const remove = async () => {
     const ok = await confirm({
@@ -122,6 +146,12 @@ function SignedIn() {
       <p className="text-sm text-slate-700">
         Signed in as <span className="font-medium">{sync.email}</span>
       </p>
+      {counts && (
+        <p className="text-sm text-slate-600">
+          In your account: {plural(counts.resume ?? 0, 'resume')}, {plural(counts.job ?? 0, 'job')} and {plural(counts.letter ?? 0, 'letter')} —
+          safe on every device you sign in on.
+        </p>
+      )}
       {sync.status === 'other-account' ? (
         <Callout tone="warning" title="These documents were synced with another account">
           <p>Add them to this account only if they are yours. On a shared computer, sign out and use “Delete all data” instead.</p>

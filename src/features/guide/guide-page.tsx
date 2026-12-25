@@ -136,7 +136,7 @@ export function GuidePage() {
       <Callout tone="info" title="New here? Start at the top">
         The quick-start section is the whole method: build from a template or import, make every bullet an
         achievement with a number, run Resume check, tailor a copy per job, and track everything until the offer.
-        {GUIDE_SECTIONS.length > 0 && ' Fifteen short sections, no account needed.'}
+        {GUIDE_SECTIONS.length > 0 && ' Fifteen short sections. A free sign-in syncs your work across devices.'}
       </Callout>
     </div>
   );

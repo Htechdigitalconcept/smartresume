@@ -94,12 +94,12 @@ const FAQS: { question: string; answer: string }[] = [
   {
     question: 'Is it really free?',
     answer:
-      'Yes — builder, all templates, unlimited PDF, Word and text downloads, tracker and contacts. No watermark and no trial that turns into a subscription.',
+      'Yes — builder, unlimited PDF, Word and text downloads, tracker and contacts, and premium templates free with a sign-in. No watermark and no trial that turns into a subscription.',
   },
   {
     question: 'Do I need an account?',
     answer:
-      'No. SmartResume works entirely in your browser with no sign-up. Optional cloud sync and AI use accounts and keys you control yourself.',
+      'Not required, but recommended. Everything works in your browser without one — yet a free sign-in (email link, no password) backs up your CVs, letters and tracker, syncs them across phone and laptop, and unlocks premium templates. AI features use keys you control yourself.',
   },
   {
     question: 'Is my CV private?',
@@ -128,7 +128,7 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
         <div className="space-y-5">
           <div className="animate-hero-rise">
             <Badge tone="brand">
-              <Sparkles className="size-3.5" aria-hidden /> Free for now · No sign-up · Works offline
+              <Sparkles className="size-3.5" aria-hidden /> Free for now · Works offline · Free sign-in syncs devices
             </Badge>
           </div>
           <h1
@@ -169,7 +169,7 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
             className="flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] text-slate-600 animate-hero-rise"
             style={{ animationDelay: '360ms' }}
           >
-            {['Unlimited PDF · Word · text — no watermark', 'Private by default, on your device', 'No account, no trial trap'].map(
+            {['Unlimited PDF · Word · text — no watermark', 'Private by default, on your device', 'No trial trap — free sign-in syncs devices'].map(
               (line) => (
                 <li key={line} className="flex items-center gap-1.5">
                   <Check className="size-4 text-emerald-600" aria-hidden /> {line}
@@ -372,7 +372,7 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
           <CardBody className="relative flex flex-col items-start gap-4 sm:flex-row sm:items-center">
             <div className="min-w-0 flex-1">
               <h2 id="landing-start" className="text-xl font-extrabold tracking-tight text-white sm:text-2xl">
-                Start with a sample — two minutes, no account
+                Start with a sample — two minutes, free to begin
               </h2>
               <p className="mt-1.5 text-sm leading-relaxed text-brand-100">
                 Explore a ready-made resume, or create yours from a template. Everything is saved on this device, so

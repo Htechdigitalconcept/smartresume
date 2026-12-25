@@ -2,6 +2,7 @@ import {
   Book,
   BookOpenText,
   Bookmark,
+  Cloud,
   Copy,
   FilePlus2,
   FileUp,
@@ -14,6 +15,7 @@ import {
   Sparkles,
   Target,
   Trash2,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -79,7 +81,13 @@ export function DashboardPage() {
     <>
       <PageHeader
         title="Your resumes"
-        description={sync.email ? 'Saved on this device and synced to your account.' : 'Saved privately on this device. No account needed.'}
+        description={
+          sync.email
+            ? 'Saved on this device and synced to your account.'
+            : sync.enabled
+              ? 'Saved on this device. Sign in free to back up and sync across devices.'
+              : 'Saved privately on this device.'
+        }
         actions={
           <>
             <Button asChild>
@@ -98,6 +106,7 @@ export function DashboardPage() {
 
       <UnreadableNotice />
       <FollowUps />
+      <SyncBanner />
 
       {resumes.loading ? (
         <Spinner />
@@ -155,6 +164,48 @@ function FollowUps() {
     >
       {due.slice(0, 3).map(jobLabel).join('; ')}
     </Callout>
+  );
+}
+
+const SYNC_BANNER_DISMISSED = 'smartresume:sync-banner-dismissed';
+
+/** One-time reminder for signed-out users: signing in backs their work up across devices. */
+function SyncBanner() {
+  const sync = useSync();
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(SYNC_BANNER_DISMISSED) === '1';
+    } catch {
+      return false;
+    }
+  });
+  if (!sync.enabled || sync.email || dismissed) return null;
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3">
+      <Cloud className="size-5 shrink-0 text-brand-700" aria-hidden />
+      <p className="min-w-0 flex-1 text-sm text-slate-700">
+        <span className="font-semibold">Back up your work.</span> Sign in free (email link, no password) to sync your CVs, letters and
+        tracker across phone and laptop — and unlock Premium templates.
+      </p>
+      <Button asChild size="sm" variant="primary">
+        <Link to="/settings#sync">Sign in free</Link>
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Dismiss sign-in reminder"
+        onClick={() => {
+          try {
+            localStorage.setItem(SYNC_BANNER_DISMISSED, '1');
+          } catch {
+            // Private mode: just hide it for this visit.
+          }
+          setDismissed(true);
+        }}
+      >
+        <X />
+      </Button>
+    </div>
   );
 }
 
