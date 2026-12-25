@@ -153,3 +153,64 @@ export const jobsForContact = (contactId: string, jobs: JobPosting[]): JobPostin
 
 export const contactLabel = (contact: Contact): string =>
   [contact.name, contact.role, contact.company].filter(Boolean).join(' · ') || 'Unnamed contact';
+
+/**
+ * Reads a rough monthly amount out of free-text pay ("₦300k", "₦1.2m",
+ * "$2,000", "250000") for pipeline stats. Returns null when there is no
+ * number to read — the words as typed always stay the source of truth.
+ */
+export function parseSalaryAmount(raw: string): number | null {
+  const match = raw.replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*([km])?\b/i);
+  if (!match) return null;
+  const value = Number(match[1]);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  const suffix = match[2]?.toLowerCase();
+  return Math.round(value * (suffix === 'm' ? 1_000_000 : suffix === 'k' ? 1_000 : 1));
+}
+
+export interface TrackerStats {
+  total: number;
+  /** applications actually sent (past "saved", or an applied date recorded) */
+  applied: number;
+  interviews: number;
+  offers: number;
+  /** (interviews + offers) as a percentage of applications sent */
+  interviewRate: number;
+  overdueFollowUps: number;
+  /** average days since applying across jobs still waiting on a reply */
+  avgWaitDays: number | null;
+  /** jobs with any offered pay recorded */
+  salaryOffers: number;
+  /** highest parseable offered pay, keeping the words as typed */
+  topOffer: { amount: number; raw: string } | null;
+}
+
+/** Pipeline analytics-lite, computed from what the tracker already stores. */
+export function trackerStats(jobs: JobPosting[], today = localDate()): TrackerStats {
+  const sent = jobs.filter((j) => j.status !== 'saved' || j.appliedOn !== '');
+  const interviews = jobs.filter((j) => j.status === 'interview' || j.status === 'offer').length;
+  const waitingOnReply = jobs.filter((j) => waiting(j) && j.appliedOn !== '');
+  const avgWaitDays = waitingOnReply.length
+    ? Math.round(waitingOnReply.reduce((sum, j) => sum + Math.max(0, daysUntil(today, j.appliedOn)), 0) / waitingOnReply.length)
+    : null;
+  let salaryOffers = 0;
+  let topOffer: TrackerStats['topOffer'] = null;
+  for (const job of jobs) {
+    const raw = job.offeredSalary.trim();
+    if (!raw) continue;
+    salaryOffers += 1;
+    const amount = parseSalaryAmount(raw);
+    if (amount !== null && (topOffer === null || amount > topOffer.amount)) topOffer = { amount, raw };
+  }
+  return {
+    total: jobs.length,
+    applied: sent.length,
+    interviews,
+    offers: jobs.filter((j) => j.status === 'offer').length,
+    interviewRate: sent.length ? Math.round((interviews / sent.length) * 100) : 0,
+    overdueFollowUps: dueFollowUps(jobs, today).length,
+    avgWaitDays,
+    salaryOffers,
+    topOffer,
+  };
+}

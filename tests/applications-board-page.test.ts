@@ -136,3 +136,46 @@ describe('tracker list search', () => {
     await waitFor(() => expect(screen.getByText('No applications match your search.')).toBeTruthy());
   });
 });
+
+describe('tracker salary fields and stats', () => {
+  it('records advertised/expected/offered pay and summarises the pipeline', async () => {
+    await saveJob(
+      createJob({
+        title: 'Accountant',
+        company: 'Acme Ltd',
+        status: 'applied',
+        appliedOn: '2020-01-01',
+        followUpOn: '2020-01-05',
+        advertisedSalary: '₦300k–400k/month',
+        expectedSalary: '₦450k/month',
+      }),
+    );
+    await saveJob(
+      createJob({
+        title: 'Designer',
+        company: 'Beta Studio',
+        status: 'offer',
+        appliedOn: '2020-01-02',
+        offeredSalary: '₦450k/month',
+      }),
+    );
+    renderPage();
+
+    expect(await screen.findByText('Accountant')).toBeTruthy();
+    // Analytics-lite strip: 2 sent, 1 reached interview/offer (50%), 1 overdue follow-up.
+    expect(screen.getByText('Reached interview')).toBeTruthy();
+    expect(screen.getByText('1 (50%)')).toBeTruthy();
+    expect(screen.getByText('Follow-ups overdue')).toBeTruthy();
+    expect(screen.getByText('Highest offer')).toBeTruthy();
+    expect(screen.getByText('₦450k/month')).toBeTruthy();
+    // Offered pay also shows in the card summary line.
+    expect(screen.getByText(/offered ₦450k\/month/)).toBeTruthy();
+
+    // Details exposes the three pay fields with their saved values (one set per card).
+    for (const button of screen.getAllByRole('button', { name: /Details/ })) fireEvent.click(button);
+    const values = (label: string) => screen.getAllByLabelText(label).map((el) => (el as HTMLInputElement).value);
+    expect(values('Advertised pay')).toContain('₦300k–400k/month');
+    expect(values('Your expected pay')).toContain('₦450k/month');
+    expect(values('Offered pay')).toContain('₦450k/month');
+  });
+});

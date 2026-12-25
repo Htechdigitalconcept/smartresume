@@ -303,6 +303,10 @@ export const jobPostingSchema = z.object({
   /** copy of that resume kept at the time, in this browser's version history */
   sentVersionId: text,
   notes: text,
+  /** pay as written — free text on purpose ("₦300k–400k/mo", "$2,000", "negotiable") */
+  advertisedSalary: text,
+  expectedSalary: text,
+  offeredSalary: text,
   interview: interviewPrepSchema.nullable().default(null),
   createdAt: z.string(),
   updatedAt: z.string(),
