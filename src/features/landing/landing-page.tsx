@@ -130,15 +130,16 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
             className="text-3xl font-bold tracking-tight text-slate-900 animate-hero-rise sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1]"
             style={{ animationDelay: '90ms' }}
           >
-            A resume that gets read —{' '}
+            A CV that gets read —{' '}
             <span className="text-brand-600">not rejected by software.</span>
           </h1>
           <p
             className="max-w-xl text-base leading-relaxed text-slate-600 animate-hero-rise"
             style={{ animationDelay: '180ms' }}
           >
-            SmartResume builds ATS-friendly resumes with honest checking, tailors a copy for every job advert, and
-            tracks your applications to the offer — free, private, and saved on your own device.
+            SmartResume is a CV maker that builds ATS-friendly resumes with honest checking, tailors a copy for
+            every job advert, and tracks your applications to the offer — free for now, private, and saved on your
+            own device.
           </p>
           <div className="flex flex-wrap items-center gap-2.5 animate-hero-rise" style={{ animationDelay: '270ms' }}>
             <Button size="lg" onClick={onCreate}>
