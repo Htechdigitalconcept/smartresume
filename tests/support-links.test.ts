@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -27,7 +27,8 @@ describe('help & support links', () => {
       ),
     );
 
-    expect(await screen.findByRole('heading', { name: /Help & support/ }, { timeout: 8000 })).toBeTruthy();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Privacy & help' }, { timeout: 8000 }));
+    expect(await screen.findByRole('heading', { name: /Help & support/ })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Report a problem' }).getAttribute('href')).toBe(SUPPORT_URL);
     expect(screen.getByRole('link', { name: 'Open the user guide' }).getAttribute('href')).toBe('/guide');
     expect(screen.getByText(/without pasting your CV or personal details/)).toBeTruthy();

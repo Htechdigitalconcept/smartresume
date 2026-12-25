@@ -12,11 +12,11 @@ import {
   Upload,
   UserRound,
 } from 'lucide-react';
-import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Card, CardBody, CardHeader, CollapseToggle, PageHeader } from '@/components/ui/card';
+import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
 import { useConfirm } from '@/components/ui/confirm';
 import { Field, Input, Select, Textarea } from '@/components/ui/form';
 import { useDocumentTitle } from '@/hooks/use-media-query';
@@ -27,7 +27,7 @@ import { formatDate } from '@/lib/model/dates';
 import { DATE_FORMATS } from '@/lib/model/schema';
 import { loadPreferences, savePreferences, type Preferences } from '@/lib/storage/settings';
 import { signOut } from '@/lib/sync/controller';
-import { debounce, errorMessage, plural, SUPPORT_URL } from '@/lib/utils';
+import { cn, debounce, errorMessage, plural, SUPPORT_URL } from '@/lib/utils';
 import { ProfileForm } from '../editor/profile-form';
 import { AiSettingsCard } from './ai-settings';
 import { SyncCard } from './sync-card';
@@ -35,22 +35,19 @@ import { SyncCard } from './sync-card';
 /** Skips re-rendering the contact form while only unrelated settings are being edited. */
 const MemoProfileForm = memo(ProfileForm);
 
-const SECTIONS = [
+const TABS = [
   { id: 'ai', label: 'AI assistant', icon: Sparkles },
   { id: 'defaults', label: 'Defaults & contact', icon: SlidersHorizontal },
   { id: 'sync', label: 'Cloud sync', icon: Cloud },
   { id: 'data', label: 'Your data', icon: Database },
-  { id: 'privacy', label: 'Privacy', icon: ShieldCheck },
-  { id: 'help', label: 'Help & support', icon: LifeBuoy },
+  { id: 'privacy', label: 'Privacy & help', icon: ShieldCheck },
 ] as const;
-type SectionId = (typeof SECTIONS)[number]['id'];
+type TabId = (typeof TABS)[number]['id'];
 
-function Section({ id, children }: { id: SectionId; children: ReactNode }) {
-  return (
-    <div id={`settings-${id}`} className="scroll-mt-24">
-      {children}
-    </div>
-  );
+/** Deep links like /settings#data open straight on that tab. */
+function initialTab(): TabId {
+  const hash = window.location.hash.replace(/^#(?:settings-)?/, '');
+  return TABS.some((t) => t.id === hash) ? (hash as TabId) : 'ai';
 }
 
 function CardSkeleton() {
@@ -72,83 +69,83 @@ export function SettingsPage() {
   const ai = useStored(['settings'], loadAiSettings, [generation]);
   const preferences = useStored(['settings'], loadPreferences, [generation]);
   const sync = useSync();
-  // Sections start expanded; collapsing just folds the long page away.
-  const [collapsed, setCollapsed] = useState<ReadonlySet<SectionId>>(() => new Set());
-  const toggleSection = useCallback((id: SectionId) => {
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
-  const jumpTo = (id: SectionId) => {
-    if (collapsed.has(id)) toggleSection(id);
-    document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const [active, setActive] = useState<TabId>(initialTab);
+  const visibleTabs = TABS.filter((t) => t.id !== 'sync' || sync.enabled);
+  const activeTab = visibleTabs.some((t) => t.id === active) ? active : 'ai';
+
+  const onTabListKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const ids = visibleTabs.map((t) => t.id);
+    const index = ids.indexOf(activeTab);
+    let next: number | undefined;
+    if (event.key === 'ArrowRight') next = (index + 1) % ids.length;
+    else if (event.key === 'ArrowLeft') next = (index - 1 + ids.length) % ids.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = ids.length - 1;
+    if (next === undefined) return;
+    event.preventDefault();
+    const id = ids[next];
+    setActive(id);
+    document.getElementById(`tab-${id}`)?.focus();
   };
-  const visibleSections = SECTIONS.filter((s) => s.id !== 'sync' || sync.enabled);
+
   return (
     <>
       <PageHeader title="Settings" />
       <div className="mx-auto grid grid-cols-1 max-w-3xl gap-4 lg:mx-0">
-        <nav aria-label="Settings sections" className="flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {visibleSections.map(({ id, label, icon: Icon }) => (
+        <div
+          role="tablist"
+          aria-label="Settings sections"
+          onKeyDown={onTabListKeyDown}
+          className="flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {visibleTabs.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
+              id={`tab-${id}`}
+              role="tab"
               type="button"
-              onClick={() => jumpTo(id)}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[13px] font-medium text-slate-700 shadow-xs transition-colors hover:border-brand-300 hover:text-brand-700"
+              aria-selected={activeTab === id}
+              aria-controls={`settings-${id}`}
+              tabIndex={activeTab === id ? 0 : -1}
+              onClick={() => setActive(id)}
+              className={cn(
+                'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-medium shadow-xs transition-colors',
+                activeTab === id
+                  ? 'border-brand-600 bg-brand-600 text-white hover:bg-brand-700'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-brand-300 hover:text-brand-700',
+              )}
             >
               <Icon className="size-4" aria-hidden /> {label}
             </button>
           ))}
-        </nav>
-        <Section id="ai">
-          {ai.data ? (
-            <AiSettingsCard initial={ai.data} collapsed={collapsed.has('ai')} onToggleCollapse={() => toggleSection('ai')} />
-          ) : (
-            <CardSkeleton />
-          )}
-        </Section>
-        <Section id="defaults">
-          {preferences.data ? (
-            <PreferencesCard initial={preferences.data} collapsed={collapsed.has('defaults')} onToggleCollapse={() => toggleSection('defaults')} />
-          ) : (
-            <CardSkeleton />
-          )}
-        </Section>
+        </div>
+        {/* Panels stay mounted while hidden, so half-typed forms survive a tab switch. */}
+        <section id="settings-ai" role="tabpanel" aria-labelledby="tab-ai" hidden={activeTab !== 'ai'}>
+          {ai.data ? <AiSettingsCard initial={ai.data} /> : <CardSkeleton />}
+        </section>
+        <section id="settings-defaults" role="tabpanel" aria-labelledby="tab-defaults" hidden={activeTab !== 'defaults'}>
+          {preferences.data ? <PreferencesCard initial={preferences.data} /> : <CardSkeleton />}
+        </section>
         {sync.enabled && (
-          <Section id="sync">
-            <SyncCard collapsed={collapsed.has('sync')} onToggleCollapse={() => toggleSection('sync')} />
-          </Section>
+          <section id="settings-sync" role="tabpanel" aria-labelledby="tab-sync" hidden={activeTab !== 'sync'}>
+            <SyncCard />
+          </section>
         )}
-        <Section id="data">
-          <DataCard
-            onRestored={() => setGeneration((g) => g + 1)}
-            collapsed={collapsed.has('data')}
-            onToggleCollapse={() => toggleSection('data')}
-          />
-        </Section>
-        <Section id="privacy">
-          <PrivacyCard collapsed={collapsed.has('privacy')} onToggleCollapse={() => toggleSection('privacy')} />
-        </Section>
-        <Section id="help">
-          <HelpCard collapsed={collapsed.has('help')} onToggleCollapse={() => toggleSection('help')} />
-        </Section>
+        <section id="settings-data" role="tabpanel" aria-labelledby="tab-data" hidden={activeTab !== 'data'}>
+          <DataCard onRestored={() => setGeneration((g) => g + 1)} />
+        </section>
+        <section id="settings-privacy" role="tabpanel" aria-labelledby="tab-privacy" hidden={activeTab !== 'privacy'}>
+          <div className="grid gap-4">
+            <PrivacyCard />
+            <HelpCard />
+          </div>
+        </section>
       </div>
     </>
   );
 }
 
-function PreferencesCard({
-  initial,
-  collapsed,
-  onToggleCollapse,
-}: {
-  initial: Preferences;
-  collapsed: boolean;
-  onToggleCollapse: () => void;
-}) {
+function PreferencesCard({ initial }: { initial: Preferences }) {
   const [value, setValue] = useState(initial);
   // Mirrors `value` synchronously, so rapid successive patches never merge into a stale copy.
   const latest = useRef(value);
@@ -171,58 +168,44 @@ function PreferencesCard({
   return (
     <div className="grid gap-4">
       <Card>
-        <CardHeader
-          icon={SlidersHorizontal}
-          title="Defaults"
-          description="Used for new resumes."
-          action={<CollapseToggle collapsed={collapsed} onToggle={onToggleCollapse} label="Defaults" />}
-        />
-        {!collapsed && (
-          <CardBody className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <Field label="Paper size">
-              {(a11y) => (
-                <Select {...a11y} value={value.paperSize} onChange={(e) => patch({ paperSize: e.target.value as Preferences['paperSize'] })}>
-                  <option value="a4">A4</option>
-                  <option value="letter">US Letter</option>
-                </Select>
-              )}
-            </Field>
-            <Field label="Date format">
-              {(a11y) => (
-                <Select {...a11y} value={value.dateFormat} onChange={(e) => patch({ dateFormat: e.target.value as Preferences['dateFormat'] })}>
-                  {DATE_FORMATS.map((f) => (
-                    <option key={f} value={f}>
-                      {formatDate('2024-03', f)}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-            <Field label="Spelling">
-              {(a11y) => (
-                <Select {...a11y} value={value.spelling} onChange={(e) => patch({ spelling: e.target.value as Preferences['spelling'] })}>
-                  <option value="en-GB">British English</option>
-                  <option value="en-US">American English</option>
-                </Select>
-              )}
-            </Field>
-          </CardBody>
-        )}
+        <CardHeader icon={SlidersHorizontal} title="Defaults" description="Used for new resumes." />
+        <CardBody className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Field label="Paper size">
+            {(a11y) => (
+              <Select {...a11y} value={value.paperSize} onChange={(e) => patch({ paperSize: e.target.value as Preferences['paperSize'] })}>
+                <option value="a4">A4</option>
+                <option value="letter">US Letter</option>
+              </Select>
+            )}
+          </Field>
+          <Field label="Date format">
+            {(a11y) => (
+              <Select {...a11y} value={value.dateFormat} onChange={(e) => patch({ dateFormat: e.target.value as Preferences['dateFormat'] })}>
+                {DATE_FORMATS.map((f) => (
+                  <option key={f} value={f}>
+                    {formatDate('2024-03', f)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label="Spelling">
+            {(a11y) => (
+              <Select {...a11y} value={value.spelling} onChange={(e) => patch({ spelling: e.target.value as Preferences['spelling'] })}>
+                <option value="en-GB">British English</option>
+                <option value="en-US">American English</option>
+              </Select>
+            )}
+          </Field>
+        </CardBody>
       </Card>
       <Card>
-        <CardHeader
-          icon={UserRound}
-          title="Your contact details"
-          description="Optional. Filled into new resumes so you type them once."
-          action={<CollapseToggle collapsed={collapsed} onToggle={onToggleCollapse} label="Your contact details" />}
-        />
-        {!collapsed && (
-          <CardBody>
-            <MemoProfileForm profile={value.profile} onChange={patchProfile} />
-          </CardBody>
-        )}
+        <CardHeader icon={UserRound} title="Your contact details" description="Optional. Filled into new resumes so you type them once." />
+        <CardBody>
+          <MemoProfileForm profile={value.profile} onChange={patchProfile} />
+        </CardBody>
       </Card>
-      <AnswersCard answers={value.applicationAnswers} onChange={onAnswersChange} collapsed={collapsed} onToggleCollapse={onToggleCollapse} />
+      <AnswersCard answers={value.applicationAnswers} onChange={onAnswersChange} />
     </div>
   );
 }
@@ -234,13 +217,9 @@ const newAnswerId = () => (typeof crypto !== 'undefined' && 'randomUUID' in cryp
 const AnswersCard = memo(function AnswersCard({
   answers,
   onChange,
-  collapsed,
-  onToggleCollapse,
 }: {
   answers: Preferences['applicationAnswers'];
   onChange: (next: Preferences['applicationAnswers']) => void;
-  collapsed: boolean;
-  onToggleCollapse: () => void;
 }) {
   const update = (index: number, patch: Partial<(typeof answers)[number]>) =>
     onChange(answers.map((a, i) => (i === index ? { ...a, ...patch } : a)));
@@ -253,49 +232,38 @@ const AnswersCard = memo(function AnswersCard({
         icon={ClipboardList}
         title="Application answers"
         description="Answers you reuse on every form — notice period, salary expectation, NYSC status. They are added to your Apply Kit checklist."
-        action={<CollapseToggle collapsed={collapsed} onToggle={onToggleCollapse} label="Application answers" />}
       />
-      {!collapsed && (
-        <CardBody className="space-y-3">
-          {answers.map((item, i) => (
-            <div key={item.id || i} className="grid grid-cols-1 gap-2 rounded-lg border border-slate-100 p-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_auto]">
-              <Input aria-label="Question" value={item.question} placeholder="e.g. Notice period" onChange={(e) => update(i, { question: e.target.value })} />
-              <Textarea aria-label={`Answer to ${item.question || 'question'}`} rows={2} value={item.answer} placeholder="Your answer…" onChange={(e) => update(i, { answer: e.target.value })} />
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Delete answer ${i + 1}`}
-                onClick={() => onChange(answers.filter((_, j) => j !== i))}
-              >
-                <Trash2 />
-              </Button>
-            </div>
-          ))}
-          <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" variant="secondary" onClick={() => add()}>
-              <Plus /> Add an answer
+      <CardBody className="space-y-3">
+        {answers.map((item, i) => (
+          <div key={item.id || i} className="grid grid-cols-1 gap-2 rounded-lg border border-slate-100 p-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_auto]">
+            <Input aria-label="Question" value={item.question} placeholder="e.g. Notice period" onChange={(e) => update(i, { question: e.target.value })} />
+            <Textarea aria-label={`Answer to ${item.question || 'question'}`} rows={2} value={item.answer} placeholder="Your answer…" onChange={(e) => update(i, { answer: e.target.value })} />
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Delete answer ${i + 1}`}
+              onClick={() => onChange(answers.filter((_, j) => j !== i))}
+            >
+              <Trash2 />
             </Button>
-            {missing.map((q) => (
-              <button key={q} type="button" onClick={() => add(q)} className="rounded-full border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-brand-300 hover:text-brand-700">
-                + {q}
-              </button>
-            ))}
           </div>
-        </CardBody>
-      )}
+        ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="secondary" onClick={() => add()}>
+            <Plus /> Add an answer
+          </Button>
+          {missing.map((q) => (
+            <button key={q} type="button" onClick={() => add(q)} className="rounded-full border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-brand-300 hover:text-brand-700">
+              + {q}
+            </button>
+          ))}
+        </div>
+      </CardBody>
     </Card>
   );
 });
 
-function DataCard({
-  onRestored,
-  collapsed,
-  onToggleCollapse,
-}: {
-  onRestored: () => void;
-  collapsed: boolean;
-  onToggleCollapse: () => void;
-}) {
+function DataCard({ onRestored }: { onRestored: () => void }) {
   const input = useRef<HTMLInputElement>(null);
   const confirm = useConfirm();
   const sync = useSync();
@@ -365,96 +333,84 @@ function DataCard({
         icon={Database}
         title="Your data"
         description={sync.email ? 'Stored in this browser and synced to your account.' : 'Stored in this browser only. Clearing browser data removes it — keep a backup.'}
-        action={<CollapseToggle collapsed={collapsed} onToggle={onToggleCollapse} label="Your data" />}
       />
-      {!collapsed && (
-        <CardBody className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="primary" onClick={() => void backup()}>
-              <Download /> Download backup
-            </Button>
-            <input ref={input} type="file" accept="application/json,.json" className="sr-only" aria-label="Backup file" onChange={(e) => void restore(e.target.files?.[0])} />
-            <Button onClick={() => input.current?.click()}>
-              <Upload /> Restore from file
-            </Button>
-            <Select aria-label="Restore mode" value={mode} onChange={(e) => setMode(e.target.value as 'merge' | 'replace')} className="w-52">
-              <option value="merge">Add to what is here</option>
-              <option value="replace">Replace what is here</option>
-            </Select>
-          </div>
-          <p className="text-xs text-slate-500">Backups include resumes, versions, letters, job descriptions and preferences — never API keys.</p>
-          {usage && (
-            <p className="text-xs text-slate-500">
-              Using {(usage.used / 1024 / 1024).toFixed(1)} MB (including downloaded fonts).{' '}
-              {usage.persisted ? (
-                'Protected from automatic cleanup.'
-              ) : (
-                <button type="button" onClick={() => void keep()} className="font-medium text-brand-700 underline">
-                  Ask the browser not to clear it
-                </button>
-              )}
-            </p>
-          )}
-          <div className="border-t border-slate-100 pt-3">
-            <Button variant="ghost" className="text-rose-600 hover:bg-rose-50 hover:text-rose-700" onClick={() => void wipe()}>
-              <Trash2 /> Delete all data
-            </Button>
-          </div>
-        </CardBody>
-      )}
+      <CardBody className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="primary" onClick={() => void backup()}>
+            <Download /> Download backup
+          </Button>
+          <input ref={input} type="file" accept="application/json,.json" className="sr-only" aria-label="Backup file" onChange={(e) => void restore(e.target.files?.[0])} />
+          <Button onClick={() => input.current?.click()}>
+            <Upload /> Restore from file
+          </Button>
+          <Select aria-label="Restore mode" value={mode} onChange={(e) => setMode(e.target.value as 'merge' | 'replace')} className="w-52">
+            <option value="merge">Add to what is here</option>
+            <option value="replace">Replace what is here</option>
+          </Select>
+        </div>
+        <p className="text-xs text-slate-500">Backups include resumes, versions, letters, job descriptions and preferences — never API keys.</p>
+        {usage && (
+          <p className="text-xs text-slate-500">
+            Using {(usage.used / 1024 / 1024).toFixed(1)} MB (including downloaded fonts).{' '}
+            {usage.persisted ? (
+              'Protected from automatic cleanup.'
+            ) : (
+              <button type="button" onClick={() => void keep()} className="font-medium text-brand-700 underline">
+                Ask the browser not to clear it
+              </button>
+            )}
+          </p>
+        )}
+        <div className="border-t border-slate-100 pt-3">
+          <Button variant="ghost" className="text-rose-600 hover:bg-rose-50 hover:text-rose-700" onClick={() => void wipe()}>
+            <Trash2 /> Delete all data
+          </Button>
+        </div>
+      </CardBody>
     </Card>
   );
 }
 
-function PrivacyCard({ collapsed, onToggleCollapse }: { collapsed: boolean; onToggleCollapse: () => void }) {
+function PrivacyCard() {
   const sync = useSync();
   return (
     <Card>
-      <CardHeader icon={ShieldCheck} title="Privacy" action={<CollapseToggle collapsed={collapsed} onToggle={onToggleCollapse} label="Privacy" />} />
-      {!collapsed && (
-        <CardBody>
-          <ul className="list-disc space-y-1.5 pl-5 text-[13px] text-slate-600">
-            <li>{sync.enabled ? 'No tracking, analytics or advertising. An account is optional.' : 'No account, tracking, analytics or advertising.'}</li>
-            <li>
-              Resumes, job descriptions and letters are stored in your browser.
-              {sync.enabled && ' If you sign in, a copy is also kept in this site’s database.'}
-            </li>
-            <li>Imported files are read on your device; they are never uploaded.</li>
-            <li>If you turn on AI, only the text needed for a task is sent to the provider you chose — not your name or contact details.</li>
-          </ul>
-        </CardBody>
-      )}
+      <CardHeader icon={ShieldCheck} title="Privacy" />
+      <CardBody>
+        <ul className="list-disc space-y-1.5 pl-5 text-[13px] text-slate-600">
+          <li>{sync.enabled ? 'No tracking, analytics or advertising. An account is optional.' : 'No account, tracking, analytics or advertising.'}</li>
+          <li>
+            Resumes, job descriptions and letters are stored in your browser.
+            {sync.enabled && ' If you sign in, a copy is also kept in this site’s database.'}
+          </li>
+          <li>Imported files are read on your device; they are never uploaded.</li>
+          <li>If you turn on AI, only the text needed for a task is sent to the provider you chose — not your name or contact details.</li>
+        </ul>
+      </CardBody>
     </Card>
   );
 }
 
-function HelpCard({ collapsed, onToggleCollapse }: { collapsed: boolean; onToggleCollapse: () => void }) {
+function HelpCard() {
   return (
     <Card>
-      <CardHeader
-        icon={LifeBuoy}
-        title="Help & support"
-        description="Stuck with something? Start with the guide, or tell us what broke."
-        action={<CollapseToggle collapsed={collapsed} onToggle={onToggleCollapse} label="Help & support" />}
-      />
-      {!collapsed && (
-        <CardBody className="space-y-3">
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="secondary">
-              <Link to="/guide">Open the user guide</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">
-                Report a problem
-              </a>
-            </Button>
-          </div>
-          <p className="text-[13px] text-slate-600">
-            The problem tracker is public, so please describe the issue without pasting your CV or personal details into
-            it. Your files never leave this device unless you export, share or sync them yourself.
-          </p>
-        </CardBody>
-      )}
+      <CardHeader icon={LifeBuoy} title="Help & support" description="Stuck with something? Start with the guide, or tell us what broke." />
+      <CardBody className="space-y-3">
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="secondary">
+            <Link to="/guide">Open the user guide</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">
+              Report a problem
+            </a>
+          </Button>
+        </div>
+        <p className="text-[13px] text-slate-600">
+          The problem tracker is public, so please describe the issue without pasting your CV or personal details into
+          it. Your files never leave this device unless you export, share or sync them yourself.
+        </p>
+      </CardBody>
     </Card>
   );
 }

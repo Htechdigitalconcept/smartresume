@@ -2,14 +2,14 @@ import { Cloud, LogOut, Mail, RefreshCw, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Callout, Card, CardBody, CardHeader, CollapseToggle, Spinner } from '@/components/ui/card';
+import { Callout, Card, CardBody, CardHeader, Spinner } from '@/components/ui/card';
 import { useConfirm } from '@/components/ui/confirm';
 import { TextField } from '@/components/ui/form';
 import { useSync } from '@/hooks/use-sync';
 import { deleteCloudCopy, sendSignInEmail, signOut, syncNow, verifySignInCode } from '@/lib/sync/controller';
 import { errorMessage, timeAgo } from '@/lib/utils';
 
-export function SyncCard({ collapsed = false, onToggleCollapse }: { collapsed?: boolean; onToggleCollapse?: () => void }) {
+export function SyncCard() {
   const sync = useSync();
   if (!sync.enabled) return null;
   return (
@@ -18,17 +18,14 @@ export function SyncCard({ collapsed = false, onToggleCollapse }: { collapsed?: 
         icon={Cloud}
         title="Cloud backup and sync"
         description="Optional. Sign in to copy your resumes, cover letters and saved jobs to your other devices."
-        action={onToggleCollapse ? <CollapseToggle collapsed={collapsed} onToggle={onToggleCollapse} label="Cloud backup and sync" /> : undefined}
       />
-      {!collapsed && (
-        <CardBody className="space-y-4">
-          {!sync.ready ? <Spinner /> : sync.email ? <SignedIn /> : <SignIn />}
-          <p className="text-xs text-slate-500">
-            Only your account can read your documents, but whoever runs this site can access its database. API keys, version history and settings
-            stay on this device.
-          </p>
-        </CardBody>
-      )}
+      <CardBody className="space-y-4">
+        {!sync.ready ? <Spinner /> : sync.email ? <SignedIn /> : <SignIn />}
+        <p className="text-xs text-slate-500">
+          Only your account can read your documents, but whoever runs this site can access its database. API keys, version history and settings
+          stay on this device.
+        </p>
+      </CardBody>
     </Card>
   );
 }
