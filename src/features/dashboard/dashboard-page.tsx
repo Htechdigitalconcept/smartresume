@@ -33,6 +33,7 @@ import { deleteResume, duplicateAndSave, listActivity, listJobs, listResumes, sa
 import { TEMPLATE_LIST } from '@/lib/templates/registry';
 import { errorMessage, plural, timeAgo } from '@/lib/utils';
 import { download, resumeExport } from '../export/export-menu';
+import { LandingPage } from '../landing/landing-page';
 import { createSample, NewResumeDialog } from './new-resume';
 import { UnreadableNotice } from './unreadable-notice';
 
@@ -51,7 +52,6 @@ function QuickAction({ to, icon: Icon, title, children }: { to: string; icon: Lu
 }
 
 export function DashboardPage() {
-  useDocumentTitle('Your resumes');
   const resumes = useStored(['resumes'], listResumes);
   const sync = useSync();
   const [creating, setCreating] = useState(false);
@@ -63,6 +63,18 @@ export function DashboardPage() {
   };
 
   const list = resumes.data ?? [];
+  // First visit on this device (nothing saved yet): the landing page.
+  // Anyone with a resume goes straight to their dashboard, as before.
+  const showLanding = !resumes.loading && !resumes.error && list.length === 0;
+  useDocumentTitle(showLanding ? 'SmartResume · Free ATS Resume Builder & Job Tracker' : 'Your resumes');
+  if (showLanding) {
+    return (
+      <>
+        <LandingPage onCreate={() => setCreating(true)} onSample={() => void trySample()} />
+        <NewResumeDialog open={creating} onOpenChange={setCreating} />
+      </>
+    );
+  }
   return (
     <>
       <PageHeader

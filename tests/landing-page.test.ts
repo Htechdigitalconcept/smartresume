@@ -1,0 +1,73 @@
+// @vitest-environment jsdom
+import 'fake-indexeddb/auto';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { createElement } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router';
+import { DialogProvider } from '@/components/ui/confirm';
+import { DashboardPage } from '@/features/dashboard/dashboard-page';
+import { LandingPage } from '@/features/landing/landing-page';
+import { TEMPLATE_LIST } from '@/lib/templates/registry';
+
+afterEach(() => cleanup());
+
+const renderLanding = () => {
+  const onCreate = vi.fn();
+  const onSample = vi.fn();
+  render(
+    createElement(
+      MemoryRouter,
+      null,
+      createElement(LandingPage, { onCreate, onSample }),
+    ),
+  );
+  return { onCreate, onSample };
+};
+
+describe('landing page', () => {
+  it('makes the free-forever promise and wires both calls to action', () => {
+    const { onCreate, onSample } = renderLanding();
+    expect(screen.getByRole('heading', { level: 1, name: /gets read/ })).toBeTruthy();
+    expect(screen.getByText(/no trial trap/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Create a resume — free/ }));
+    expect(onCreate).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /Explore with a sample resume/ }));
+    expect(onSample).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows real templates and real example resumes, linked into the app', () => {
+    renderLanding();
+    expect(screen.getByAltText(/Modern template showing a complete sample resume/)).toBeTruthy();
+    for (const template of TEMPLATE_LIST.slice(0, 4)) {
+      expect(screen.getByAltText(new RegExp(`${template.name} template with a sample resume`))).toBeTruthy();
+    }
+    const exampleLinks = screen.getAllByRole('link', { name: /View the full example/ });
+    expect(exampleLinks.length).toBeGreaterThanOrEqual(4);
+    expect(exampleLinks.map((link) => link.getAttribute('href'))).toContain('/examples/nurse');
+    expect(screen.getByRole('link', { name: /Browse all \d+ example resumes/ }).getAttribute('href')).toBe('/examples');
+    expect(screen.getByRole('link', { name: /Import my CV/ }).getAttribute('href')).toBe('/import');
+  });
+
+  it('answers the straight questions (free, account, privacy, offline)', () => {
+    renderLanding();
+    for (const question of ['Is it really free?', 'Do I need an account?', 'Is my CV private?']) {
+      expect(screen.getByRole('heading', { name: question })).toBeTruthy();
+    }
+  });
+});
+
+describe('home route behaviour', () => {
+  it('shows the landing page at / while this device has no resumes', async () => {
+    render(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(DialogProvider, null, createElement(DashboardPage)),
+      ),
+    );
+    expect(await screen.findByRole('heading', { level: 1, name: /gets read/ })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Your resumes' })).toBeNull();
+  });
+});
