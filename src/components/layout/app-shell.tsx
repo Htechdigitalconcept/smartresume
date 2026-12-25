@@ -10,7 +10,7 @@ import { useStored } from '@/hooks/use-stored';
 import { useSync } from '@/hooks/use-sync';
 import { dueFollowUps } from '@/lib/applications';
 import { listJobs } from '@/lib/storage/repo';
-import { cn, plural } from '@/lib/utils';
+import { cn, plural, SUPPORT_URL } from '@/lib/utils';
 
 const NAV: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
   { to: '/', label: 'Resumes', icon: FileText, end: true },
@@ -258,6 +258,10 @@ export function AppShell() {
           <Link to="/privacy" className="font-medium text-brand-700 hover:underline">
             Privacy
           </Link>
+          {' · '}
+          <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 hover:underline">
+            Report a problem
+          </a>
         </footer>
       </main>
     </div>
