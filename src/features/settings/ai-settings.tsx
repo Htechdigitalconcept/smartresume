@@ -2,7 +2,7 @@ import { Eye, EyeOff, PlugZap, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Callout, Card, CardBody, CardHeader, CollapseToggle } from '@/components/ui/card';
+import { Callout, Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Field, Input, Select, Switch } from '@/components/ui/form';
 import { useBuiltinStatus } from '@/features/ai/use-ai';
 import { clockTime, SERVICES } from '@/lib/ai/builtin';
@@ -10,15 +10,7 @@ import { AiError, listModels, PROVIDER_IDS, PROVIDERS, type ProviderId } from '@
 import { configFor, saveAiSettings, type AiSettings } from '@/lib/ai/settings';
 import { debounce, errorMessage, plural } from '@/lib/utils';
 
-export function AiSettingsCard({
-  initial,
-  collapsed = false,
-  onToggleCollapse,
-}: {
-  initial: AiSettings;
-  collapsed?: boolean;
-  onToggleCollapse?: () => void;
-}) {
+export function AiSettingsCard({ initial }: { initial: AiSettings }) {
   const [settings, setSettings] = useState(initial);
   const [showKey, setShowKey] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -71,10 +63,8 @@ export function AiSettingsCard({
         icon={Sparkles}
         title="AI writing assistant"
         description="Optional. Without it, SmartResume uses its built-in rules, which work offline and never send your text anywhere."
-        action={onToggleCollapse ? <CollapseToggle collapsed={collapsed} onToggle={onToggleCollapse} label="AI writing assistant" /> : undefined}
       />
-      {!collapsed && (
-        <CardBody className="space-y-4">
+      <CardBody className="space-y-4">
         <Field label="Provider">
           {(a11y) => (
             <Select
@@ -217,8 +207,7 @@ export function AiSettingsCard({
             </div>
           </>
         )}
-        </CardBody>
-      )}
+      </CardBody>
     </Card>
   );
 }

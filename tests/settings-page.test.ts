@@ -2,24 +2,23 @@
 import 'fake-indexeddb/auto';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createElement } from 'react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { DialogProvider } from '@/components/ui/confirm';
 import { SettingsPage } from '@/features/settings/settings-page';
 import { loadAiSettings } from '@/lib/ai/settings';
 
-beforeAll(() => {
-  // jsdom has no scrollIntoView; stub it so jump-link clicks are observable.
-  (Element.prototype as { scrollIntoView: unknown }).scrollIntoView = vi.fn();
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, '', '/settings');
 });
 
-afterEach(() => cleanup());
-
-const renderSettings = () =>
-  render(
+const renderSettings = (hash = '') => {
+  window.history.replaceState(null, '', `/settings${hash}`);
+  return render(
     createElement(
       MemoryRouter,
-      { initialEntries: ['/settings'] },
+      { initialEntries: [`/settings${hash}`] },
       createElement(
         Routes,
         null,
@@ -30,53 +29,60 @@ const renderSettings = () =>
       ),
     ),
   );
+};
 
-describe('settings page layout', () => {
-  it('renders every section with jump links to reach them', async () => {
+describe('settings page tabs', () => {
+  it('shows one section at a time and switches panels from the tablist', async () => {
     renderSettings();
+
+    for (const label of ['AI assistant', 'Defaults & contact', 'Your data', 'Privacy & help']) {
+      expect(await screen.findByRole('tab', { name: label })).toBeTruthy();
+    }
+    expect(screen.getByRole('tab', { name: 'AI assistant' }).getAttribute('aria-selected')).toBe('true');
 
     expect(await screen.findByRole('heading', { name: 'AI writing assistant' }, { timeout: 8000 })).toBeTruthy();
-    expect(await screen.findByRole('heading', { name: 'Defaults' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Your contact details' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Application answers' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Your data' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Your data' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Your data' }));
+    expect(await screen.findByRole('heading', { name: 'Your data' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Download backup/ })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'AI writing assistant' })).toBeNull();
+    expect(document.getElementById('settings-data')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Privacy & help' }));
     expect(screen.getByRole('heading', { name: 'Privacy' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Help & support' })).toBeTruthy();
-
-    for (const label of ['AI assistant', 'Defaults & contact', 'Your data', 'Privacy', 'Help & support']) {
-      expect(screen.getByRole('button', { name: label })).toBeTruthy();
-    }
-    // Each jump target exists in the page.
-    for (const id of ['ai', 'defaults', 'data', 'privacy', 'help']) {
-      expect(document.getElementById(`settings-${id}`)).toBeTruthy();
-    }
   });
 
-  it('jump link scrolls to its section (expanding it first when collapsed)', async () => {
+  it('arrow keys move between tabs', async () => {
     renderSettings();
-    await screen.findByRole('heading', { name: 'Your data' }, { timeout: 8000 });
+    const aiTab = await screen.findByRole('tab', { name: 'AI assistant' }, { timeout: 8000 });
 
-    const scrollIntoView = Element.prototype.scrollIntoView as ReturnType<typeof vi.fn>;
-    scrollIntoView.mockClear();
-    fireEvent.click(screen.getByRole('button', { name: 'Collapse Your data' }));
-    expect(screen.queryByRole('button', { name: /Download backup/ })).toBeNull();
+    fireEvent.keyDown(aiTab, { key: 'ArrowRight' });
+    expect(screen.getByRole('tab', { name: 'Defaults & contact' }).getAttribute('aria-selected')).toBe('true');
+    expect(await screen.findByRole('heading', { name: 'Defaults' })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Your data' }));
-    expect(scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ block: 'start' }));
-    // Collapsed section was re-expanded by the jump.
-    expect(screen.getByRole('button', { name: /Download backup/ })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Defaults & contact' }), { key: 'End' });
+    expect(screen.getByRole('tab', { name: 'Privacy & help' }).getAttribute('aria-selected')).toBe('true');
   });
 
-  it('collapses a card to its header and expands it again', async () => {
+  it('keeps typed values when switching tabs away and back', async () => {
     renderSettings();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Defaults & contact' }, { timeout: 8000 }));
 
-    expect(await screen.findByRole('button', { name: /Download backup/ }, { timeout: 8000 })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Collapse Your data' }));
-    expect(screen.queryByRole('button', { name: /Download backup/ })).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Your data' })).toBeTruthy();
+    const name = await screen.findByLabelText('Full name', undefined, { timeout: 8000 });
+    fireEvent.change(name, { target: { value: 'Ada Lovelace' } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Expand Your data' }));
-    expect(screen.getByRole('button', { name: /Download backup/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Your data' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Defaults & contact' }));
+
+    expect((screen.getByLabelText('Full name') as HTMLInputElement).value).toBe('Ada Lovelace');
+  });
+
+  it('opens on the tab named in the URL hash', async () => {
+    renderSettings('#data');
+    expect(await screen.findByRole('heading', { name: 'Your data' }, { timeout: 8000 })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Your data' }).getAttribute('aria-selected')).toBe('true');
   });
 
   it('debounces AI settings writes instead of saving on every keystroke', async () => {
