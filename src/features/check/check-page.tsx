@@ -1,10 +1,11 @@
-import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, Eye, FileSearch, PencilLine, ScanSearch, ShieldAlert, ShieldCheck, SpellCheck2, Target, XCircle } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, Eye, FileSearch, Globe, PencilLine, ScanSearch, ShieldAlert, ShieldCheck, SpellCheck2, Target, Wrench, XCircle } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { computeLayout } from '@/components/resume/use-layout';
 import { Button } from '@/components/ui/button';
 import { Badge, Callout, Card, CardBody, CardHeader, EmptyState, Meter, PageHeader, ScoreRing, Spinner } from '@/components/ui/card';
+import { Select } from '@/components/ui/form';
 import { Tabs, TabPanel } from '@/components/ui/overlay';
 import { useDocumentTitle } from '@/hooks/use-media-query';
 import { useStored } from '@/hooks/use-stored';
@@ -13,10 +14,11 @@ import { simulateParsing, type AtsSimulation } from '@/lib/ats/parse-sim';
 import { analyzeStuffing } from '@/lib/ats/stuffing';
 import type { Readback } from '@/lib/ats/verify';
 import { allSkills } from '@/lib/model/query';
-import type { Resume } from '@/lib/model/schema';
+import { TARGET_COUNTRIES, type Resume, type TargetCountry } from '@/lib/model/schema';
 import { getResume, logActivity, saveResume, saveVersion } from '@/lib/storage/repo';
 import { loadPreferences } from '@/lib/storage/settings';
 import { buildDocument } from '@/lib/templates/document';
+import { COUNTRY_GUIDANCE, COUNTRY_LABELS, countryFlags, type CountryFlagLevel } from '@/lib/target/country';
 import { grammarIssues, textFields } from '@/lib/writing/review';
 import { checkSpelling, wordsToCheck, type Misspelling } from '@/lib/writing/spelling';
 import { errorMessage, plural } from '@/lib/utils';
@@ -115,6 +117,13 @@ function CheckResults({ resume }: { resume: Resume }) {
         The score is a guide based on common best practice. No tool can guarantee how a particular employer’s software will rank you.
       </p>
 
+      <CountryCard
+        resume={resume}
+        onCountryChange={(country) =>
+          saveResume({ ...resume, target: { ...resume.target, country } }).catch((e: unknown) => toast.error(errorMessage(e)))
+        }
+      />
+
       <Tabs
         value={tab}
         onValueChange={setTab}
@@ -139,6 +148,76 @@ function CheckResults({ resume }: { resume: Resume }) {
         </TabPanel>
       </Tabs>
     </>
+  );
+}
+
+const FLAG_ICON: Record<CountryFlagLevel, ReactNode> = {
+  remove: <XCircle className="mt-0.5 size-4.5 shrink-0 text-rose-500" aria-label="Remove" />,
+  add: <AlertTriangle className="mt-0.5 size-4.5 shrink-0 text-amber-500" aria-label="Add" />,
+  fix: <Wrench className="mt-0.5 size-4.5 shrink-0 text-amber-500" aria-label="Fix" />,
+};
+
+/** "Japa mode": how this CV fits the conventions of its target country. */
+export function CountryCard({ resume, onCountryChange }: { resume: Resume; onCountryChange: (country: TargetCountry) => void }) {
+  const guidance = COUNTRY_GUIDANCE[resume.target.country];
+  const flags = countryFlags(resume);
+  return (
+    <Card className="mb-4">
+      <CardHeader
+        icon={Globe}
+        title="Japa mode — market fit"
+        description={`Aimed at ${guidance.name}. ${guidance.length}`}
+        action={
+          <Select
+            aria-label="Target country"
+            className="w-auto"
+            value={resume.target.country}
+            onChange={(e) => onCountryChange(e.target.value as TargetCountry)}
+          >
+            {TARGET_COUNTRIES.map((country) => (
+              <option key={country} value={country}>
+                {COUNTRY_LABELS[country]}
+              </option>
+            ))}
+          </Select>
+        }
+      />
+      <CardBody className="space-y-3">
+        {flags.length ? (
+          <ul className="space-y-2">
+            {flags.map((flag, index) => (
+              <li key={index} className="flex items-start gap-2 text-sm text-slate-700">
+                {FLAG_ICON[flag.level]}
+                <span>{flag.message}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Callout tone="success" title="Fits this market">
+            Nothing in this CV contradicts {guidance.name} conventions.
+          </Callout>
+        )}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <h3 className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Leave out</h3>
+            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[13px] text-slate-600">
+              {guidance.remove.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h3 className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Keep in</h3>
+            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[13px] text-slate-600">
+              {guidance.keep.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <p className="text-xs text-slate-500">{guidance.note}</p>
+      </CardBody>
+    </Card>
   );
 }
 
