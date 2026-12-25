@@ -1,0 +1,86 @@
+// @vitest-environment jsdom
+import 'fake-indexeddb/auto';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { createElement } from 'react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { MemoryRouter } from 'react-router';
+import { ApplicationsPage } from '@/features/applications/applications-page';
+import { DialogProvider } from '@/components/ui/confirm';
+import { createJob } from '@/lib/model/factory';
+import { deleteJob, listJobs, saveJob } from '@/lib/storage/repo';
+import { defaultPreferences, savePreferences, type Contact } from '@/lib/storage/settings';
+
+const BELLO: Contact = {
+  id: 'c-bello',
+  name: 'Mrs Bello',
+  role: 'HR Manager',
+  company: 'Acme Ltd',
+  email: 'bello@acme.ng',
+  phone: '',
+  notes: 'Prefers email',
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
+
+beforeEach(async () => {
+  localStorage.clear();
+  const jobs = await listJobs();
+  await Promise.all(jobs.map((j) => deleteJob(j.id)));
+  await savePreferences({ ...defaultPreferences(), contacts: [BELLO] });
+});
+
+afterEach(() => cleanup());
+
+const renderPage = () =>
+  render(
+    createElement(
+      MemoryRouter,
+      null,
+      createElement(DialogProvider, null, createElement(ApplicationsPage)),
+    ),
+  );
+
+describe('tracker board view', () => {
+  it('moves a job between columns via its stage menu, then links a contact in Details', async () => {
+    await saveJob(createJob({ title: 'Accountant', company: 'Acme Ltd', status: 'saved' }));
+    renderPage();
+
+    expect(await screen.findByText('Accountant')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Board/ }));
+    const savedColumn = await screen.findByRole('region', { name: 'Saved' });
+    expect(within(savedColumn).getByText('Accountant')).toBeTruthy();
+
+    fireEvent.change(within(savedColumn).getByLabelText(/Stage of/), { target: { value: 'applied' } });
+    const appliedColumn = await screen.findByRole('region', { name: 'Applied' });
+    await waitFor(() => expect(within(appliedColumn).getByText('Accountant')).toBeTruthy());
+    expect(within(savedColumn).queryByText('Accountant')).toBeNull();
+
+    // Expand the card in the board and link Mrs Bello from Details.
+    fireEvent.click(within(appliedColumn).getByRole('button', { name: /^Details/ }));
+    const chip = await within(appliedColumn).findByRole('button', { name: /Mrs Bello/ });
+    expect(chip.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(chip);
+    await waitFor(() => expect(chip.getAttribute('aria-pressed')).toBe('true'));
+
+    // Back in list view the card summary names the linked contact.
+    fireEvent.click(screen.getByRole('button', { name: /^List/ }));
+    await waitFor(() => expect(screen.getByText(/with Mrs Bello/)).toBeTruthy());
+  });
+});
+
+describe('contacts tab', () => {
+  it('lists contacts with link status and adds new ones from the form', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('tab', { name: /Contacts/ }));
+
+    expect(await screen.findByText(/Mrs Bello/)).toBeTruthy();
+    expect(screen.getByText(/Not linked to any application yet/)).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Mr Eze' } });
+    fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'Referrer' } });
+    fireEvent.click(screen.getByRole('button', { name: /Add contact/ }));
+
+    await waitFor(() => expect(screen.getByText(/Mr Eze/)).toBeTruthy());
+    expect(screen.getByText(/Your contacts \(2\)/)).toBeTruthy();
+  });
+});
