@@ -179,3 +179,15 @@ describe('tracker salary fields and stats', () => {
     expect(values('Offered pay')).toContain('₦450k/month');
   });
 });
+
+describe('tracker take-home hook', () => {
+  it('links a parseable offer to the PAYE checker with the amount prefilled', async () => {
+    await saveJob(
+      createJob({ title: 'Designer', company: 'Beta Studio', status: 'offer', offeredSalary: '₦450k/month' }),
+    );
+    renderPage();
+    expect(await screen.findByText('Designer')).toBeTruthy();
+    const link = screen.getByRole('link', { name: /Take-home check/ });
+    expect(link.getAttribute('href')).toBe('/paye?gross=450000');
+  });
+});

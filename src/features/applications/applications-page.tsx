@@ -1,4 +1,4 @@
-import { BellRing, BookmarkPlus, BriefcaseBusiness, Check, ChevronDown, Copy, Download, ExternalLink, GripVertical, LayoutGrid, List, Mail, MessageCircleQuestion, Package, Plus, Target, Trash2, Users } from 'lucide-react';
+import { BellRing, BookmarkPlus, BriefcaseBusiness, Calculator, Check, ChevronDown, Copy, Download, ExternalLink, GripVertical, LayoutGrid, List, Mail, MessageCircleQuestion, Package, Plus, Target, Trash2, Users } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -27,6 +27,7 @@ import {
   jobsForContact,
   localDate,
   moveTo,
+  parseSalaryAmount,
   removeContact,
   STATUS_LABELS,
   toggleContact as toggleJobContact,
@@ -536,6 +537,7 @@ const Application = memo(function Application({
   const letter = library.letters.find((l) => l.id === job.letterId);
   const sent = version.data;
   const linked = contactsForJob(job, contacts);
+  const offeredAmount = parseSalaryAmount(job.offeredSalary);
 
   const summary = [
     job.appliedOn && `Applied ${formatDay(job.appliedOn)}`,
@@ -613,6 +615,13 @@ const Application = memo(function Application({
               <a href={safeWebUrl(job.url)} target="_blank" rel="noopener noreferrer">
                 <ExternalLink /> Open advert
               </a>
+            </Button>
+          )}
+          {offeredAmount !== null && (
+            <Button asChild size="sm" variant="ghost">
+              <Link to={`/paye?gross=${offeredAmount}`}>
+                <Calculator /> Take-home check
+              </Link>
             </Button>
           )}
           {job.status !== 'closed' && (
