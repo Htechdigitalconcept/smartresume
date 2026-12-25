@@ -278,6 +278,8 @@ export const jobPostingSchema = z.object({
   /** the resume and letter that were sent */
   resumeId: text,
   letterId: text,
+  /** People to chase or thank for this job (ids into the contacts list). */
+  contactIds: z.array(z.string()).default([]),
   /** copy of that resume kept at the time, in this browser's version history */
   sentVersionId: text,
   notes: text,
