@@ -1,7 +1,9 @@
-import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { Plus, type LucideIcon } from 'lucide-react';
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/card';
 import { Field, Select, TextField } from '@/components/ui/form';
 import { Dialog } from '@/components/ui/overlay';
 import { createResume, DEFAULT_SECTION_ORDER } from '@/lib/model/factory';
@@ -55,6 +57,36 @@ export function NewResumeDialog({ open, onOpenChange, template = 'modern' }: { o
     <Dialog open={open} onOpenChange={onOpenChange} title="New resume" description="You can change everything later." className="max-w-2xl">
       <NewResumeForm key={template} template={template} />
     </Dialog>
+  );
+}
+
+/**
+ * Empty state for pages that need a resume before they can help (cover
+ * letters, job match, interview prep). Starts resume creation right here
+ * instead of sending a new user back to the resumes list empty-handed.
+ */
+export function CreateResumeFirst({ icon, children }: { icon: LucideIcon; children?: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <EmptyState
+        icon={icon}
+        title="Create a resume first"
+        action={
+          <>
+            <Button variant="primary" onClick={() => setOpen(true)}>
+              <Plus /> Create a resume
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/import">Import an existing CV</Link>
+            </Button>
+          </>
+        }
+      >
+        {children}
+      </EmptyState>
+      <NewResumeDialog open={open} onOpenChange={setOpen} />
+    </>
   );
 }
 
