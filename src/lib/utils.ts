@@ -76,3 +76,6 @@ export function debounce<A extends unknown[]>(fn: (...args: A) => void, ms: numb
   };
   return debounced;
 }
+
+/** Public issue tracker for problems and feature requests. */
+export const SUPPORT_URL = 'https://github.com/Htechdigitalconcept/smartresume/issues/new';

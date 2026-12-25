@@ -1,5 +1,6 @@
-import { ClipboardList, Database, Download, Plus, ShieldCheck, SlidersHorizontal, Trash2, Upload, UserRound } from 'lucide-react';
+import { ClipboardList, Database, Download, LifeBuoy, Plus, ShieldCheck, SlidersHorizontal, Trash2, Upload, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, PageHeader, Spinner } from '@/components/ui/card';
@@ -14,7 +15,7 @@ import { DATE_FORMATS } from '@/lib/model/schema';
 import { parseBackup, restoreBackup, wipeAllData } from '@/lib/storage/backup';
 import { loadPreferences, savePreferences, type Preferences } from '@/lib/storage/settings';
 import { signOut } from '@/lib/sync/controller';
-import { debounce, errorMessage, plural } from '@/lib/utils';
+import { debounce, errorMessage, plural, SUPPORT_URL } from '@/lib/utils';
 import { ProfileForm } from '../editor/profile-form';
 import { AiSettingsCard } from './ai-settings';
 import { downloadBackup } from './download-backup';
@@ -35,6 +36,7 @@ export function SettingsPage() {
         <SyncCard />
         <DataCard onRestored={() => setGeneration((g) => g + 1)} />
         <PrivacyCard />
+        <HelpCard />
       </div>
     </>
   );
@@ -262,6 +264,30 @@ function PrivacyCard() {
           <li>Imported files are read on your device; they are never uploaded.</li>
           <li>If you turn on AI, only the text needed for a task is sent to the provider you chose — not your name or contact details.</li>
         </ul>
+      </CardBody>
+    </Card>
+  );
+}
+
+function HelpCard() {
+  return (
+    <Card>
+      <CardHeader icon={LifeBuoy} title="Help & support" description="Stuck with something? Start with the guide, or tell us what broke." />
+      <CardBody className="space-y-3">
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="secondary">
+            <Link to="/guide">Open the user guide</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">
+              Report a problem
+            </a>
+          </Button>
+        </div>
+        <p className="text-[13px] text-slate-600">
+          The problem tracker is public, so please describe the issue without pasting your CV or personal details into
+          it. Your files never leave this device unless you export, share or sync them yourself.
+        </p>
       </CardBody>
     </Card>
   );
