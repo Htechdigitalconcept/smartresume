@@ -338,6 +338,106 @@ export const EXAMPLES: ExampleResume[] = [
     ],
     skills: ['Adobe Photoshop & Illustrator', 'Brand identity', 'Print preparation', 'Social media design', 'Typography', 'Template systems', 'Client presentation'],
   },
+  {
+    id: 'web3-smart-contract-developer',
+    role: 'Smart Contract Developer',
+    category: 'Web3',
+    templateId: 'technical',
+    summary:
+      'Smart contract developer with 3 years building and auditing Solidity contracts for DeFi and NFT protocols holding $40M+ in TVL. Shipped a staking vault serving 18,000 users and reduced gas costs by 35% through storage optimisation.',
+    experience: [
+      {
+        title: 'Smart Contract Developer',
+        bullets: [
+          'Built and deployed a staking vault holding $12M TVL and serving 18,000 users, with zero security incidents over 14 months',
+          'Cut average gas cost per deposit by 35% by redesigning storage layouts and batching transfers',
+          'Wrote Foundry test suites covering 96% of contract code, including fork tests against mainnet state',
+          'Resolved a critical reentrancy vulnerability found in pre-launch audit before any user funds were at risk',
+        ],
+      },
+    ],
+    skills: ['Solidity', 'Foundry & Hardhat', 'Ethers.js / viem', 'OpenZeppelin contracts', 'Unit & fuzz testing', 'Gas optimisation', 'Ethereum & L2s', 'Git'],
+  },
+  {
+    id: 'web3-frontend-developer',
+    role: 'Web3 Frontend Developer',
+    category: 'Web3',
+    templateId: 'modern',
+    summary:
+      'Frontend developer with 3 years building dApps in React and TypeScript, connecting 200,000+ wallet users to swaps, staking and NFT minting flows. Cut wallet-connection drop-off by 28% by rebuilding onboarding around smart wallets.',
+    experience: [
+      {
+        title: 'Web3 Frontend Developer',
+        bullets: [
+          'Built swap and staking interfaces used by 200,000+ wallet-connected users across web and mobile',
+          'Cut wallet-connection drop-off by 28% by rebuilding onboarding around smart wallets and session keys',
+          'Integrated 6 chain RPC providers with automatic failover, lifting app uptime to 99.98%',
+          'Shipped an NFT minting flow that sold out 5,000 pieces in 11 minutes with zero failed transactions for users',
+        ],
+      },
+    ],
+    skills: ['React & TypeScript', 'wagmi & viem', 'WalletConnect', 'Tailwind CSS', 'The Graph (subgraphs)', 'IPFS', 'E2E testing', 'Performance optimisation'],
+  },
+  {
+    id: 'smart-contract-auditor',
+    role: 'Smart Contract Auditor',
+    category: 'Web3',
+    templateId: 'classic',
+    summary:
+      'Smart contract security researcher with 2 years auditing DeFi, lending and cross-chain bridge protocols. Found 6 critical vulnerabilities across 40+ audits, including a bridge flaw that could have drained $3M before deployment.',
+    experience: [
+      {
+        title: 'Smart Contract Security Researcher',
+        bullets: [
+          'Audited 40+ protocols (lending, DEXs, bridges), delivering severity-rated reports with repair guidance',
+          'Identified a cross-chain bridge vulnerability that would have allowed a $3M drain; verified the fix with fork tests',
+          'Wrote exploit proofs-of-concept for 12 high-severity findings, adopted by teams as regression tests',
+          'Contributed fixes upstream: 4 merged PRs to open-source audit tooling used by other researchers',
+        ],
+      },
+    ],
+    skills: ['Solidity code review', 'Threat modelling', 'Foundry fuzzing', 'Slither & Mythril', 'EVM internals', 'DeFi protocol design', 'Report writing', 'Proof-of-concept exploits'],
+  },
+  {
+    id: 'web3-community-manager',
+    role: 'Community Manager',
+    category: 'Web3',
+    templateId: 'warm',
+    summary:
+      'Community manager with 3 years growing Discord and Telegram communities for NFT and DeFi projects from 2,000 to 85,000 members. Ran ambassador programmes credited with 30% of new wallet activations.',
+    experience: [
+      {
+        title: 'Community Manager',
+        bullets: [
+          'Grew a Discord community from 2,000 to 85,000 members over 18 months through AMAs, quests and transparent moderation',
+          'Launched a 120-member ambassador programme whose referrals drove 30% of new wallet activations',
+          'Cut scam-link incidents by 80% with verification layers, slow-mode playbooks and training for 14 volunteer moderators',
+          'Produced a weekly community digest read by 40,000 subscribers, lifting event attendance by 45%',
+        ],
+      },
+    ],
+    skills: ['Discord & Telegram operations', 'Ambassador programmes', 'Community events & AMAs', 'Crisis communication', 'Moderation tooling', 'Content calendars', 'Analytics & reporting'],
+  },
+  {
+    id: 'tokenomics-analyst',
+    role: 'Tokenomics Analyst',
+    category: 'Web3',
+    templateId: 'fresh',
+    summary:
+      'Tokenomics analyst with 3 years modelling incentive designs, emissions schedules and treasury policies for exchanges and DAOs. Redesigned a staking emission curve that extended runway from 14 to 26 months.',
+    experience: [
+      {
+        title: 'Tokenomics Analyst',
+        bullets: [
+          'Modelled emissions and buyback scenarios for a $60M market-cap token, informing a governance-approved schedule',
+          'Extended treasury runway from 14 to 26 months by redesigning staking emissions and vesting cliffs',
+          'Built a public dashboard tracking supply, staking ratio and burn rate used by 30,000 monthly viewers',
+          'Stress-tested incentive attacks (sybil farming, mercenary liquidity) and recommended 5 mitigations adopted by governance',
+        ],
+      },
+    ],
+    skills: ['Token economic modelling', 'Excel & Python (pandas)', 'On-chain analytics (Dune, Nansen)', 'Governance proposals', 'Vesting design', 'Market & protocol research', 'Data visualisation'],
+  },
 ];
 
 export function buildExampleResume(example: ExampleResume): Resume {
