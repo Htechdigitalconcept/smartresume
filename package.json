@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "e2e": "node e2e/run.mjs",
     "thumbnails": "node scripts/thumbnails.mjs",
+    "zip-extension": "rm -f public/smartresume-job-saver.zip && cd extension && zip -r ../public/smartresume-job-saver.zip . -x README.md",
     "verify": "npm run lint && npm run typecheck && npm run test && npm run build"
   },
   "dependencies": {
