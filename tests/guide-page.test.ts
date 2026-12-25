@@ -11,6 +11,10 @@ afterEach(() => cleanup());
 const renderPage = () =>
   render(createElement(MemoryRouter, null, createElement(GuidePage)));
 
+const QUICK_START_STEP = /On the home page, choose a starting point/;
+const TRACKER_STEP = /drag cards between columns/;
+const LETTER_STEP = /Pick a tone/;
+
 describe('guide content', () => {
   it('has unique section ids, real steps and in-app links throughout', () => {
     const ids = GUIDE_SECTIONS.map((section) => section.id);
@@ -33,7 +37,7 @@ describe('guide content', () => {
 });
 
 describe('guide page', () => {
-  it('renders the flow from quick start to common questions', () => {
+  it('renders every section heading in the flow from quick start to common questions', () => {
     renderPage();
     expect(screen.getByRole('heading', { name: /User guide/ })).toBeTruthy();
     expect(screen.getByRole('heading', { name: /first resume in 10 minutes/ })).toBeTruthy();
@@ -41,21 +45,61 @@ describe('guide page', () => {
     expect(screen.getByRole('heading', { name: /Common questions/ })).toBeTruthy();
   });
 
-  it('narrows sections while searching and says so when nothing matches', () => {
+  it('opens the first section by default and keeps the rest collapsed', () => {
+    renderPage();
+    expect(screen.getByText(QUICK_START_STEP)).toBeTruthy();
+    expect(screen.queryByText(TRACKER_STEP)).toBeNull();
+    expect(screen.getByRole('button', { name: /first resume in 10 minutes/ }).getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('button', { name: /Track your applications/ }).getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('expands only one section at a time, and can collapse back to none', () => {
+    renderPage();
+    const trackerButton = screen.getByRole('button', { name: /Track your applications/ });
+    fireEvent.click(trackerButton);
+    expect(screen.getByText(TRACKER_STEP)).toBeTruthy();
+    expect(queryQuickStart()).toBeNull();
+
+    fireEvent.click(trackerButton);
+    expect(screen.queryByText(TRACKER_STEP)).toBeNull();
+    expect(queryQuickStart()).toBeNull();
+  });
+
+  it('searching auto-opens the first match; clearing restores the first section open', () => {
     renderPage();
     const search = screen.getByLabelText('Search the guide');
     fireEvent.change(search, { target: { value: 'kanban' } });
-    expect(screen.getByRole('heading', { name: /Track your applications/ })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: /^Cover letters$/ })).toBeNull();
+    expect(screen.getByText(TRACKER_STEP)).toBeTruthy();
+    expect(screen.queryByText(LETTER_STEP)).toBeNull();
 
+    fireEvent.change(search, { target: { value: '' } });
+    expect(screen.getByText(QUICK_START_STEP)).toBeTruthy();
+    expect(screen.queryByText(TRACKER_STEP)).toBeNull();
+  });
+
+  it('says so when nothing matches, and clearing brings the guide back', () => {
+    renderPage();
+    const search = screen.getByLabelText('Search the guide');
     fireEvent.change(search, { target: { value: 'zzzznomatch' } });
     expect(screen.getByText('Nothing matches that search')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(screen.getByText(QUICK_START_STEP)).toBeTruthy();
   });
 
-  it('links each section to the feature it explains', () => {
+  it('links each opened section to the feature it explains', () => {
     renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /Tailor your resume/ }));
     expect(screen.getByRole('link', { name: 'Open Job match' }).getAttribute('href')).toBe('/match');
+
+    fireEvent.click(screen.getByRole('button', { name: /Track your applications/ }));
     expect(screen.getByRole('link', { name: 'Open your tracker' }).getAttribute('href')).toBe('/applications');
+
+    fireEvent.click(screen.getByRole('button', { name: /Bullet Bank/ }));
     expect(screen.getByRole('link', { name: 'Open the Bullet Bank' }).getAttribute('href')).toBe('/bullets');
   });
+
+  function queryQuickStart() {
+    return screen.queryByText(QUICK_START_STEP);
+  }
 });

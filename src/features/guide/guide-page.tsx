@@ -2,6 +2,7 @@ import {
   BookOpenText,
   Bookmark,
   BriefcaseBusiness,
+  ChevronDown,
   Compass,
   FileUp,
   LifeBuoy,
@@ -21,9 +22,10 @@ import {
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { Callout, Card, CardBody, CardHeader, EmptyState, PageHeader } from '@/components/ui/card';
+import { Callout, Card, CardBody, EmptyState, PageHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/form';
 import { useDocumentTitle } from '@/hooks/use-media-query';
+import { cn } from '@/lib/utils';
 import { filterGuideSections, GUIDE_SECTIONS, type GuideSection } from '@/lib/guide/content';
 
 type SectionId = GuideSection['id'];
@@ -46,11 +48,29 @@ const ICONS: Record<SectionId, LucideIcon> = {
   faq: LifeBuoy,
 };
 
+/** The section open when the guide first loads (and after clearing a search). */
+const FIRST_SECTION_ID = GUIDE_SECTIONS[0]?.id ?? null;
+
 export function GuidePage() {
   useDocumentTitle('User guide · SmartResume');
   const [query, setQuery] = useState('');
+  const [expandedId, setExpandedId] = useState<string | null>(FIRST_SECTION_ID);
   const sections = useMemo(() => filterGuideSections(query), [query]);
   const searching = query.trim().length > 0;
+
+  // Accordion: exactly one section open at a time (or none).
+  const toggle = (id: string) => setExpandedId((current) => (current === id ? null : id));
+
+  // Searching jumps straight to the first match, opened.
+  const handleSearch = (value: string) => {
+    setQuery(value);
+    setExpandedId(filterGuideSections(value)[0]?.id ?? null);
+  };
+
+  const clearSearch = () => {
+    setQuery('');
+    setExpandedId(FIRST_SECTION_ID);
+  };
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
@@ -68,7 +88,7 @@ export function GuidePage() {
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
         <Input
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => handleSearch(event.target.value)}
           placeholder="Search the guide — try “board”, “ATS” or “backup”"
           aria-label="Search the guide"
           className="pl-9"
@@ -80,6 +100,7 @@ export function GuidePage() {
           <a
             key={section.id}
             href={`#${section.id}`}
+            onClick={() => setExpandedId(section.id)}
             className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-brand-300 hover:text-brand-700"
           >
             {section.title}
@@ -92,7 +113,7 @@ export function GuidePage() {
           icon={Compass}
           title="Nothing matches that search"
           action={
-            <Button variant="secondary" onClick={() => setQuery('')}>
+            <Button variant="secondary" onClick={clearSearch}>
               Clear search
             </Button>
           }
@@ -102,7 +123,12 @@ export function GuidePage() {
       ) : (
         <div className="space-y-4">
           {sections.map((section) => (
-            <GuideCard key={section.id} section={section} />
+            <GuideCard
+              key={section.id}
+              section={section}
+              open={expandedId === section.id}
+              onToggle={() => toggle(section.id)}
+            />
           ))}
         </div>
       )}
@@ -116,39 +142,64 @@ export function GuidePage() {
   );
 }
 
-function GuideCard({ section }: { section: GuideSection }) {
+function GuideCard({ section, open, onToggle }: { section: GuideSection; open: boolean; onToggle: () => void }) {
   const Icon = ICONS[section.id];
+  const titleId = `${section.id}-title`;
+  const panelId = `${section.id}-panel`;
   return (
     <section id={section.id} className="scroll-mt-24">
       <Card>
-        <CardHeader icon={Icon} title={section.title} description={section.summary} />
-        <CardBody className="space-y-4">
-          <ol className="space-y-2.5">
-            {section.steps.map((step, index) => (
-              <li key={index} className="flex gap-2.5 text-sm leading-relaxed text-slate-600">
-                <span
+        <div className="flex items-start gap-2.5 px-4 py-3.5 sm:px-5">
+          <Icon className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[15px] font-semibold text-slate-900">
+              <button
+                type="button"
+                id={titleId}
+                aria-expanded={open}
+                aria-controls={panelId}
+                onClick={onToggle}
+                className="flex w-full items-center justify-between gap-2 text-left"
+              >
+                <span>{section.title}</span>
+                <ChevronDown
                   aria-hidden
-                  className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-semibold text-brand-700"
-                >
-                  {index + 1}
-                </span>
-                <span>{step}</span>
-              </li>
-            ))}
-          </ol>
-          {section.tip && (
-            <Callout tone="info" title="Good to know">
-              {section.tip}
-            </Callout>
-          )}
-          <div className="flex flex-wrap gap-2">
-            {section.links.map((link) => (
-              <Button key={link.to + link.label} asChild size="sm" variant="secondary">
-                <Link to={link.to}>{link.label}</Link>
-              </Button>
-            ))}
+                  className={cn('size-4 shrink-0 text-slate-400 transition-transform', open && 'rotate-180')}
+                />
+              </button>
+            </h2>
+            <p className="mt-0.5 text-[13px] text-slate-500">{section.summary}</p>
           </div>
-        </CardBody>
+        </div>
+        {open && (
+          <CardBody id={panelId} role="region" aria-labelledby={titleId} className="space-y-4 border-t border-slate-100">
+            <ol className="space-y-2.5">
+              {section.steps.map((step, index) => (
+                <li key={index} className="flex gap-2.5 text-sm leading-relaxed text-slate-600">
+                  <span
+                    aria-hidden
+                    className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-semibold text-brand-700"
+                  >
+                    {index + 1}
+                  </span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
+            {section.tip && (
+              <Callout tone="info" title="Good to know">
+                {section.tip}
+              </Callout>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {section.links.map((link) => (
+                <Button key={link.to + link.label} asChild size="sm" variant="secondary">
+                  <Link to={link.to}>{link.label}</Link>
+                </Button>
+              ))}
+            </div>
+          </CardBody>
+        )}
       </Card>
     </section>
   );
