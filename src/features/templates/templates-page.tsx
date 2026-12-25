@@ -1,3 +1,4 @@
+import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge, Card, PageHeader } from '@/components/ui/card';
@@ -14,7 +15,7 @@ export function TemplatesPage() {
     <>
       <PageHeader
         title="Templates"
-        description="All templates are single-column with real, selectable text — the safest structure for applicant tracking systems. Switch any time without retyping."
+        description={`All ${TEMPLATE_LIST.length} templates are single-column with real, selectable text — the safest structure for applicant tracking systems. Switch any time without retyping. Premium designs carry a gold badge.`}
       />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {TEMPLATE_LIST.map((template) => (
@@ -30,7 +31,14 @@ export function TemplatesPage() {
               />
             </div>
             <div className="flex flex-1 flex-col gap-2 p-3.5">
-              <h2 className="text-sm font-semibold">{template.name}</h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-semibold">{template.name}</h2>
+                {template.premium && (
+                  <Badge tone="amber">
+                    <Sparkles className="size-3" aria-hidden /> Premium
+                  </Badge>
+                )}
+              </div>
               <p className="text-[13px] text-slate-500">{template.description}</p>
               <div className="flex flex-wrap gap-1">
                 {template.bestFor.map((b) => (

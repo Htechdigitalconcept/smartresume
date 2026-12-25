@@ -35,6 +35,20 @@ export const TEMPLATE_IDS = [
   'heritage',
   'terminal',
   'coastal',
+  'onyx',
+  'pearl',
+  'sapphire',
+  'velvet',
+  'carbon',
+  'ivory',
+  'monarch',
+  'sable',
+  'glacier',
+  'obsidian',
+  'vertex',
+  'gilded',
+  'harbor',
+  'regent',
 ] as const;
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
 
