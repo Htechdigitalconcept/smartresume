@@ -23,6 +23,12 @@ export const TEMPLATE_IDS = [
   'ledger',
   'translator',
   'editorial',
+  'bold',
+  'elegant',
+  'fresh',
+  'campus',
+  'warm',
+  'swiss',
 ] as const;
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
 
