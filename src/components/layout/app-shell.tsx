@@ -1,4 +1,4 @@
-import { Book, BookOpenText, Bookmark, BriefcaseBusiness, Check, Cloud, CloudAlert, Copy, FileText, FileUp, LayoutTemplate, Mail, Menu, Settings, Share2, ShieldCheck, Sparkles, Target, Wand2, type LucideIcon } from 'lucide-react';
+import { Book, BookOpenText, Bookmark, BriefcaseBusiness, Calculator, Check, Cloud, CloudAlert, Copy, FileText, FileUp, LayoutTemplate, Mail, Menu, Settings, Share2, ShieldCheck, Sparkles, Target, Wand2, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigation } from 'react-router';
 import { toast } from 'sonner';
@@ -21,6 +21,7 @@ const NAV: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
   { to: '/match', label: 'Job match', icon: Target },
   { to: '/letters', label: 'Cover letters', icon: Mail },
   { to: '/applications', label: 'Applications', icon: BriefcaseBusiness },
+  { to: '/paye', label: 'PAYE checker', icon: Calculator },
   { to: '/guide', label: 'User guide', icon: Book },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
