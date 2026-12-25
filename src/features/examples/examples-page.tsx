@@ -1,6 +1,6 @@
 import { AlertTriangle, BookOpenText, ChevronDown, Copy, FileEdit, Search, X } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Badge, Callout, Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
@@ -14,6 +14,7 @@ import {
   type ExampleResume,
   type ExampleSort,
 } from '@/lib/examples/library';
+import { examplePath } from '@/lib/seo/example-pages';
 import { createAndSaveResume, logActivity } from '@/lib/storage/repo';
 import { cn, errorMessage, plural } from '@/lib/utils';
 
@@ -114,7 +115,11 @@ export function ExamplesPage() {
             <Card key={example.id}>
               <CardHeader
                 icon={BookOpenText}
-                title={example.role}
+                title={
+                  <Link to={examplePath(example)} className="text-slate-900 hover:text-brand-700 hover:underline">
+                    {example.role}
+                  </Link>
+                }
                 description={`${example.category} · ${plural(bulletCount, 'example bullet')} · ${plural(example.skills.length, 'skill')}`}
                 action={<Badge tone="green">Template</Badge>}
               />
