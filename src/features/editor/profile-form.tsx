@@ -19,7 +19,7 @@ export function ProfileForm({ profile, onChange }: { profile: Profile; onChange:
 
   return (
     <div className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {field('fullName', 'Full name', { autoComplete: 'name', placeholder: 'e.g. Ada Obi' })}
         {field('headline', 'Professional title', { placeholder: 'e.g. Accountant, Software Engineer' })}
         {field('email', 'Email', { type: 'email', autoComplete: 'email', error: emailError })}
@@ -40,7 +40,7 @@ export function ProfileForm({ profile, onChange }: { profile: Profile; onChange:
           <p className="text-xs text-slate-500">
             Useful for remote or international roles. Leave out age, gender, marital status and religion unless an employer requires them.
           </p>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="NYSC status (Nigeria)">
               {(a11y) => (
                 <Select {...a11y} value={profile.nysc} onChange={(e) => onChange({ nysc: e.target.value as Profile['nysc'] })}>

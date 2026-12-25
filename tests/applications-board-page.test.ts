@@ -101,6 +101,22 @@ describe('tracker board responsiveness', () => {
     await within(savedColumn).findByLabelText('Job title');
     expect(savedColumn.querySelector('.sm\\:grid-cols-2')).toBeNull();
   });
+
+  it('caps the list grid at viewport width so long titles truncate instead of overflowing', async () => {
+    await saveJob(
+      createJob({
+        title: 'vProxify is hiring a Remote Senior WordPress Developer to join their growing distributed team',
+        company: '',
+        status: 'saved',
+      }),
+    );
+    renderPage();
+    const title = await screen.findByText(/vProxify is hiring/);
+    // A bare `grid` sizes its implicit column to the widest card (this title),
+    // pushing the card past a phone screen. grid-cols-1 (minmax(0,1fr)) caps it.
+    expect(title.closest('ul')?.className).toContain('grid-cols-1');
+    expect(title.closest('ul')?.className).toContain('md:grid-cols-2');
+  });
 });
 
 describe('tracker list search', () => {

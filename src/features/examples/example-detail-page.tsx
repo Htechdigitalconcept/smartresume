@@ -131,7 +131,7 @@ function ExampleDetailContent({ example }: { example: ExampleResume }) {
         </Button>
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
         <Card>
           <CardHeader
             icon={BookOpenText}
@@ -217,7 +217,7 @@ function ExampleDetailContent({ example }: { example: ExampleResume }) {
       </Callout>
 
       <h2 className="mt-8 mb-3 text-lg font-semibold text-slate-900">More CV examples to learn from</h2>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {related.map((rel) => (
           <Link
             key={rel.id}

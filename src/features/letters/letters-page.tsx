@@ -63,7 +63,7 @@ export function LettersPage() {
           Pick a resume and a job; you get an editable draft that sounds like you.
         </EmptyState>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {letters.data.map((letter) => (
             <Card key={letter.id} className="flex items-start gap-3 p-4">
               <FileText className="mt-0.5 size-5 shrink-0 text-brand-600" aria-hidden />
@@ -177,7 +177,7 @@ function NewLetter({ resumes, jobs }: { resumes: Resume[]; jobs: JobPosting[] })
               )}
             </Field>
           )}
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <TextField label="Job title" value={form.role} onValue={(role) => set({ role })} />
             <TextField label="Company" value={form.company} onValue={(company) => set({ company })} />
             <TextField label="Hiring manager (optional)" value={form.hiringManager} onValue={(hiringManager) => set({ hiringManager })} placeholder="e.g. Mrs Bello" />

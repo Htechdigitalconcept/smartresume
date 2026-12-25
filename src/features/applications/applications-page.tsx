@@ -341,7 +341,7 @@ function Tracker({
               </button>
             )}
           </div>
-          <ul className="grid gap-3 md:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {shown.map((job) => (
               <li key={job.id}>
                 <Application job={job} library={library} startOpen={job.id === focus} run={run} contacts={contacts} onToggleContact={toggleContactForJob} />
@@ -607,7 +607,7 @@ const Application = memo(function Application({
         )}
 
         {open && (
-          <div className={cn('grid gap-3 border-t border-slate-100 pt-3', !narrow && 'sm:grid-cols-2')}>
+          <div className={cn('grid grid-cols-1 gap-3 border-t border-slate-100 pt-3', !narrow && 'sm:grid-cols-2')}>
             <Field label="Job title">{(a11y) => <SavedInput {...a11y} value={job.title} commit={(title) => patch({ title })} />}</Field>
             <Field label="Company">{(a11y) => <SavedInput {...a11y} value={job.company} commit={(company) => patch({ company })} />}</Field>
             <Field label="Applied on">{(a11y) => <Input {...a11y} type="date" value={job.appliedOn} onChange={(e) => patch({ appliedOn: e.target.value })} />}</Field>
@@ -754,7 +754,7 @@ function AddDialog({
             </Select>
           )}
         </Field>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <TextField label="Closing date (optional)" type="date" value={form.closingOn} onValue={(closingOn) => set({ closingOn })} />
           <TextField label="Application URL (optional)" type="url" value={form.url} onValue={(url) => set({ url })} placeholder="https://…" />
         </div>
@@ -1045,7 +1045,7 @@ function ContactsManager({
         />
         <CardBody>
           <form onSubmit={(e) => void submit(e)} className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <TextField label="Name" value={form.name} onValue={set('name')} placeholder="e.g. Mrs Bello" />
               <TextField label="Role" value={form.role} onValue={set('role')} placeholder="e.g. HR Manager" />
               <TextField label="Company" value={form.company} onValue={set('company')} placeholder="e.g. Acme Nigeria Ltd" />

@@ -110,7 +110,7 @@ function UploadStep({ onParsed }: { onParsed: (p: Parsed) => void }) {
   };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div className="space-y-3">
         <div
           onDragOver={(e) => {
@@ -209,7 +209,7 @@ function Review({ report, doc, onReset }: Parsed & { onReset: () => void }) {
   };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
       <div className="space-y-4">
         <Card>
           <CardHeader title="What we found" icon={CheckCircle2} />

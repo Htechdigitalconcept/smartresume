@@ -40,7 +40,7 @@ export function TargetForm({ target, onChange }: { target: Target; onChange: (pa
   return (
     <div className="space-y-3">
       <p className="text-xs text-slate-500">Used by the writing assistant and the ATS check to tailor suggestions. It does not appear on your resume.</p>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Target job title">
           {(a11y) => <Input {...a11y} value={target.role} onChange={(e) => onChange({ role: e.target.value })} placeholder="e.g. Data Analyst" />}
         </Field>
