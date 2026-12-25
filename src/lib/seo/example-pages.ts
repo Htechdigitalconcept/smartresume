@@ -13,7 +13,7 @@ import { TEMPLATE_LIST } from '@/lib/templates/registry';
 /** Mirrors the SITE_URL default in vite.config.ts; builders accept an override. */
 export const DEFAULT_SITE_URL = 'https://smartcvs.vercel.app';
 
-/** Public pages worth indexing alongside the 43 example pages. */
+/** Public pages worth indexing alongside the per-role example pages. */
 export const STATIC_PATHS = ['/', '/examples', '/templates', '/privacy', '/guide'];
 
 const baseOf = (baseUrl: string) => baseUrl.replace(/\/+$/, '');
@@ -152,7 +152,7 @@ export function staticExampleHtml(example: ExampleResume, baseUrl = DEFAULT_SITE
     );
   }
   lines.push(
-    `<p><a href="${base}${examplePath(example)}">Open the interactive ${escText(example.role)} CV example</a> &middot; <a href="${base}/examples">Browse all 43 example resumes</a> &middot; <a href="${base}/templates">See CV templates</a></p>`,
+    `<p><a href="${base}${examplePath(example)}">Open the interactive ${escText(example.role)} CV example</a> &middot; <a href="${base}/examples">Browse all 50 example resumes</a> &middot; <a href="${base}/templates">See CV templates</a></p>`,
   );
   return `<main style="font-family:system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;line-height:1.6">${lines.join('\n')}</main>`;
 }

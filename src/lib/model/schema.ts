@@ -29,6 +29,12 @@ export const TEMPLATE_IDS = [
   'campus',
   'warm',
   'swiss',
+  'meridian',
+  'slate',
+  'aurora',
+  'heritage',
+  'terminal',
+  'coastal',
 ] as const;
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
 

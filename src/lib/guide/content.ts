@@ -61,7 +61,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
   },
   {
     id: 'examples',
-    title: 'Learn from 43 example resumes',
+    title: 'Learn from 50 example resumes',
     summary: 'Complete resumes by role — summary, experience, skills, education and more.',
     steps: [
       'Browse the examples gallery and search by role or skill (for example "nurse", "accountant" or "data").',
