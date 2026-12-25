@@ -27,7 +27,7 @@ const renderLanding = () => {
 describe('landing page', () => {
   it('makes the free-forever promise and wires both calls to action', () => {
     const { onCreate, onSample } = renderLanding();
-    expect(screen.getByRole('heading', { level: 1, name: /gets read/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: /CV that gets read/ })).toBeTruthy();
     expect(screen.getByText(/no trial trap/i)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /Create a resume — free/ }));
@@ -82,7 +82,7 @@ describe('home route behaviour', () => {
         createElement(DialogProvider, null, createElement(DashboardPage)),
       ),
     );
-    expect(await screen.findByRole('heading', { level: 1, name: /gets read/ })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: /CV that gets read/ })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Your resumes' })).toBeNull();
   });
 });
