@@ -99,7 +99,7 @@ const FAQS: { question: string; answer: string }[] = [
   {
     question: 'Do I need an account?',
     answer:
-      'Not required, but recommended. Everything works in your browser without one — yet a free sign-in (email link, no password) backs up your CVs, letters and tracker, syncs them across phone and laptop, and unlocks premium templates. AI features use keys you control yourself.',
+      'Not required, but recommended. Everything works in your browser without one — yet a free account (Google, or email & password) backs up your CVs, letters and tracker, syncs them across phone and laptop, and unlocks premium templates. AI features use keys you control yourself.',
   },
   {
     question: 'Is my CV private?',

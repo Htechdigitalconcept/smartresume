@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { build, preview } from 'vite';
-import { SIGN_IN_CODE, startMockSupabase } from './mock-supabase.mjs';
+import { startMockSupabase } from './mock-supabase.mjs';
 
 const EMAIL = 'ada@example.com';
 const JOB = `We are hiring a Customer Success Manager to lead onboarding and retention for business clients.
@@ -97,17 +97,16 @@ const download = async (page, item, file) => {
   await event.saveAs(join(work, file));
   return join(work, file);
 };
-const signIn = async (page) => {
-  // Settings opens on the AI tab; #sync deep-links straight to the sync form.
+const PASSWORD = 'correct-horse-1';
+const signIn = async (page, { create = false } = {}) => {
+  // Settings opens on the AI tab; #sync deep-links straight to the sync card.
   await go(page, '/settings#sync');
-  // The contact-details form on the same page also has an "Email" field.
-  const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Email me a sign-in link' }) });
-  await form.getByLabel('Email').fill(EMAIL);
-  await form.getByRole('button', { name: 'Email me a sign-in link' }).click();
-  await page.getByLabel('Code from the email').fill(SIGN_IN_CODE);
-  // The app shell also has a "Sign in" button these days — scope to the OTP form.
-  const otpForm = page.locator('form').filter({ has: page.getByLabel('Code from the email') });
-  await otpForm.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in or create account' }).click();
+  const dialog = page.getByRole('dialog');
+  if (create) await dialog.getByRole('tab', { name: 'Create account' }).click();
+  await dialog.getByLabel('Email').fill(EMAIL);
+  await dialog.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await dialog.getByRole('button', { name: create ? 'Create free account' : 'Sign in', exact: true }).click();
   await page.getByText(`Signed in as ${EMAIL}`).waitFor();
   await page.getByText(/Last synced/).waitFor();
 };
@@ -168,7 +167,7 @@ try {
   });
 
   await step('sign in and upload everything', async () => {
-    await signIn(laptop);
+    await signIn(laptop, { create: true });
     await eventually(async () => (await mock.rows()).length === 4, 'expected 2 resumes, 1 job and 1 letter on the server');
   });
 
@@ -215,7 +214,7 @@ try {
     await laptop.getByRole('tab', { name: /cloud sync/i }).click();
     await laptop.getByRole('button', { name: 'Delete cloud copy' }).click();
     await laptop.getByRole('alertdialog').getByRole('button', { name: 'Delete cloud copy' }).click();
-    await laptop.getByRole('button', { name: 'Email me a sign-in link' }).waitFor();
+    await laptop.getByRole('button', { name: 'Sign in or create account' }).waitFor();
     assert.deepEqual(await mock.rows(), []);
     await nav(laptop, 'Resumes');
     await card(laptop, resumeId).waitFor();

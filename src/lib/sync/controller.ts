@@ -124,13 +124,55 @@ export async function startSync() {
 const friendly = (error: { code?: string; message: string }) =>
   new Error(
     error.code === 'email_address_not_authorized'
-      ? 'This site’s email service can only write to its owner. The owner needs to connect an email (SMTP) provider in Supabase.'
+      ? 'This site’s built-in email service can only write to its owner. The owner needs to connect an email (SMTP) provider in Supabase before email sign-in works for visitors.'
       : error.code === 'over_email_send_rate_limit'
-        ? 'Too many sign-in emails were requested. Try again in an hour.'
+        ? 'Too many emails were requested. Try again in an hour — or use Google sign-in.'
         : error.code === 'otp_expired'
           ? 'That code is wrong or has expired. Ask for a new email.'
-          : error.message,
+          : error.code === 'invalid_credentials'
+            ? 'Incorrect email or password. New here? Create an account below — or, if you previously signed in with an email link, use the email-code option.'
+            : error.code === 'user_already_exists' || error.code === 'email_exists'
+              ? 'An account with this email already exists. Switch to Sign in above.'
+              : error.code === 'weak_password'
+                ? 'That password is too weak. Use at least 8 characters.'
+                : error.code === 'provider_not_enabled' || /provider.*not enabled|unsupported provider/i.test(error.message)
+                  ? 'Google sign-in isn’t enabled on this site yet. Use email and password below.'
+                  : error.code === 'email_provider_disabled'
+                    ? 'Email accounts are disabled on this site right now. Try Google sign-in.'
+                    : error.message,
   );
+
+const accountRedirect = () => new URL(`${import.meta.env.BASE_URL}settings#sync`, window.location.origin).href;
+
+export async function signInWithPassword(email: string, password: string) {
+  const { supabase } = await load();
+  const { error } = await supabase().auth.signInWithPassword({ email, password });
+  if (error) throw friendly(error);
+}
+
+/** Resolves to 'session' when signed in straight away, or 'confirm' when the project asks the user to confirm their email first. */
+export async function signUpWithPassword(email: string, password: string): Promise<'session' | 'confirm'> {
+  const { supabase } = await load();
+  const { data, error } = await supabase().auth.signUp({ email, password, options: { emailRedirectTo: accountRedirect() } });
+  if (error) throw friendly(error);
+  return data.session ? 'session' : 'confirm';
+}
+
+/** Hands the browser over to Google; the session arrives back through onAuthStateChange. */
+export async function signInWithGoogle() {
+  const { supabase } = await load();
+  const { error } = await supabase().auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: accountRedirect(), queryParams: { access_type: 'offline', prompt: 'consent' } },
+  });
+  if (error) throw friendly(error);
+}
+
+export async function sendPasswordReset(email: string) {
+  const { supabase } = await load();
+  const { error } = await supabase().auth.resetPasswordForEmail(email, { redirectTo: accountRedirect() });
+  if (error) throw friendly(error);
+}
 
 export async function sendSignInEmail(email: string) {
   const { supabase } = await load();

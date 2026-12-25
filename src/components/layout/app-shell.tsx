@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/overlay';
+import { AuthDialogProvider, useAuthDialog } from '@/features/auth/auth-dialog';
 import { useAiProvider } from '@/features/ai/use-ai';
 import { useStored } from '@/hooks/use-stored';
 import { useSync } from '@/hooks/use-sync';
@@ -101,6 +102,7 @@ function AssistantStatus() {
 function SignInButton({ className }: { className?: string }) {
   const sync = useSync();
   const navigate = useNavigate();
+  const auth = useAuthDialog();
   if (!sync.enabled) return null;
   if (sync.email) {
     return (
@@ -110,7 +112,12 @@ function SignInButton({ className }: { className?: string }) {
     );
   }
   return (
-    <Button variant="primary" size="sm" className={className} onClick={() => navigate('/settings#sync')}>
+    <Button
+      variant="primary"
+      size="sm"
+      className={className}
+      onClick={() => (auth ? auth.openAuth('signin') : navigate('/settings#sync'))}
+    >
       <LogIn /> Sign in
     </Button>
   );
@@ -238,6 +245,7 @@ export function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false);
   const loading = useNavigation().state === 'loading';
   return (
+    <AuthDialogProvider>
     <div className="min-h-dvh lg:flex">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:shadow-pop">
         Skip to content
@@ -295,5 +303,6 @@ export function AppShell() {
         </footer>
       </main>
     </div>
+    </AuthDialogProvider>
   );
 }

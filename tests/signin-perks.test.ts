@@ -5,6 +5,7 @@ import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { DialogProvider } from '@/components/ui/confirm';
+import { AuthDialog, AuthDialogProvider } from '@/features/auth/auth-dialog';
 import { DashboardPage } from '@/features/dashboard/dashboard-page';
 import { TemplatePicker } from '@/features/editor/design-panel';
 import { SyncCard } from '@/features/settings/sync-card';
@@ -24,6 +25,21 @@ const syncState = vi.hoisted(() => ({
 vi.mock('@/hooks/use-sync', () => ({
   useSync: () => syncState,
   useDeletionNote: () => '',
+}));
+
+const authFns = vi.hoisted(() => ({
+  signInWithPassword: vi.fn(async (): Promise<void> => {}),
+  signUpWithPassword: vi.fn(async (): Promise<'session' | 'confirm'> => 'session'),
+  signInWithGoogle: vi.fn(async (): Promise<void> => {}),
+  sendPasswordReset: vi.fn(async (): Promise<void> => {}),
+  sendSignInEmail: vi.fn(async (): Promise<void> => {}),
+  verifySignInCode: vi.fn(async (): Promise<void> => {}),
+}));
+vi.mock('@/lib/sync/controller', () => ({
+  ...authFns,
+  syncNow: vi.fn(async (): Promise<void> => {}),
+  signOut: vi.fn(async (): Promise<void> => {}),
+  deleteCloudCopy: vi.fn(async (): Promise<void> => {}),
 }));
 
 const CLOUD_COUNTS = { resume: 3, job: 2, letter: 1 };
@@ -52,6 +68,12 @@ beforeEach(() => {
   syncState.email = null;
   syncState.enabled = true;
   localStorage.removeItem('smartresume:sync-banner-dismissed');
+  authFns.signInWithPassword.mockResolvedValue(undefined);
+  authFns.signUpWithPassword.mockResolvedValue('session');
+  authFns.signInWithGoogle.mockResolvedValue(undefined);
+  authFns.sendPasswordReset.mockResolvedValue(undefined);
+  authFns.sendSignInEmail.mockResolvedValue(undefined);
+  authFns.verifySignInCode.mockResolvedValue(undefined);
 });
 
 afterEach(async () => {
@@ -129,7 +151,10 @@ describe('dashboard sign-in banner', () => {
         createElement(
           Routes,
           null,
-          createElement(Route, { path: '/', element: createElement(DialogProvider, null, createElement(DashboardPage)) }),
+          createElement(Route, {
+            path: '/',
+            element: createElement(AuthDialogProvider, null, createElement(DialogProvider, null, createElement(DashboardPage))),
+          }),
         ),
       ),
     );
@@ -138,7 +163,9 @@ describe('dashboard sign-in banner', () => {
   it('prompts signed-out users to back up, and remembers dismissal', async () => {
     await renderDashboard();
     expect(await screen.findByText(/Back up your work/, undefined, { timeout: 8000 })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Sign in free' }).getAttribute('href')).toBe('/settings#sync');
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in free' }));
+    expect(await screen.findByRole('button', { name: /Continue with Google/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss sign-in reminder' }));
     expect(screen.queryByText(/Back up your work/)).toBeNull();
@@ -169,5 +196,60 @@ describe('account centre counts', () => {
       ),
     );
     expect(await screen.findByText(/In your account: 3 resumes, 2 jobs and 1 letter/, undefined, { timeout: 8000 })).toBeTruthy();
+  });
+});
+
+describe('branded auth dialog', () => {
+  const renderDialog = (onOpenChange = vi.fn(), initialMode: 'signin' | 'signup' = 'signin') =>
+    render(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(AuthDialog, { open: true, onOpenChange, initialMode }),
+      ),
+    );
+
+  const fillCredentials = () => {
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.com' } });
+    fireEvent.change(screen.getByLabelText(/Password/), { target: { value: 'correct-horse-1' } });
+  };
+
+  it('offers Google, switches to create-account, and closes on successful sign-up', async () => {
+    const onOpenChange = vi.fn();
+    renderDialog(onOpenChange, 'signup');
+    expect(await screen.findByRole('button', { name: /Continue with Google/ })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Create account' })).toBeTruthy();
+    fillCredentials();
+    fireEvent.click(screen.getByRole('button', { name: 'Create free account' }));
+
+    expect(await screen.findByText(/SmartResume/)).toBeTruthy();
+    expect(authFns.signUpWithPassword).toHaveBeenCalledWith('ada@example.com', 'correct-horse-1');
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('asks the user to confirm their email when the project requires it', async () => {
+    authFns.signUpWithPassword.mockResolvedValue('confirm');
+    const onOpenChange = vi.fn();
+    renderDialog(onOpenChange, 'signup');
+    fillCredentials();
+    fireEvent.click(screen.getByRole('button', { name: 'Create free account' }));
+    expect(await screen.findByText(/Check your email to confirm/)).toBeTruthy();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+  });
+
+  it('shows a friendly error for wrong credentials and stays open', async () => {
+    authFns.signInWithPassword.mockRejectedValue(new Error('Incorrect email or password.'));
+    const onOpenChange = vi.fn();
+    renderDialog(onOpenChange);
+    fillCredentials();
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByText(/Incorrect email or password/)).toBeTruthy();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+  });
+
+  it('keeps the email-code fallback for older link-only accounts', async () => {
+    renderDialog();
+    fireEvent.click(await screen.findByRole('button', { name: /email code instead/ }));
+    expect(screen.getByRole('button', { name: /Email me a sign-in code/ })).toBeTruthy();
   });
 });
