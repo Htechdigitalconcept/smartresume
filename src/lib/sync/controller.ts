@@ -187,6 +187,22 @@ export async function signInWithGoogle() {
   if (error) throw friendly(error);
 }
 
+/**
+ * Exchanges a Google Identity Services ID token for a Supabase session, in-page.
+ * The account picker ran on this site's domain (branded with the consent screen), so the
+ * visitor never sees the Supabase project domain. `nonce` is the raw value whose SHA-256
+ * was handed to Google; omit it when WebCrypto was unavailable at sign-in time.
+ */
+export async function signInWithGoogleToken(credential: string, nonce?: string) {
+  const { supabase } = await load();
+  const { error } = await supabase().auth.signInWithIdToken({
+    provider: 'google',
+    token: credential,
+    ...(nonce ? { nonce } : {}),
+  });
+  if (error) throw friendly(error);
+}
+
 export async function sendPasswordReset(email: string) {
   const { supabase } = await load();
   const { error } = await supabase().auth.resetPasswordForEmail(email, { redirectTo: accountRedirect() });
