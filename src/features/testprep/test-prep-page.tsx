@@ -221,21 +221,27 @@ function PaperRunner({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight">{paper.title}</h2>
-          <p className="mt-0.5 text-sm text-slate-500">
-            {paper.level ? `${paper.level} · ` : ''}
-            {timed ? 'Timed mock — the clock is running.' : 'Practice — guess, check, learn as you go.'}
-          </p>
+    // One-screen paper: sized to the viewport (mobile shell header + main
+    // padding, then the desktop sidebar layout) so a question, its options
+    // and the Back/Next controls are always visible without page scrolling.
+    // Only the question body scrolls internally, and only on short screens.
+    <div className="mx-auto flex h-[calc(100dvh-7.5rem)] w-full max-w-3xl min-h-0 flex-col gap-3 lg:h-[calc(100dvh-3rem)]">
+      <div className="shrink-0">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="truncate text-base font-semibold tracking-tight sm:text-lg">{paper.title}</h2>
+            <p className="mt-0.5 hidden text-sm text-slate-500 sm:block">
+              {paper.level ? `${paper.level} · ` : ''}
+              {timed ? 'Timed mock — the clock is running.' : 'Practice — guess, check, learn as you go.'}
+            </p>
+          </div>
+          <Button type="button" variant="ghost" size="sm" className="shrink-0" onClick={onExit}>
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+            Exit
+          </Button>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
           <PremiumBadge />
-          <Badge tone={paper.source === 'ai' ? 'brand' : 'neutral'}>
-            <Sparkles className="h-3 w-3" aria-hidden />
-            {paper.source === 'ai' ? 'AI-written paper' : 'Built-in question bank'}
-          </Badge>
           {timed ? (
             <Badge tone={remaining <= 60 ? 'red' : 'neutral'}>
               <Timer className="h-3 w-3" aria-hidden />
@@ -247,29 +253,29 @@ function PaperRunner({
               Check-as-you-go
             </Badge>
           )}
-          <Button type="button" variant="ghost" size="sm" onClick={onExit}>
-            <ArrowLeft className="h-4 w-4" aria-hidden />
-            Exit
-          </Button>
+          <Badge tone={paper.source === 'ai' ? 'brand' : 'neutral'} className="hidden min-[430px]:inline-flex">
+            <Sparkles className="h-3 w-3" aria-hidden />
+            {paper.source === 'ai' ? 'AI-written paper' : 'Built-in question bank'}
+          </Badge>
         </div>
       </div>
 
-      <div>
+      <div className="shrink-0">
         <div className="flex items-center justify-between text-xs text-slate-500">
           <span>
             Question {index + 1} of {paper.questions.length} · {question.section}
           </span>
           <span>{answeredCount} answered</span>
         </div>
-        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={answeredCount} aria-valuemin={0} aria-valuemax={paper.questions.length} aria-label="Questions answered">
+        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={answeredCount} aria-valuemin={0} aria-valuemax={paper.questions.length} aria-label="Questions answered">
           <div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${(answeredCount / paper.questions.length) * 100}%` }} />
         </div>
       </div>
 
-      <Card>
-        <CardBody>
-          <p className="font-medium">{question.prompt}</p>
-          <div className="mt-4 grid gap-2">
+      <Card className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <CardBody className="min-h-0 flex-1 overflow-y-auto">
+          <p className="text-[15px] leading-snug font-medium sm:text-base">{question.prompt}</p>
+          <div className="mt-3 grid gap-2 sm:gap-2.5">
             {question.options.map((option, i) => {
               const picked = answers[index] === i;
               const showCorrect = !timed && revealed && i === question.answerIndex;
@@ -282,7 +288,7 @@ function PaperRunner({
                   disabled={!timed && revealed}
                   onClick={() => choose(i)}
                   className={cn(
-                    'flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors',
+                    'flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm leading-snug transition-colors sm:py-3',
                     picked && timed && 'border-brand-400 bg-brand-50 font-medium text-brand-900',
                     !picked && 'border-slate-200 hover:border-brand-300 hover:bg-brand-50',
                     showCorrect && 'border-emerald-300 bg-emerald-50 font-medium text-emerald-900',
@@ -301,7 +307,7 @@ function PaperRunner({
           </div>
 
           {!timed && revealed && (
-            <p className="mt-4 flex items-start gap-2 text-sm text-slate-600" role="status">
+            <p className="mt-3 flex items-start gap-2 text-sm leading-snug text-slate-600 sm:mt-4" role="status">
               {answers[index] === question.answerIndex ? (
                 <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
               ) : (
@@ -318,28 +324,32 @@ function PaperRunner({
             </p>
           )}
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={index === 0}
-              onClick={() => {
-                setIndex((i) => Math.max(0, i - 1));
-                setRevealed(answers[index - 1] !== null);
-              }}
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden />
-              Back
-            </Button>
-            <Button type="button" onClick={advance}>
-              {isLast ? 'See my results' : 'Next question'}
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </Button>
-          </div>
-          {!timed && !revealed && (
-            <p className="mt-2 text-right text-xs text-slate-400">Tap an answer to check it instantly — your first guess is what counts.</p>
-          )}
         </CardBody>
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-100 px-4 py-3 sm:px-5">
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={index === 0}
+            onClick={() => {
+              setIndex((i) => Math.max(0, i - 1));
+              setRevealed(answers[index - 1] !== null);
+            }}
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+            Back
+          </Button>
+          {!timed && !revealed ? (
+            <p className="hidden flex-1 text-center text-xs text-slate-400 md:block">
+              Tap an answer to check it instantly — your first guess is what counts.
+            </p>
+          ) : (
+            <span className="flex-1" />
+          )}
+          <Button type="button" onClick={advance}>
+            {isLast ? 'See my results' : 'Next question'}
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </Button>
+        </div>
       </Card>
     </div>
   );
@@ -497,6 +507,12 @@ export function TestPrepPage() {
   const timedCount = attempts.filter((a) => a.mode === 'timed').length;
   const nextMode: PaperMode = practiceCount <= timedCount ? 'practice' : 'timed';
 
+  // A paper is a one-screen surface: always enter it from the top, never
+  // halfway down wherever the Start button happened to sit on the setup page.
+  useEffect(() => {
+    if (paper) window.scrollTo({ top: 0 });
+  }, [paper]);
+
   const startPaper = useCallback(async () => {
     if (gate(true)) return;
     if (careerId === 'custom' && !customLabel) return;
@@ -558,16 +574,8 @@ export function TestPrepPage() {
   );
 
   if (paper && !result) {
-    return (
-      <div className="space-y-6">
-        <PageHeader
-          title="Test Sprint"
-          description="A timed, career-specific aptitude paper — or guess-and-check practice with instant explanations."
-          actions={<PremiumBadge />}
-        />
-        <PaperRunner paper={paper} onSubmit={handleSubmit} onExit={() => setPaper(null)} />
-      </div>
-    );
+    // No page header here: the runner fills the viewport (see PaperRunner).
+    return <PaperRunner paper={paper} onSubmit={handleSubmit} onExit={() => setPaper(null)} />;
   }
 
   if (paper && result) {
