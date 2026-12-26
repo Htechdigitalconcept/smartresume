@@ -8,7 +8,7 @@ import type { RemoteDoc, RemoteStore } from '@/lib/sync/engine';
 import type * as Controller from '@/lib/sync/controller';
 import { saveSyncMemory } from '@/lib/sync/memory';
 
-type Session = { user: { id: string; email: string; user_metadata?: Record<string, unknown> } } | null;
+type Session = { user: { id: string; email: string; created_at?: string; user_metadata?: Record<string, unknown> } } | null;
 const cloud = vi.hoisted(() => ({
   rows: [] as RemoteDoc[],
   failure: null as Error | null,
@@ -115,14 +115,20 @@ describe('sync', () => {
       user: {
         id: 'g1',
         email: 'ada@gmail.com',
+        created_at: '2026-12-26T09:30:00.000Z',
         user_metadata: { full_name: 'Ada Lovelace', avatar_url: 'https://example.com/ada.jpg' },
       },
     });
     await settled(() =>
-      expect(controller.getSyncState()).toMatchObject({ email: 'ada@gmail.com', name: 'Ada Lovelace', avatarUrl: 'https://example.com/ada.jpg' }),
+      expect(controller.getSyncState()).toMatchObject({
+        email: 'ada@gmail.com',
+        name: 'Ada Lovelace',
+        avatarUrl: 'https://example.com/ada.jpg',
+        createdAt: '2026-12-26T09:30:00.000Z',
+      }),
     );
     cloud.signIn(null);
-    await settled(() => expect(controller.getSyncState()).toMatchObject({ email: null, name: null, avatarUrl: null }));
+    await settled(() => expect(controller.getSyncState()).toMatchObject({ email: null, name: null, avatarUrl: null, createdAt: null }));
   });
 });
 
