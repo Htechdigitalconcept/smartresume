@@ -5,7 +5,7 @@
 // /applications?save=1&title=…&url=…&description=… so the tracker opens with
 // the add-job form prefilled. The extension additionally falls back to the
 // page's main text when no meta description exists.
-export const DEFAULT_BASE_URL = 'https://smartcvs.vercel.app';
+export const DEFAULT_BASE_URL = 'https://smartresumes.vercel.app';
 
 const TITLE_MAX = 140;
 const DESC_MAX = 6000;

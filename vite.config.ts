@@ -140,7 +140,7 @@ function serviceWorker(): Plugin {
 }
 
 /** Where this copy of the site lives. Search engines and link previews need the full address. */
-const siteUrl = (process.env.SITE_URL?.trim() || 'https://smartcvs.vercel.app').replace(/\/+$/, '');
+const siteUrl = (process.env.SITE_URL?.trim() || 'https://smartresumes.vercel.app').replace(/\/+$/, '');
 
 function siteAddress(): Plugin {
   return {

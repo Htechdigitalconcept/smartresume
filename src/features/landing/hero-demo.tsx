@@ -56,7 +56,7 @@ export function HeroDemo() {
           <span className="size-2.5 rounded-full bg-emerald-400" />
         </span>
         <span className="mx-auto rounded-md bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-500 shadow-card">
-          smartcvs.vercel.app
+          smartresumes.vercel.app
         </span>
         <span className="flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
           <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" aria-hidden /> Demo

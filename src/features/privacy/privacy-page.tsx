@@ -50,7 +50,7 @@ export function PrivacyPage() {
         <p>
           The optional SmartResume Job Saver extension reads a job page only when you click its Save button — never in the
           background. It takes the page title, link and advert text (your selection first, then the page's description or main
-          text) and opens SmartResume with them filled in, at the app address you chose in its Settings (smartcvs.vercel.app by
+          text) and opens SmartResume with them filled in, at the app address you chose in its Settings (smartresumes.vercel.app by
           default). The extension's developers receive none of this, and it contains no analytics.
         </p>
       </Section>

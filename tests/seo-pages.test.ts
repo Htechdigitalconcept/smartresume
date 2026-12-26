@@ -23,13 +23,13 @@ describe('example page meta', () => {
     expect(meta.title).toContain('SmartResume');
     expect(meta.description.length).toBeLessThanOrEqual(160);
     expect(meta.description.startsWith('Detail-driven accountant')).toBe(true);
-    expect(meta.canonical).toBe('https://smartcvs.vercel.app/examples/accountant');
+    expect(meta.canonical).toBe('https://smartresumes.vercel.app/examples/accountant');
     // No explicit template on this example: falls back to the default template image.
-    expect(meta.ogImage).toBe('https://smartcvs.vercel.app/templates/modern.webp');
+    expect(meta.ogImage).toBe('https://smartresumes.vercel.app/templates/modern.webp');
 
     const dev = exampleMeta(byId('web3-smart-contract-developer'));
-    expect(dev.ogImage).toBe('https://smartcvs.vercel.app/templates/technical.webp');
-    expect(dev.canonical).toBe('https://smartcvs.vercel.app/examples/web3-smart-contract-developer');
+    expect(dev.ogImage).toBe('https://smartresumes.vercel.app/templates/technical.webp');
+    expect(dev.canonical).toBe('https://smartresumes.vercel.app/examples/web3-smart-contract-developer');
   });
 
   it('truncates long summaries at a word boundary for the meta description', () => {
@@ -59,10 +59,10 @@ describe('example structured data and related links', () => {
       ];
     };
     expect(jsonLd['@graph'][0]!['@type']).toBe('WebPage');
-    expect(jsonLd['@graph'][0]!.url).toBe('https://smartcvs.vercel.app/examples/nurse');
+    expect(jsonLd['@graph'][0]!.url).toBe('https://smartresumes.vercel.app/examples/nurse');
     const crumbs = jsonLd['@graph'][1]!.itemListElement;
     expect(crumbs.map((c) => c.position)).toEqual([1, 2, 3]);
-    expect(crumbs[2]!.item).toBe('https://smartcvs.vercel.app/examples/nurse');
+    expect(crumbs[2]!.item).toBe('https://smartresumes.vercel.app/examples/nurse');
     expect(crumbs[2]!.name).toContain('Nurse');
   });
 
@@ -98,12 +98,12 @@ describe('prerendered example HTML', () => {
       content="Generic description"
     />
     <meta property="og:title" content="Generic OG" />
-    <meta property="og:image" content="https://smartcvs.vercel.app/og-image.png" />
+    <meta property="og:image" content="https://smartresumes.vercel.app/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Generic alt" />
     <meta name="twitter:description" content="Generic Twitter" />
-    <link rel="canonical" href="https://smartcvs.vercel.app/" />
+    <link rel="canonical" href="https://smartresumes.vercel.app/" />
   </head>
   <body>
     <div id="root"></div>
@@ -114,8 +114,8 @@ describe('prerendered example HTML', () => {
     const html = renderExampleHtml(template, byId('nurse'));
     expect(html).toContain('<title>Nurse CV Example');
     expect(html).not.toContain('Generic description');
-    expect(html).toContain('href="https://smartcvs.vercel.app/examples/nurse"');
-    expect(html).toContain('content="https://smartcvs.vercel.app/templates/modern.webp"');
+    expect(html).toContain('href="https://smartresumes.vercel.app/examples/nurse"');
+    expect(html).toContain('content="https://smartresumes.vercel.app/templates/modern.webp"');
     expect(html).not.toContain('og:image:width');
     expect(html).toContain('type="application/ld+json"');
     expect(html).toContain('"@type":"BreadcrumbList"');
@@ -141,9 +141,9 @@ describe('prerendered example HTML', () => {
 describe('sitemap', () => {
   it('lists static pages and every example with the build date', () => {
     const paths = ['/', '/examples', ...EXAMPLES.map((e) => examplePath(e)), '/templates', '/privacy'];
-    const xml = sitemapXml(paths, 'https://smartcvs.vercel.app', '2026-12-25');
+    const xml = sitemapXml(paths, 'https://smartresumes.vercel.app', '2026-12-25');
     expect(xml.match(/<url>/g)).toHaveLength(paths.length);
-    expect(xml).toContain('<loc>https://smartcvs.vercel.app/examples/web3-community-manager</loc>');
+    expect(xml).toContain('<loc>https://smartresumes.vercel.app/examples/web3-community-manager</loc>');
     expect(xml).toContain('<lastmod>2026-12-25</lastmod>');
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
   });

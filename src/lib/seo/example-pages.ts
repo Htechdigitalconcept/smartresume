@@ -11,7 +11,7 @@ import type { ExampleResume } from '@/lib/examples/library';
 import { TEMPLATE_LIST } from '@/lib/templates/registry';
 
 /** Mirrors the SITE_URL default in vite.config.ts; builders accept an override. */
-export const DEFAULT_SITE_URL = 'https://smartcvs.vercel.app';
+export const DEFAULT_SITE_URL = 'https://smartresumes.vercel.app';
 
 /** Public pages worth indexing alongside the per-role example pages. */
 export const STATIC_PATHS = ['/', '/examples', '/templates', '/privacy', '/guide', '/paye'];
