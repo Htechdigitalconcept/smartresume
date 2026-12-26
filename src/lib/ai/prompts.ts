@@ -70,6 +70,16 @@ export const INPUTS = {
     job: optionalJob,
   }),
   interview: z.object({ job, facts: text(6000) }),
+  testprep: z.object({
+    career: text(120),
+    level: text(60),
+    numerical: z.number().int().min(0).max(6).default(4),
+    verbal: z.number().int().min(0).max(6).default(2),
+    logic: z.number().int().min(0).max(6).default(2),
+    gk: z.number().int().min(0).max(4).default(1),
+    scenarios: z.number().int().min(0).max(6).default(3),
+    avoid: z.array(text(180)).max(40).default([]),
+  }),
 };
 
 export type TaskKind = keyof typeof INPUTS;
@@ -87,6 +97,7 @@ export const MAX_OUTPUT_TOKENS: Record<TaskKind, number> = {
   letter: 1200,
   coach: 900,
   interview: 2200,
+  testprep: 3000,
 };
 
 export const RETRY_NOTE = 'Reply again with only the JSON object in exactly the requested shape.';
@@ -190,6 +201,31 @@ ${i.facts}
 
 JSON shape: {"questions": [{"question": "...", "why": "...", "points": ["..."]}]}`,
   }),
+
+  testprep: (i) => {
+    const total = i.numerical + i.verbal + i.logic + i.gk + i.scenarios;
+    const avoid = i.avoid.length
+      ? `\nDo NOT repeat, or lightly reword, any of these questions — this person has already practised them and needs fresh ones:\n${i.avoid.map((a, n) => `${n + 1}. ${a}`).join('\n')}\n`
+      : '';
+    return {
+      system: `You are an expert aptitude-test setter for Nigerian graduate-trainee and entry-level job screenings. You write original practice questions, never copied from real employer papers. Rules you must never break:
+1. Every question has exactly ONE correct answer and three plausible but wrong options.
+2. Check every calculation twice before marking an answer. Use clean numbers whose working fits in one or two short steps.
+3. The explanation must show the method or reasoning that leads to the marked answer — never just restate it.
+4. Vary the position of the correct answer. Mix easy questions with harder ones.
+5. Reply with only one JSON object in the requested shape.`,
+      prompt: `Write a ${total}-question aptitude practice paper for someone targeting: ${i.career || 'an entry-level role'} (${i.level || 'graduate trainee / entry level'}).
+
+Exactly these sections (use these section names exactly):
+- ${i.numerical} "Numerical reasoning" — percentages, ratios, averages, interest, speed/distance, sequences; give the numbers in the question.
+- ${i.verbal} "Verbal reasoning" — synonyms, antonyms, analogies, or one grammar completion.
+- ${i.logic} "Logic" — number/letter patterns, codes, or a short deduction where the answer truly follows.
+- ${i.gk} "General knowledge" — stable facts about Nigeria or the world (capitals, currency, institutions); nothing that changes with the news.
+- ${i.scenarios} "Career scenarios" — realistic situations from the first months in THIS career in a Nigerian workplace. Ask what the person should do first or which action is best. Make the wrong options things a careless beginner might do.
+${avoid}
+JSON shape: {"questions": [{"section": "Numerical reasoning", "prompt": "...", "options": ["...", "...", "...", "..."], "answerIndex": 0, "explanation": "..."}]} with exactly ${total} questions.`,
+    };
+  },
 };
 
 /** Validates an input (from the app or from the network) and builds its prompt. */

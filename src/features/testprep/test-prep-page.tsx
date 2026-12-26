@@ -1,11 +1,13 @@
 import {
   ArrowLeft,
   ArrowRight,
+  Briefcase,
   Check,
   Clock3,
   GraduationCap,
   ListChecks,
   Lock,
+  MousePointerClick,
   Play,
   RotateCcw,
   Sparkles,
@@ -13,41 +15,41 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge, Callout, Card, CardBody, CardHeader, Meter, PageHeader, ScoreRing } from '@/components/ui/card';
-import { useAuthDialog } from '@/features/auth/auth-dialog';
+import { Input, Select } from '@/components/ui/form';
+import { BuiltinOffer } from '@/features/ai/builtin-offer';
+import { useAiProvider } from '@/features/ai/use-ai';
 import { useDocumentTitle } from '@/hooks/use-media-query';
 import { usePremiumGate } from '@/hooks/use-premium-gate';
 import { useSync } from '@/hooks/use-sync';
+import { careerById, CAREERS } from '@/lib/testprep/careers';
+import { generatePaper, type Paper, type PaperMode } from '@/lib/testprep/generate';
+import { SAMPLE_QUESTION, scoreTest, type TestQuestion, type TestScore } from '@/lib/testprep/questions';
+import { seenIdentityFor } from '@/lib/testprep/seen';
+import { isLockedPremium } from '@/lib/templates/registry';
 import { cn } from '@/lib/utils';
-import {
-  buildTest,
-  SAMPLE_QUESTION,
-  scoreTest,
-  TEST_PACK_DEFINITIONS,
-  TEST_QUESTION_COUNT,
-  type TestPack,
-  type TestPackDefinition,
-  type TestScore,
-} from '@/lib/testprep/questions';
 
 const ATTEMPTS_KEY = 'smartresume:test-sprint-attempts';
+const LEVELS = ['Graduate trainee', 'Entry level (0–2 years)', 'Experienced (3–5 years)', 'Senior / specialist'];
 
 interface StoredAttempt {
-  packId: string;
+  careerLabel: string;
+  mode: PaperMode;
   percent: number;
   correct: number;
   total: number;
+  guessedCorrect: number;
+  guessedTotal: number;
+  elapsedSeconds: number;
   completedAt: string;
 }
 
-type Attempts = Record<string, StoredAttempt>;
-
 interface AttemptResult {
-  pack: TestPack;
+  paper: Paper;
   answers: (number | null)[];
+  guesses: Record<number, number>;
   score: TestScore;
   elapsedSeconds: number;
   completedAt: string;
@@ -58,478 +60,353 @@ const formatClock = (totalSeconds: number) => {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 };
 
-function loadAttempts(): Attempts {
+function loadAttempts(): StoredAttempt[] {
   try {
-    const parsed = JSON.parse(localStorage.getItem(ATTEMPTS_KEY) ?? '{}') as unknown;
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Attempts) : {};
+    const parsed = JSON.parse(localStorage.getItem(ATTEMPTS_KEY) ?? '[]') as unknown;
+    return Array.isArray(parsed) ? (parsed as StoredAttempt[]) : [];
   } catch {
-    return {};
+    return [];
   }
 }
 
 function PremiumBadge() {
   return (
     <Badge tone="amber">
-      <Sparkles className="size-3" aria-hidden /> Premium
+      <Sparkles className="h-3 w-3" aria-hidden />
+      Premium
     </Badge>
   );
 }
 
-/**
- * Test Sprint: timed, original aptitude-screening practice packs. The full
- * mocks are a Premium feature — locked behind the same free-sign-in rule as
- * premium templates, with one honest sample question free to try.
- */
-export function TestPrepPage() {
-  useDocumentTitle('Test Sprint · Premium aptitude practice');
-  const sync = useSync();
-  const navigate = useNavigate();
-  const auth = useAuthDialog();
-  const premiumGate = usePremiumGate({
-    message: 'Test Sprint packs are Premium — sign in free to unlock all three timed mocks. It also backs up and syncs your work.',
-  });
-  const locked = sync.enabled && !sync.email;
-  const [activePack, setActivePack] = useState<TestPack | null>(null);
-  const [result, setResult] = useState<AttemptResult | null>(null);
-  const [attempts, setAttempts] = useState<Attempts>(loadAttempts);
-  const [attemptNumber, setAttemptNumber] = useState(1);
-
-  const signIn = () => (auth ? auth.openAuth('signup') : navigate('/settings#sync'));
-
-  const start = (definition: TestPackDefinition) => {
-    if (premiumGate(definition.premium)) return;
-    setResult(null);
-    setAttemptNumber((n) => n + 1);
-    setActivePack(buildTest(definition, definition.seed + attemptNumber * 7919));
-  };
-
-  const finish = (pack: TestPack, answers: (number | null)[], elapsedSeconds: number) => {
-    const score = scoreTest(pack.questions, answers);
-    const completedAt = new Date().toISOString();
-    const stored: StoredAttempt = {
-      packId: pack.id,
-      percent: score.percent,
-      correct: score.correct,
-      total: score.total,
-      completedAt,
-    };
-    const next = { ...attempts, [pack.id]: stored };
-    setAttempts(next);
-    try {
-      localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(next));
-    } catch {
-      // Private mode: the result still shows for this visit.
-    }
-    setResult({ pack, answers, score, elapsedSeconds, completedAt });
-    setActivePack(null);
-  };
-
-  if (activePack) {
-    return (
-      <QuizRunner
-        key={activePack.questions[0]?.id}
-        pack={activePack}
-        onFinish={finish}
-        onExit={() => setActivePack(null)}
-      />
-    );
-  }
-
-  if (result) {
-    return (
-      <Results
-        result={result}
-        onRetry={() => start(result.pack)}
-        onBack={() => setResult(null)}
-      />
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      <PageHeader
-        title={
-          <span className="inline-flex flex-wrap items-center gap-2">
-            Test Sprint <PremiumBadge />
-          </span>
-        }
-        description="Timed aptitude practice for bank, telco and graduate-trainee screenings: numerical reasoning, verbal reasoning, logic and general knowledge — with instant marking and explanations."
-      />
-
-      <SampleQuestion locked={locked} onUnlock={signIn} />
-
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        {TEST_PACK_DEFINITIONS.map((definition) => (
-          <PackCard
-            key={definition.id}
-            definition={definition}
-            locked={locked}
-            attempt={attempts[definition.id]}
-            onStart={() => start(definition)}
-          />
-        ))}
-      </div>
-
-      {locked ? (
-        <Callout
-          tone="warning"
-          title="Premium packs unlock with a free sign-in"
-          action={
-            <Button size="sm" variant="primary" onClick={signIn}>
-              <Lock /> Sign in free
-            </Button>
-          }
-        >
-          The three full timed mocks are Premium. A free account unlocks them and also backs up your resumes, letters
-          and tracker across phone and laptop. The sample question above stays free.
-        </Callout>
-      ) : (
-        <Callout tone="success" title="Premium is unlocked">
-          All three Test Sprint packs are open. Good luck — practise under the clock, then read every explanation.
-        </Callout>
-      )}
-
-      <Callout tone="info" title="Original practice questions">
-        These are SmartResume’s own questions, modelled on common screening formats. They are not leaked employer
-        papers, no employer endorses them, and no practice tool can promise that you will pass.
-      </Callout>
-    </div>
-  );
-}
-
-function SampleQuestion({ locked, onUnlock }: { locked: boolean; onUnlock: () => void }) {
-  const [choice, setChoice] = useState<number | null>(null);
-  const [checked, setChecked] = useState(false);
-  const correct = choice === SAMPLE_QUESTION.answerIndex;
-
+function SampleQuestion() {
+  const q = SAMPLE_QUESTION;
+  const [chosen, setChosen] = useState<number | null>(null);
   return (
     <Card>
-      <CardHeader
-        icon={GraduationCap}
-        title="Try one free sample question"
-        description="No timer. This is the style of the Premium mocks — check your answer before you decide."
-        action={<Badge tone="green">Free sample</Badge>}
-      />
-      <CardBody className="space-y-4">
-        <p className="text-[15px] font-medium text-slate-900">{SAMPLE_QUESTION.prompt}</p>
-        <fieldset>
-          <legend className="sr-only">Sample question answers</legend>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {SAMPLE_QUESTION.options.map((option, index) => (
-              <label
+      <CardHeader title="Try one free — no sign-in needed" action={<Badge tone="green">Free sample</Badge>} />
+      <CardBody>
+        <p className="text-sm text-slate-500">
+          {q.section} · Pick an answer and check yourself instantly.
+        </p>
+        <p className="mt-3 font-medium">{q.prompt}</p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          {q.options.map((option, i) => {
+            const isCorrect = i === q.answerIndex;
+            const isPicked = chosen === i;
+            return (
+              <button
                 key={option}
+                type="button"
+                disabled={chosen !== null}
+                onClick={() => setChosen(i)}
                 className={cn(
-                  'flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 text-sm transition-colors',
-                  choice === index ? 'border-brand-500 bg-brand-50 text-slate-900' : 'border-slate-200 bg-white hover:border-brand-300',
+                  'flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors',
+                  chosen === null && 'hover:border-brand-300 hover:bg-brand-50',
+                  chosen !== null && isCorrect && 'border-emerald-300 bg-emerald-50 font-medium text-emerald-900',
+                  chosen !== null && isPicked && !isCorrect && 'border-rose-300 bg-rose-50 text-rose-900',
+                  chosen !== null && !isPicked && !isCorrect && 'border-slate-200 text-slate-500',
                 )}
               >
-                <input
-                  type="radio"
-                  name="sample-answer"
-                  className="size-4 accent-brand-600"
-                  checked={choice === index}
-                  onChange={() => {
-                    setChoice(index);
-                    setChecked(false);
-                  }}
-                />
-                {option}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" disabled={choice === null} onClick={() => setChecked(true)}>
-            <Check /> Check sample answer
-          </Button>
-          {checked && (
-            <Button variant="ghost" size="sm" onClick={() => {
-              setChoice(null);
-              setChecked(false);
-            }}>
-              Try again
-            </Button>
-          )}
-          <span className="ml-auto">
-            {locked ? (
-              <Button variant="secondary" size="sm" onClick={onUnlock}>
-                <Sparkles /> Unlock Premium packs
-              </Button>
+                <span>{option}</span>
+                {chosen !== null && isCorrect && <Check className="h-4 w-4 shrink-0" aria-hidden />}
+                {chosen !== null && isPicked && !isCorrect && <X className="h-4 w-4 shrink-0" aria-hidden />}
+              </button>
+            );
+          })}
+        </div>
+        {chosen !== null && (
+          <p className="mt-3 flex items-start gap-2 text-sm text-slate-600">
+            {chosen === q.answerIndex ? (
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
             ) : (
-              <Badge tone="green">Premium packs unlocked</Badge>
+              <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" aria-hidden />
             )}
-          </span>
-        </div>
-        {checked && choice !== null && (
-          <Callout tone={correct ? 'success' : 'error'} title={correct ? 'Correct' : `Not quite — the answer is ${SAMPLE_QUESTION.options[SAMPLE_QUESTION.answerIndex]}`}>
-            {SAMPLE_QUESTION.explanation}
-          </Callout>
-        )}
-      </CardBody>
-    </Card>
-  );
-}
-
-function PackCard({
-  definition,
-  locked,
-  attempt,
-  onStart,
-}: {
-  definition: TestPackDefinition;
-  locked: boolean;
-  attempt?: StoredAttempt;
-  onStart: () => void;
-}) {
-  return (
-    <Card className="flex flex-col">
-      <CardHeader icon={Timer} title={definition.title} action={<PremiumBadge />} />
-      <CardBody className="flex flex-1 flex-col gap-3">
-        <div>
-          <p className="text-sm font-semibold text-slate-900">{definition.focus}</p>
-          <p className="mt-1 text-sm text-slate-500">{definition.description}</p>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          <Badge>{TEST_QUESTION_COUNT} questions</Badge>
-          <Badge>{formatClock(definition.durationSeconds)} minutes</Badge>
-          <Badge>4 sections</Badge>
-          <Badge tone="brand">Instant marking</Badge>
-        </div>
-        {attempt && (
-          <p className="text-xs text-slate-500">
-            Last score on this device: <span className="font-semibold text-slate-700">{attempt.percent}%</span> ({attempt.correct}/
-            {attempt.total})
+            <span>
+              {chosen === q.answerIndex ? 'Correct — ' : 'Not quite — '}
+              {q.explanation}
+            </span>
           </p>
         )}
-        <Button variant={locked ? 'secondary' : 'primary'} className="mt-auto w-full" aria-label={`Start ${definition.title}`} onClick={onStart}>
-          {locked ? <Lock /> : <Play />}
-          {locked ? 'Start Premium mock' : 'Start timed mock'}
-        </Button>
       </CardBody>
     </Card>
   );
 }
 
-function QuizRunner({
-  pack,
-  onFinish,
+interface RunnerSubmission {
+  answers: (number | null)[];
+  guesses: Record<number, number>;
+  elapsedSeconds: number;
+}
+
+function PaperRunner({
+  paper,
+  onSubmit,
   onExit,
 }: {
-  pack: TestPack;
-  onFinish: (pack: TestPack, answers: (number | null)[], elapsedSeconds: number) => void;
+  paper: Paper;
+  onSubmit: (submission: RunnerSubmission) => void;
   onExit: () => void;
 }) {
-  useDocumentTitle(`${pack.title} · Test Sprint`);
+  const timed = paper.mode === 'timed';
   const [index, setIndex] = useState(0);
-  const [answers, setAnswers] = useState<(number | null)[]>(() => Array(pack.questions.length).fill(null));
-  const [secondsLeft, setSecondsLeft] = useState(pack.durationSeconds);
+  const [answers, setAnswers] = useState<(number | null)[]>(() => paper.questions.map(() => null));
+  const [guesses, setGuesses] = useState<Record<number, number>>({});
+  const [revealed, setRevealed] = useState(false);
+  const [remaining, setRemaining] = useState(paper.durationSeconds);
   const answersRef = useRef(answers);
-  const secondsLeftRef = useRef(pack.durationSeconds);
+  const guessesRef = useRef(guesses);
+  const remainingRef = useRef(remaining);
+  const startedRef = useRef<number | null>(null);
   const finishedRef = useRef(false);
-  const finishRef = useRef<() => void>(() => undefined);
 
-  const finish = useCallback(() => {
-    if (finishedRef.current) return;
-    finishedRef.current = true;
-    onFinish(pack, answersRef.current, Math.max(0, pack.durationSeconds - secondsLeftRef.current));
-  }, [onFinish, pack]);
+  const question = paper.questions[index]!;
+  const isLast = index === paper.questions.length - 1;
+  const answeredCount = answers.filter((a) => a !== null).length;
 
+  const finish = useCallback(
+    (finalAnswers: (number | null)[], finalGuesses: Record<number, number>) => {
+      if (finishedRef.current) return;
+      finishedRef.current = true;
+      onSubmit({
+        answers: finalAnswers,
+        guesses: finalGuesses,
+        elapsedSeconds: timed
+          ? paper.durationSeconds - remainingRef.current
+          : Math.round((Date.now() - (startedRef.current ?? Date.now())) / 1000),
+      });
+    },
+    [onSubmit, paper.durationSeconds, timed],
+  );
+  const finishRef = useRef(finish);
+  useEffect(() => {
+    startedRef.current = Date.now();
+  }, []);
+  useEffect(() => {
+    finishRef.current = finish;
+  });
   useEffect(() => {
     answersRef.current = answers;
   }, [answers]);
-
   useEffect(() => {
-    finishRef.current = finish;
-  }, [finish]);
-
+    guessesRef.current = guesses;
+  }, [guesses]);
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      secondsLeftRef.current = Math.max(0, secondsLeftRef.current - 1);
-      setSecondsLeft(secondsLeftRef.current);
-      if (secondsLeftRef.current === 0) finishRef.current();
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
+    remainingRef.current = remaining;
+    if (timed && remaining === 0) finishRef.current(answersRef.current, guessesRef.current);
+  }, [remaining, timed]);
+  useEffect(() => {
+    if (!timed) return undefined;
+    const timer = setInterval(() => setRemaining((r) => Math.max(0, r - 1)), 1000);
+    return () => clearInterval(timer);
+  }, [timed]);
 
-  const question = pack.questions[index]!;
-  const answered = answers.filter((answer) => answer !== null).length;
-  const unanswered = pack.questions.length - answered;
-  const last = index === pack.questions.length - 1;
+  const choose = (optionIndex: number) => {
+    if (!timed && revealed) return;
+    setAnswers((prev) => {
+      const next = [...prev];
+      next[index] = optionIndex;
+      return next;
+    });
+    setGuesses((prev) => (prev[index] === undefined ? { ...prev, [index]: optionIndex } : prev));
+    if (!timed) setRevealed(true);
+  };
 
-  const choose = (option: number) =>
-    setAnswers((current) => current.map((answer, i) => (i === index ? option : answer)));
+  const advance = () => {
+    if (isLast) {
+      finish(answersRef.current, guessesRef.current);
+      return;
+    }
+    setIndex((i) => Math.min(paper.questions.length - 1, i + 1));
+    setRevealed(false);
+  };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <div className="flex flex-wrap items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight text-slate-900">
-            {pack.title} <PremiumBadge />
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Question {index + 1} of {pack.questions.length} · {answered} answered
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold tracking-tight">{paper.title}</h2>
+          <p className="mt-0.5 text-sm text-slate-500">
+            {paper.level ? `${paper.level} · ` : ''}
+            {timed ? 'Timed mock — the clock is running.' : 'Practice — guess, check, learn as you go.'}
           </p>
         </div>
-        <div
-          className={cn(
-            'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold tabular-nums',
-            secondsLeft <= 60 ? 'bg-rose-50 text-rose-700' : 'bg-brand-50 text-brand-700',
+        <div className="flex flex-wrap items-center gap-2">
+          <PremiumBadge />
+          <Badge tone={paper.source === 'ai' ? 'brand' : 'neutral'}>
+            <Sparkles className="h-3 w-3" aria-hidden />
+            {paper.source === 'ai' ? 'AI-written paper' : 'Built-in question bank'}
+          </Badge>
+          {timed ? (
+            <Badge tone={remaining <= 60 ? 'red' : 'neutral'}>
+              <Timer className="h-3 w-3" aria-hidden />
+              {formatClock(remaining)}
+            </Badge>
+          ) : (
+            <Badge tone="green">
+              <MousePointerClick className="h-3 w-3" aria-hidden />
+              Check-as-you-go
+            </Badge>
           )}
-          role="timer"
-          aria-label={`${formatClock(secondsLeft)} left`}
-        >
-          <Clock3 className="size-4" aria-hidden /> {formatClock(secondsLeft)}
+          <Button type="button" variant="ghost" size="sm" onClick={onExit}>
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+            Exit
+          </Button>
         </div>
-        <Button variant="ghost" size="icon-sm" aria-label="Leave this mock" onClick={onExit}>
-          <X />
-        </Button>
       </div>
 
-      <Meter value={((index + 1) / pack.questions.length) * 100} label={`Question ${index + 1} of ${pack.questions.length}`} />
+      <div>
+        <div className="flex items-center justify-between text-xs text-slate-500">
+          <span>
+            Question {index + 1} of {paper.questions.length} · {question.section}
+          </span>
+          <span>{answeredCount} answered</span>
+        </div>
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={answeredCount} aria-valuemin={0} aria-valuemax={paper.questions.length} aria-label="Questions answered">
+          <div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${(answeredCount / paper.questions.length) * 100}%` }} />
+        </div>
+      </div>
 
       <Card>
-        <CardBody className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="brand">{question.section}</Badge>
-            <span className="text-xs text-slate-500">Choose one answer. You can change it before you submit.</span>
-          </div>
-          <h2 className="text-base font-semibold text-slate-900">{question.prompt}</h2>
-          <fieldset>
-            <legend className="sr-only">Answers for question {index + 1}</legend>
-            <div className="space-y-2">
-              {question.options.map((option, optionIndex) => (
-                <label
-                  key={option}
+        <CardBody>
+          <p className="font-medium">{question.prompt}</p>
+          <div className="mt-4 grid gap-2">
+            {question.options.map((option, i) => {
+              const picked = answers[index] === i;
+              const showCorrect = !timed && revealed && i === question.answerIndex;
+              const showWrong = !timed && revealed && picked && i !== question.answerIndex;
+              return (
+                <button
+                  key={`${question.id}-${i}`}
+                  type="button"
+                  aria-pressed={picked}
+                  disabled={!timed && revealed}
+                  onClick={() => choose(i)}
                   className={cn(
-                    'flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 text-sm transition-colors',
-                    answers[index] === optionIndex
-                      ? 'border-brand-500 bg-brand-50 text-slate-900'
-                      : 'border-slate-200 bg-white hover:border-brand-300',
+                    'flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors',
+                    picked && timed && 'border-brand-400 bg-brand-50 font-medium text-brand-900',
+                    !picked && 'border-slate-200 hover:border-brand-300 hover:bg-brand-50',
+                    showCorrect && 'border-emerald-300 bg-emerald-50 font-medium text-emerald-900',
+                    showWrong && 'border-rose-300 bg-rose-50 text-rose-900',
                   )}
                 >
-                  <input
-                    type="radio"
-                    name={`test-question-${index}`}
-                    className="size-4 shrink-0 accent-brand-600"
-                    checked={answers[index] === optionIndex}
-                    onChange={() => choose(optionIndex)}
-                  />
-                  <span className="min-w-0">{option}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
+                  <span>
+                    <span className="mr-2 font-semibold text-slate-400">{String.fromCharCode(65 + i)}.</span>
+                    {option}
+                  </span>
+                  {showCorrect && <Check className="h-4 w-4 shrink-0" aria-hidden />}
+                  {showWrong && <X className="h-4 w-4 shrink-0" aria-hidden />}
+                </button>
+              );
+            })}
+          </div>
+
+          {!timed && revealed && (
+            <p className="mt-4 flex items-start gap-2 text-sm text-slate-600" role="status">
+              {answers[index] === question.answerIndex ? (
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
+              ) : (
+                <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" aria-hidden />
+              )}
+              <span>
+                {answers[index] === question.answerIndex
+                  ? 'Correct first try. '
+                  : answers[index] === null
+                    ? 'No guess recorded. '
+                    : 'Your first guess missed. '}
+                {question.explanation}
+              </span>
+            </p>
+          )}
+
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={index === 0}
+              onClick={() => {
+                setIndex((i) => Math.max(0, i - 1));
+                setRevealed(answers[index - 1] !== null);
+              }}
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden />
+              Back
+            </Button>
+            <Button type="button" onClick={advance}>
+              {isLast ? 'See my results' : 'Next question'}
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </Button>
+          </div>
+          {!timed && !revealed && (
+            <p className="mt-2 text-right text-xs text-slate-400">Tap an answer to check it instantly — your first guess is what counts.</p>
+          )}
         </CardBody>
       </Card>
-
-      <div className="flex flex-wrap items-center gap-2" aria-label="Question navigation">
-        <div className="flex flex-wrap gap-1">
-          {pack.questions.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              aria-label={`Go to question ${i + 1}`}
-              aria-current={i === index ? 'true' : undefined}
-              onClick={() => setIndex(i)}
-              className={cn(
-                'size-8 rounded-lg text-[13px] font-semibold transition-colors',
-                i === index
-                  ? 'bg-brand-600 text-white'
-                  : answers[i] !== null
-                    ? 'bg-brand-50 text-brand-700 hover:bg-brand-100'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:border-brand-300',
-              )}
-            >
-              {i + 1}
-            </button>
-          ))}
-        </div>
-        <div className="ml-auto flex flex-wrap gap-2">
-          <Button variant="outline" disabled={index === 0} onClick={() => setIndex((i) => Math.max(0, i - 1))}>
-            <ArrowLeft /> Previous
-          </Button>
-          {!last ? (
-            <Button variant="primary" onClick={() => setIndex((i) => Math.min(pack.questions.length - 1, i + 1))}>
-              Next <ArrowRight />
-            </Button>
-          ) : (
-            <Button variant="primary" onClick={finish}>
-              <Check /> Submit mock
-            </Button>
-          )}
-        </div>
-      </div>
-
-      <p className="text-xs text-slate-500">
-        {unanswered > 0
-          ? `${unanswered} ${unanswered === 1 ? 'question still has' : 'questions still have'} no answer — unanswered questions score zero.`
-          : 'Every question has an answer. Submit when you are ready.'}{' '}
-        The mock submits itself when the clock reaches zero.
-      </p>
     </div>
   );
 }
 
-function Results({
-  result,
-  onRetry,
-  onBack,
-}: {
-  result: AttemptResult;
-  onRetry: () => void;
-  onBack: () => void;
-}) {
-  useDocumentTitle('Test Sprint results');
-  const { pack, answers, score, elapsedSeconds } = result;
-  const weakest = [...score.sections].filter((s) => s.total > 0).sort((a, b) => a.percent - b.percent || a.correct - b.correct)[0];
+function ResultsReview({ result, onAgain, onSetup }: { result: AttemptResult; onAgain: () => void; onSetup: () => void }) {
+  const { paper, answers, score } = result;
+  const guessEntries = Object.entries(result.guesses).map(([key, value]) => [Number(key), value] as const);
+  const guessedCorrect = guessEntries.filter(([i, g]) => paper.questions[i]?.answerIndex === g).length;
+  const weakest = useMemo(
+    () =>
+      [...score.sections]
+        .filter((s) => s.total > 0)
+        .sort((a, b) => a.percent - b.percent)[0],
+    [score.sections],
+  );
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <PageHeader
-        title="Test Sprint results"
-        description={`${pack.title} · Premium mock complete`}
-        actions={
-          <>
-            <Button variant="secondary" onClick={onRetry}>
-              <RotateCcw /> Retry this mock
-            </Button>
-            <Button variant="primary" onClick={onBack}>
-              <ListChecks /> Choose another mock
-            </Button>
-          </>
-        }
-      />
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold tracking-tight">Results — {paper.title}</h2>
+          <p className="mt-0.5 text-sm text-slate-500">
+            {score.correct} of {score.total} correct · {formatClock(result.elapsedSeconds)} · {paper.source === 'ai' ? 'AI-written paper' : 'Built-in question bank'}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" onClick={onAgain}>
+            <RotateCcw className="h-4 w-4" aria-hidden />
+            New paper, same career
+          </Button>
+          <Button type="button" variant="outline" onClick={onSetup}>
+            Change career
+          </Button>
+        </div>
+      </div>
 
       <Card>
         <CardBody>
-          <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-            <ScoreRing score={score.percent} label="Your score" size={112} />
-            <div className="min-w-0 flex-1">
-              <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold text-slate-900">
-                You scored {score.percent}% <PremiumBadge />
-              </h2>
-              <dl className="mt-3 grid grid-cols-1 gap-2 text-sm min-[420px]:grid-cols-3">
-                <div className="rounded-lg bg-slate-50 px-3 py-2">
-                  <dt className="text-xs text-slate-500">Correct</dt>
-                  <dd className="font-semibold text-slate-900">
-                    {score.correct} of {score.total}
-                  </dd>
-                </div>
-                <div className="rounded-lg bg-slate-50 px-3 py-2">
-                  <dt className="text-xs text-slate-500">Time used</dt>
-                  <dd className="font-semibold text-slate-900">{formatClock(elapsedSeconds)}</dd>
-                </div>
-                <div className="rounded-lg bg-slate-50 px-3 py-2">
-                  <dt className="text-xs text-slate-500">Finished</dt>
-                  <dd className="font-semibold text-slate-900">
-                    {new Date(result.completedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
-                  </dd>
-                </div>
-              </dl>
-              {weakest && weakest.percent < 100 && (
-                <p className="mt-3 text-sm text-slate-600">
-                  Focus next on <strong className="text-slate-900">{weakest.section}</strong> ({weakest.correct} of{' '}
-                  {weakest.total} correct). Read the explanations below, then retry the mock.
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+            <ScoreRing score={score.percent} label="Overall score" />
+            <div className="min-w-0 flex-1 space-y-3">
+              {score.sections
+                .filter((s) => s.total > 0)
+                .map((s) => (
+                  <div key={s.section}>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-medium">{s.section}</span>
+                      <span className="text-slate-500">
+                        {s.correct}/{s.total} · {s.percent}%
+                      </span>
+                    </div>
+                    <div className="mt-1">
+                      <Meter value={s.percent} label={`${s.section}: ${s.percent} percent`} />
+                    </div>
+                  </div>
+                ))}
+              {weakest && (
+                <p className="text-sm text-slate-500">
+                  Weakest section: <span className="font-medium text-slate-700">{weakest.section}</span> — your next paper brings
+                  fresh questions, and your guesses show where instinct needs sharpening.
+                </p>
+              )}
+              {guessEntries.length > 0 && (
+                <p className="flex items-center gap-2 text-sm text-slate-500">
+                  <MousePointerClick className="h-4 w-4 shrink-0 text-brand-500" aria-hidden />
+                  First-guess instinct: <span className="font-medium text-slate-700">{guessedCorrect} of {guessEntries.length} right</span> before checking.
                 </p>
               )}
             </div>
@@ -538,63 +415,385 @@ function Results({
       </Card>
 
       <Card>
-        <CardHeader title="Score by section" description="Where the marks went — and where to practise next." />
-        <CardBody className="space-y-3">
-          {score.sections.map((section) => (
-            <div key={section.section}>
-              <div className="mb-1 flex items-center justify-between gap-3 text-sm">
-                <span className="font-medium text-slate-800">{section.section}</span>
-                <span className="text-slate-500">
-                  {section.correct} of {section.total} · {section.percent}%
-                </span>
-              </div>
-              <Meter value={section.percent} label={`${section.section}: ${section.percent} percent`} />
-            </div>
-          ))}
-        </CardBody>
-      </Card>
-
-      <div className="space-y-3">
-        <h2 className="text-base font-semibold text-slate-900">Review every question</h2>
-        <ol className="space-y-3">
-          {pack.questions.map((question, i) => {
-            const chosen = answers[i];
-            const correct = chosen === question.answerIndex;
-            return (
-              <li key={question.id}>
-                <Card>
-                  <CardBody className="space-y-2.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-semibold text-slate-900">
-                        {i + 1}. {question.prompt}
-                      </h3>
-                      {correct ? (
-                        <Badge tone="green">
-                          <Check className="size-3" aria-hidden /> Correct
-                        </Badge>
-                      ) : (
-                        <Badge tone="red">
-                          <XCircle className="size-3" aria-hidden /> {chosen === null || chosen === undefined ? 'No answer' : 'Wrong'}
-                        </Badge>
-                      )}
-                      <Badge tone="brand">{question.section}</Badge>
-                    </div>
-                    <p className="text-[13px] text-slate-600">
-                      Your answer: <span className="font-medium text-slate-800">{chosen === null || chosen === undefined ? 'No answer' : question.options[chosen]}</span>
-                      {!correct && (
-                        <>
-                          {' · '}Correct answer: <span className="font-medium text-slate-800">{question.options[question.answerIndex]}</span>
-                        </>
-                      )}
-                    </p>
-                    <p className="text-[13px] leading-relaxed text-slate-600">{question.explanation}</p>
-                  </CardBody>
-                </Card>
-              </li>
+        <CardHeader title="Review every question" />
+        <CardBody>
+          <div className="space-y-6">
+            {paper.questions.map((q: TestQuestion, qi) => {
+              const picked = answers[qi];
+              return (
+                <div key={q.id}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone="neutral">{q.section}</Badge>
+                    {picked === q.answerIndex ? (
+                      <Badge tone="green">
+                        <Check className="h-3 w-3" aria-hidden /> Correct
+                      </Badge>
+                    ) : picked === null ? (
+                      <Badge tone="amber">Skipped</Badge>
+                    ) : (
+                      <Badge tone="red">
+                        <X className="h-3 w-3" aria-hidden /> Wrong
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="mt-2 font-medium">
+                    {qi + 1}. {q.prompt}
+                  </p>
+                  <ul className="mt-2 space-y-1 text-sm">
+                    {q.options.map((option, oi) => (
+                      <li
+                        key={`${q.id}-${oi}`}
+                        className={cn(
+                          'flex items-center gap-2 rounded-md px-2 py-1.5',
+                          oi === q.answerIndex && 'bg-emerald-50 font-medium text-emerald-900',
+                          oi === picked && oi !== q.answerIndex && 'bg-rose-50 text-rose-900',
+                          oi !== q.answerIndex && oi !== picked && 'text-slate-500',
+                        )}
+                      >
+                        {oi === q.answerIndex && <Check className="h-4 w-4 shrink-0" aria-hidden />}
+                        {oi === picked && oi !== q.answerIndex && <X className="h-4 w-4 shrink-0" aria-hidden />}
+                        <span>
+                          {option}
+                          {oi === q.answerIndex && <span className="text-emerald-600"> — correct answer</span>}
+                          {oi === picked && oi !== q.answerIndex && <span> — your answer</span>}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 text-sm text-slate-600">{q.explanation}</p>
+                </div>
               );
             })}
-        </ol>
-      </div>
+          </div>
+        </CardBody>
+      </Card>
     </div>
   );
 }
+
+export function TestPrepPage() {
+  useDocumentTitle('Test Sprint · Premium aptitude practice');
+  const sync = useSync();
+  const gate = usePremiumGate({
+    message: 'Full Test Sprint papers are Premium and free with a sign-in — it also backs up and syncs your work across devices.',
+  });
+  const locked = isLockedPremium(true, sync.enabled, sync.email);
+  const { active: provider, sentTo } = useAiProvider();
+
+  const [careerId, setCareerId] = useState('banking');
+  const [customCareer, setCustomCareer] = useState('');
+  const [level, setLevel] = useState(LEVELS[0]!);
+  const [attempts, setAttempts] = useState<StoredAttempt[]>(() => loadAttempts());
+  const [paper, setPaper] = useState<Paper | null>(null);
+  const [result, setResult] = useState<AttemptResult | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const identity = seenIdentityFor(sync.email);
+  const customLabel = customCareer.trim().slice(0, 48);
+  const effectiveCareerId = careerId === 'custom' ? 'custom' : careerId;
+  const careerLabel =
+    careerId === 'custom' ? customLabel || 'Your career' : careerById(careerId)?.label ?? 'General';
+  const practiceCount = attempts.filter((a) => a.mode === 'practice').length;
+  const timedCount = attempts.filter((a) => a.mode === 'timed').length;
+  const nextMode: PaperMode = practiceCount <= timedCount ? 'practice' : 'timed';
+
+  const startPaper = useCallback(async () => {
+    if (gate(true)) return;
+    if (careerId === 'custom' && !customLabel) return;
+    setBusy(true);
+    try {
+      const next = await generatePaper({
+        ai: provider,
+        careerId: effectiveCareerId,
+        careerLabel,
+        level,
+        mode: nextMode,
+        identity,
+        seed: 104729 + attempts.length * 7919 + practiceCount * 131 + timedCount * 17,
+      });
+      setResult(null);
+      setPaper(next);
+    } finally {
+      setBusy(false);
+    }
+  }, [attempts.length, careerId, careerLabel, customLabel, effectiveCareerId, gate, identity, level, nextMode, practiceCount, provider, timedCount]);
+
+  const handleSubmit = useCallback(
+    (submission: RunnerSubmission) => {
+      if (!paper) return;
+      const score = scoreTest(paper.questions, submission.answers);
+      const guessEntries = Object.entries(submission.guesses).map(([key, value]) => [Number(key), value] as const);
+      const guessedCorrect = guessEntries.filter(([i, g]) => paper.questions[i]?.answerIndex === g).length;
+      const completed: AttemptResult = {
+        paper,
+        answers: submission.answers,
+        guesses: submission.guesses,
+        score,
+        elapsedSeconds: submission.elapsedSeconds,
+        completedAt: new Date().toISOString(),
+      };
+      setResult(completed);
+      const record: StoredAttempt = {
+        careerLabel: paper.careerLabel,
+        mode: paper.mode,
+        percent: score.percent,
+        correct: score.correct,
+        total: score.total,
+        guessedCorrect,
+        guessedTotal: guessEntries.length,
+        elapsedSeconds: submission.elapsedSeconds,
+        completedAt: completed.completedAt,
+      };
+      setAttempts((prev) => {
+        const nextAttempts = [...prev, record].slice(-24);
+        try {
+          localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(nextAttempts));
+        } catch {
+          // Storage unavailable — the result still shows for this visit.
+        }
+        return nextAttempts;
+      });
+    },
+    [paper],
+  );
+
+  if (paper && !result) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Test Sprint"
+          description="A timed, career-specific aptitude paper — or guess-and-check practice with instant explanations."
+          actions={<PremiumBadge />}
+        />
+        <PaperRunner paper={paper} onSubmit={handleSubmit} onExit={() => setPaper(null)} />
+      </div>
+    );
+  }
+
+  if (paper && result) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Test Sprint"
+          description="Marked instantly, with a worked explanation for every question."
+          actions={<PremiumBadge />}
+        />
+        <ResultsReview
+          result={result}
+          onAgain={() => void startPaper()}
+          onSetup={() => {
+            setResult(null);
+            setPaper(null);
+          }}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Test Sprint"
+        description="Got a screening test invite? Choose your career and get a fresh 12-question aptitude paper — written by AI for your role when AI is on, instant from the built-in bank when it is not. Papers never repeat questions you have already practised."
+        actions={<PremiumBadge />}
+      />
+
+      <SampleQuestion />
+
+      <Card>
+        <CardHeader title="Step 1 — Choose your career" action={<Briefcase className="h-5 w-5 text-slate-400" aria-hidden />} />
+        <CardBody>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" role="group" aria-label="Career">
+            {CAREERS.map((career) => (
+              <button
+                key={career.id}
+                type="button"
+                aria-pressed={careerId === career.id}
+                onClick={() => setCareerId(career.id)}
+                className={cn(
+                  'rounded-xl border px-3 py-3 text-left transition-colors',
+                  careerId === career.id
+                    ? 'border-brand-400 bg-brand-50 ring-1 ring-brand-400'
+                    : 'border-slate-200 hover:border-brand-300 hover:bg-brand-50',
+                )}
+              >
+                <span className="block text-sm font-medium">{career.label}</span>
+                <span className="mt-0.5 block text-xs text-slate-500">{career.blurb}</span>
+              </button>
+            ))}
+            <button
+              type="button"
+              aria-pressed={careerId === 'custom'}
+              onClick={() => setCareerId('custom')}
+              className={cn(
+                'rounded-xl border px-3 py-3 text-left transition-colors',
+                careerId === 'custom'
+                  ? 'border-brand-400 bg-brand-50 ring-1 ring-brand-400'
+                  : 'border-slate-200 hover:border-brand-300 hover:bg-brand-50',
+              )}
+            >
+              <span className="block text-sm font-medium">Something else</span>
+              <span className="mt-0.5 block text-xs text-slate-500">Type your own career — AI writes the paper for it.</span>
+            </button>
+          </div>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {careerId === 'custom' && (
+              <div>
+                <label htmlFor="testprep-career" className="mb-1 block text-sm font-medium text-slate-700">
+                  Your career
+                </label>
+                <Input
+                  id="testprep-career"
+                  value={customCareer}
+                  onChange={(e) => setCustomCareer(e.target.value)}
+                  placeholder="E.g. marine engineer, pharmacist…"
+                  maxLength={48}
+                />
+              </div>
+            )}
+            <div>
+              <label htmlFor="testprep-level" className="mb-1 block text-sm font-medium text-slate-700">
+                Level you are applying for
+              </label>
+              <Select id="testprep-level" value={level} onChange={(e) => setLevel(e.target.value)}>
+                {LEVELS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </Select>
+              <p className="mt-1 text-xs text-slate-400">Papers are pitched at this level.</p>
+            </div>
+          </div>
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader title="Step 2 — Pick how to practise" action={<ListChecks className="h-5 w-5 text-slate-400" aria-hidden />} />
+        <CardBody>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div
+              className={cn(
+                'rounded-xl border px-4 py-4',
+                nextMode === 'practice' ? 'border-brand-400 bg-brand-50 ring-1 ring-brand-400' : 'border-slate-200',
+              )}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2 font-medium">
+                  <MousePointerClick className="h-4 w-4 text-brand-600" aria-hidden />
+                  Guess &amp; check
+                </span>
+                {nextMode === 'practice' && <Badge tone="brand">Up next</Badge>}
+              </div>
+              <p className="mt-1.5 text-sm text-slate-500">
+                No clock. Tap an answer to see instantly whether your guess was right, with the working explained — build instinct
+                question by question.
+              </p>
+            </div>
+            <div
+              className={cn(
+                'rounded-xl border px-4 py-4',
+                nextMode === 'timed' ? 'border-brand-400 bg-brand-50 ring-1 ring-brand-400' : 'border-slate-200',
+              )}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2 font-medium">
+                  <Timer className="h-4 w-4 text-brand-600" aria-hidden />
+                  Timed mock
+                </span>
+                {nextMode === 'timed' && <Badge tone="brand">Up next</Badge>}
+              </div>
+              <p className="mt-1.5 text-sm text-slate-500">
+                The real thing: 12 questions, 12 minutes, no peeking. Your first instinct on every question is recorded, then marked
+                at the end.
+              </p>
+            </div>
+          </div>
+
+          {provider ? (
+            <p className="mt-4 flex items-start gap-2 text-sm text-slate-500">
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-brand-500" aria-hidden />
+              <span>
+                AI is on ({sentTo}), so your {nextMode === 'practice' ? 'practice' : 'mock'} paper will be written fresh for{' '}
+                <span className="font-medium text-slate-700">{careerLabel}</span> at {level.toLowerCase()} level — and told which
+                questions you have already practised so it never repeats them.
+              </span>
+            </p>
+          ) : (
+            <div className="mt-4 space-y-3">
+              <p className="flex items-start gap-2 text-sm text-slate-500">
+                <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+                <span>
+                  AI is off, so your paper is built instantly from the built-in question bank for{' '}
+                  <span className="font-medium text-slate-700">{careerLabel}</span>. Turn on free AI and every paper is written fresh
+                  for your career instead.
+                </span>
+              </p>
+              <BuiltinOffer onEnabled={() => undefined} />
+            </div>
+          )}
+
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <Button type="button" size="lg" disabled={busy || (careerId === 'custom' && !customLabel)} onClick={() => void startPaper()}>
+              {busy ? (
+                <>Setting up your paper…</>
+              ) : locked ? (
+                <>
+                  <Lock className="h-4 w-4" aria-hidden />
+                  Sign in free to unlock
+                </>
+              ) : (
+                <>
+                  <Play className="h-4 w-4" aria-hidden />
+                  Start my {nextMode === 'practice' ? 'practice' : 'timed mock'} — {careerLabel}
+                </>
+              )}
+            </Button>
+            {locked && (
+              <span className="text-sm text-slate-500">
+                Premium papers are free with an account — it also syncs your work across devices.
+              </span>
+            )}
+            {careerId === 'custom' && !customLabel && (
+              <span className="text-sm text-slate-500">Type your career above to build your paper.</span>
+            )}
+          </div>
+
+          {attempts.length > 0 && (
+            <div className="mt-6 border-t border-slate-100 pt-4">
+              <p className="text-sm font-medium">Your recent papers</p>
+              <ul className="mt-2 space-y-1.5 text-sm text-slate-500">
+                {attempts.slice(-3).reverse().map((attempt, i) => (
+                  <li key={`${attempt.completedAt}-${i}`} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <Badge tone={attempt.mode === 'timed' ? 'neutral' : 'green'}>
+                      {attempt.mode === 'timed' ? 'Timed mock' : 'Guess & check'}
+                    </Badge>
+                    <span className="font-medium text-slate-700">{attempt.careerLabel}</span>
+                    <span>
+                      {attempt.percent}% ({attempt.correct}/{attempt.total}) · first guesses {attempt.guessedCorrect}/
+                      {attempt.guessedTotal} · {formatClock(attempt.elapsedSeconds)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </CardBody>
+      </Card>
+
+      <Callout tone="info" title="Original practice material">
+        <p>
+          Every question is original practice written for SmartResume — no leaked papers, no employer questions copied. With AI on,
+          your paper is generated for your chosen career; either way we remember the question text on this device (never anything
+          personal) so your next paper brings fresh questions instead of repeats.
+        </p>
+      </Callout>
+      <p className="flex items-center gap-2 text-xs text-slate-400">
+        <GraduationCap className="h-4 w-4" aria-hidden />
+        Part of Premium — free with a free sign-in.
+      </p>
+    </div>
+  );
+}
+
