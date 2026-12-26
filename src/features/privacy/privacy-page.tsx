@@ -25,7 +25,7 @@ export function PrivacyPage() {
           SmartResume is local-first. Your resumes, jobs, cover letters and settings are stored in this browser's storage
           (IndexedDB) on your own device — not on a SmartResume server. There is no SmartResume account holding your resume
           content unless you sign in for cloud sync. Signing in is free (Google, or email & password) and recommended: your work
-          is then backed up and available on every device, and premium templates unlock. You can also use the app entirely
+          is then backed up and available on every device, and premium templates and Test Sprint papers unlock. You can also use the app entirely
           without an account.
         </p>
       </Section>

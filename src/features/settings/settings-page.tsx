@@ -380,7 +380,7 @@ function PrivacyCard() {
         <ul className="list-disc space-y-1.5 pl-5 text-[13px] text-slate-600">
           <li>
             {sync.enabled
-              ? 'No advertising and no third-party trackers. A random anonymous install ID kept on this device (no personal details) is counted so we know roughly how many people use SmartResume — linked to your account when you sign in. Signing in is free and recommended: it backs up your work across devices and unlocks Premium templates.'
+              ? 'No advertising and no third-party trackers. A random anonymous install ID kept on this device (no personal details) is counted so we know roughly how many people use SmartResume — linked to your account when you sign in. Signing in is free and recommended: it backs up your work across devices and unlocks Premium templates and Test Sprint papers.'
               : 'No advertising or third-party trackers.'}
           </li>
           <li>

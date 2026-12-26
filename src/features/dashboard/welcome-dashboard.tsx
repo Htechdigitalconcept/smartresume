@@ -133,7 +133,7 @@ export function WelcomeDashboard({ onCreate, onSample }: { onCreate: () => void;
             Welcome to SmartResume{firstName ? `, ${firstName}` : ''}!
           </p>
           <p className="mt-1 max-w-xl text-sm text-slate-600">
-            Your free account is ready — everything backs up to the cloud and Premium templates are unlocked. Three quick ways to get your first application out:
+            Your free account is ready — everything backs up to the cloud and Premium templates and Test Sprint are unlocked. Three quick ways to get your first application out:
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" onClick={onCreate}>
@@ -323,7 +323,7 @@ export function WelcomeDashboard({ onCreate, onSample }: { onCreate: () => void;
 
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
         <Sparkles className="size-3.5" aria-hidden />
-        Your account keeps this dashboard, your cloud backup and your Premium templates together — on every device you sign in on.
+        Your account keeps this dashboard, your cloud backup, Premium templates and Test Sprint together — on every device you sign in on.
       </p>
     </div>
   );

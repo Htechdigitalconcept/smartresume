@@ -32,7 +32,7 @@ export function TermsPage() {
       <Section title="Accounts are optional">
         <p>
           You can use SmartResume without an account — your work stays in this browser. Signing in is free and adds cloud backup,
-          sync across devices and premium templates. If you create an account, keep your email and password safe: you are
+          sync across devices, premium templates and Test Sprint papers. If you create an account, keep your email and password safe: you are
           responsible for activity under your account. Signing in with Google is also subject to Google's own terms. You can sign
           out or delete your cloud copy at any time in Settings.
         </p>
