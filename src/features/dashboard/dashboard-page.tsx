@@ -18,7 +18,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { ResumeThumbnail } from '@/components/resume/preview';
@@ -65,17 +65,25 @@ export function HomePage() {
   const sync = useSync();
   const resumes = useStored(['resumes'], listResumes);
   const [creating, setCreating] = useState(false);
+  const [sessionWaited, setSessionWaited] = useState(false);
+  const [noticeDismissed, setNoticeDismissed] = useState(false);
   const navigate = useNavigate();
   const signedIn = Boolean(sync.email);
   useDocumentTitle(signedIn ? 'Welcome · SmartResume' : 'Free CV Maker & ATS-Friendly Resume Builder');
+
+  // The stored-session check normally resolves at once; if it ever stalls, stop waiting
+  // after a few seconds rather than trapping the visitor on a spinner forever.
+  useEffect(() => {
+    if (sync.ready || signedIn) return;
+    const timer = setTimeout(() => setSessionWaited(true), 3500);
+    return () => clearTimeout(timer);
+  }, [sync.ready, signedIn]);
 
   const trySample = async () => {
     const resume = await createSample();
     await navigate(`/resumes/${resume.id}`);
   };
 
-  // Wait for the stored-session check so signed-in users don't flash the landing page.
-  if (sync.enabled && !sync.ready) return <Spinner />;
   if (signedIn) {
     return (
       <>
@@ -84,8 +92,22 @@ export function HomePage() {
       </>
     );
   }
+  // Wait for the stored-session check so signed-in users don't flash the landing page.
+  if (sync.enabled && !sync.ready && !sessionWaited) return <Spinner />;
+  // A failed sign-in link lands back here signed-out, with the reason in the sync state — say it out loud.
+  const showNotice = sync.status === 'error' && sync.message.length > 0 && !noticeDismissed;
   return (
     <>
+      {showNotice && (
+        <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3">
+          <p className="min-w-0 flex-1 text-sm text-rose-800">
+            <span className="font-semibold">Sign-in didn’t complete.</span> {sync.message}
+          </p>
+          <Button variant="ghost" size="icon-sm" aria-label="Dismiss sign-in message" onClick={() => setNoticeDismissed(true)}>
+            <X />
+          </Button>
+        </div>
+      )}
       <LandingPage onCreate={() => setCreating(true)} onSample={() => void trySample()} returning={resumes.data?.length ?? 0} />
       <NewResumeDialog open={creating} onOpenChange={setCreating} />
     </>

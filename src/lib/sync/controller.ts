@@ -87,10 +87,54 @@ async function run(id: string, adopt: boolean) {
   }
 }
 
+/**
+ * The reason a failed sign-in link came back with, if any. Supabase puts it in the query
+ * (`?error_description=…#sync`); older implicit flows used the fragment. Check both, query
+ * first — a `#sync` fragment would otherwise shadow the real error and fail silently.
+ */
+function authLinkError(): string | null {
+  try {
+    const fromSearch = new URLSearchParams(window.location.search).get('error_description');
+    const fromHash = new URLSearchParams(window.location.hash.slice(1)).get('error_description');
+    return fromSearch || fromHash || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Takes the failure out of the address bar once it has been read, so a refresh does not
+ * resurrect it. A successful PKCE return's `code` is left alone — the Supabase client
+ * consumes and strips that itself.
+ */
+function stripAuthErrorParams() {
+  try {
+    if (!window.history?.replaceState) return;
+    const url = new URL(window.location.href);
+    let touched = false;
+    for (const key of ['error', 'error_description']) {
+      if (url.searchParams.has(key)) touched = true;
+      url.searchParams.delete(key);
+    }
+    if (url.hash.includes('error=')) {
+      touched = true;
+      const hashParams = new URLSearchParams(url.hash.slice(1));
+      hashParams.delete('error');
+      hashParams.delete('error_description');
+      const rest = hashParams.toString();
+      url.hash = rest ? `#${rest}` : url.pathname.endsWith('/settings') ? '#sync' : '';
+    }
+    if (touched) window.history.replaceState(null, '', url.toString());
+  } catch {
+    // Address-bar tidying must never break sign-in.
+  }
+}
+
 export async function startSync() {
   if (!syncConfig) return;
   // A failed sign-in link comes back with the reason in the address.
-  const linkError = new URLSearchParams(window.location.hash.slice(1) || window.location.search).get('error_description');
+  const linkError = authLinkError();
+  if (linkError) stripAuthErrorParams();
   try {
     const { supabase } = await load();
     set({ lastSyncedAt: (await loadSyncMemory()).lastSyncedAt, ...(linkError ? { status: 'error', message: linkError } : {}) });
