@@ -5,6 +5,7 @@ import {
   ChevronDown,
   Compass,
   FileUp,
+  GraduationCap,
   LifeBuoy,
   Mail,
   MessageCircleQuestion,
@@ -42,6 +43,7 @@ const ICONS: Record<SectionId, LucideIcon> = {
   tracker: BriefcaseBusiness,
   contacts: Users,
   interview: MessageCircleQuestion,
+  'test-sprint': GraduationCap,
   'share-export': Share2,
   'settings-ai': Settings,
   'privacy-backup': ShieldCheck,
@@ -76,7 +78,7 @@ export function GuidePage() {
     <div className="mx-auto max-w-3xl space-y-5">
       <PageHeader
         title="User guide"
-        description="Every feature, in the order a job search actually flows: build your resume, check it, tailor it, track the job, apply, prepare. Search for what you need — everything here is free."
+        description="Every feature, in the order a job search actually flows: build your resume, check it, tailor it, track the job, apply, prepare. Search for what you need — core tools are free, and Premium perks unlock with a free sign-in."
         actions={
           <Button asChild>
             <Link to="/dashboard">Your resumes</Link>

@@ -190,6 +190,20 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     keywords: ['interview', 'questions', 'star', 'answers', 'practice'],
   },
   {
+    id: 'test-sprint',
+    title: 'Practise aptitude tests (Premium)',
+    summary: 'Timed mock screenings for banks, telcos and graduate-trainee intakes — with instant marking.',
+    steps: [
+      'Open Test Sprint and try the free sample question first — no timer, just the style of the real packs.',
+      'The three full timed mocks are Premium: sign in free (Google or email & password) to unlock them. The sample stays free either way.',
+      'Start a mock and work one question at a time against the clock. Use the question numbers to jump around, and change answers before you submit.',
+      'Submit — or let the clock run out — then read every explanation, check your score by section, and retry the mock to beat it.',
+    ],
+    tip: 'Most people lose marks to the clock, not the questions. Practising under time pressure is the whole point — a calm, untimed run afterwards is where the learning sticks.',
+    links: [{ to: '/test-sprint', label: 'Open Test Sprint' }],
+    keywords: ['aptitude', 'screening test', 'graduate trainee', 'numerical reasoning', 'verbal reasoning', 'mock test', 'timed practice', 'test sprint', 'premium'],
+  },
+  {
     id: 'share-export',
     title: 'Export and share your resume',
     summary: 'Free downloads, no watermark — and share links that need no server.',
@@ -244,7 +258,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       '"My PDF looks different from the preview." It should not — the preview is generated from the same layout as the PDF. Re-open the read-back tab in Resume check to see the exact text screening software receives.',
       '"I cleared my browser data and my resumes are gone." Local-first storage was cleared with everything else. Restore your Settings backup if you made one — and make one now.',
       '"The Job Saver extension does not see this page." It reads a page only when you click Save, and some sites block extensions. Select the advert text first, or copy it into Job match instead.',
-      '"Is it really free?" Yes — builder, PDF/Word/text downloads, tracker and contacts, and premium templates free with a sign-in. No watermarks, no download paywall, no trial that turns into a subscription.',
+      '"Is it really free?" Yes — builder, PDF/Word/text downloads, tracker and contacts are free, and Premium templates and Test Sprint timed mocks are free with a sign-in (the Test Sprint sample question needs no account at all). No watermarks, no download paywall, no trial that turns into a subscription.',
     ],
     tip: 'Still stuck after this guide? The privacy page explains exactly what leaves your device, and Settings shows your sync and storage status at a glance.',
     links: [

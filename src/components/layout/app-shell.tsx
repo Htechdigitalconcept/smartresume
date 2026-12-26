@@ -1,4 +1,4 @@
-import { Book, BookOpenText, Bookmark, BriefcaseBusiness, Calculator, Check, Cloud, CloudAlert, Copy, FileText, FileUp, Home, LayoutTemplate, LogIn, Mail, Menu, Settings, Share2, ShieldCheck, Sparkles, Target, UserRound, Wand2, type LucideIcon } from 'lucide-react';
+import { Book, BookOpenText, Bookmark, BriefcaseBusiness, Calculator, Check, Cloud, CloudAlert, Copy, FileText, FileUp, GraduationCap, Home, LayoutTemplate, LogIn, Mail, Menu, Settings, Share2, ShieldCheck, Sparkles, Target, UserRound, Wand2, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useNavigation } from 'react-router';
 import { toast } from 'sonner';
@@ -24,6 +24,7 @@ const NAV: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
   { to: '/match', label: 'Job match', icon: Target },
   { to: '/letters', label: 'Cover letters', icon: Mail },
   { to: '/applications', label: 'Applications', icon: BriefcaseBusiness },
+  { to: '/test-sprint', label: 'Test Sprint', icon: GraduationCap },
   { to: '/paye', label: 'PAYE checker', icon: Calculator },
   { to: '/guide', label: 'User guide', icon: Book },
   { to: '/settings', label: 'Settings', icon: Settings },
@@ -61,6 +62,11 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
           {item.to === '/applications' && due > 0 && (
             <Badge tone="amber" className="ml-auto" aria-label={`${plural(due, 'follow-up')} due`}>
               {due}
+            </Badge>
+          )}
+          {item.to === '/test-sprint' && (
+            <Badge tone="amber" className="ml-auto">
+              <Sparkles className="size-3" aria-hidden /> Premium
             </Badge>
           )}
         </NavLink>
