@@ -6,6 +6,7 @@ import {
   Copy,
   FilePlus2,
   FileUp,
+  GraduationCap,
   LayoutTemplate,
   Mail,
   MoreHorizontal,
@@ -23,7 +24,7 @@ import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { ResumeThumbnail } from '@/components/resume/preview';
 import { Button } from '@/components/ui/button';
-import { Callout, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner } from '@/components/ui/card';
+import { Badge, Callout, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner } from '@/components/ui/card';
 import { useConfirm, usePrompt } from '@/components/ui/confirm';
 import { useAuthDialog } from '@/features/auth/auth-dialog';
 import { Dropdown, MenuItem, MenuSeparator } from '@/components/ui/overlay';
@@ -41,14 +42,21 @@ import { createSample, NewResumeDialog } from './new-resume';
 import { WelcomeDashboard } from './welcome-dashboard';
 import { UnreadableNotice } from './unreadable-notice';
 
-function QuickAction({ to, icon: Icon, title, children }: { to: string; icon: LucideIcon; title: string; children: string }) {
+function QuickAction({ to, icon: Icon, title, children, premium = false }: { to: string; icon: LucideIcon; title: string; children: string; premium?: boolean }) {
   return (
     <Link to={to} className="group flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-card transition hover:border-brand-300">
       <span className="rounded-lg bg-brand-50 p-2 text-brand-600 group-hover:bg-brand-100">
         <Icon className="size-4.5" aria-hidden />
       </span>
       <span className="min-w-0">
-        <span className="block text-sm font-semibold text-slate-900">{title}</span>
+        <span className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-slate-900">
+          {title}
+          {premium && (
+            <Badge tone="amber">
+              <Sparkles className="size-3" aria-hidden /> Premium
+            </Badge>
+          )}
+        </span>
         <span className="block text-xs text-slate-500">{children}</span>
       </span>
     </Link>
@@ -177,6 +185,9 @@ export function DashboardPage() {
               <QuickAction to="/letters/new" icon={Mail} title="Cover letter">
                 Draft one from your resume
               </QuickAction>
+              <QuickAction to="/test-sprint" icon={GraduationCap} premium title="Test Sprint">
+                Timed aptitude mocks for screening tests
+              </QuickAction>
               <QuickAction to="/templates" icon={LayoutTemplate} title="Templates">
                 Change the look any time
               </QuickAction>
@@ -237,7 +248,7 @@ function SyncBanner() {
       <Cloud className="size-5 shrink-0 text-brand-700" aria-hidden />
       <p className="min-w-0 flex-1 text-sm text-slate-700">
         <span className="font-semibold">Back up your work.</span> Create a free account (Google or email &amp; password) to sync your CVs,
-        letters and tracker across phone and laptop — and unlock Premium templates.
+        letters and tracker across phone and laptop — and unlock Premium templates and Test Sprint packs.
       </p>
       <Button size="sm" variant="primary" onClick={() => (auth ? auth.openAuth('signup') : navigate('/settings#sync'))}>
         Sign in free

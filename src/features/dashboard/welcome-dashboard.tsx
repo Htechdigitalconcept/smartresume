@@ -5,6 +5,7 @@ import {
   FilePlus2,
   FileText,
   FileUp,
+  GraduationCap,
   LayoutTemplate,
   Mail,
   RefreshCw,
@@ -17,7 +18,7 @@ import {
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
+import { Badge, Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
 import { useStored } from '@/hooks/use-stored';
 import { useSync } from '@/hooks/use-sync';
 import { syncNow } from '@/lib/sync/controller';
@@ -60,14 +61,21 @@ function StatCard({ to, icon: Icon, value, label, hint }: { to: string; icon: Lu
   );
 }
 
-function QuickAction({ to, icon: Icon, title, children }: { to: string; icon: LucideIcon; title: string; children: string }) {
+function QuickAction({ to, icon: Icon, title, children, premium = false }: { to: string; icon: LucideIcon; title: string; children: string; premium?: boolean }) {
   return (
     <Link to={to} className="group flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-card transition hover:border-brand-300">
       <span className="rounded-lg bg-brand-50 p-2 text-brand-600 group-hover:bg-brand-100">
         <Icon className="size-4.5" aria-hidden />
       </span>
       <span className="min-w-0">
-        <span className="block text-sm font-semibold text-slate-900">{title}</span>
+        <span className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-slate-900">
+          {title}
+          {premium && (
+            <Badge tone="amber">
+              <Sparkles className="size-3" aria-hidden /> Premium
+            </Badge>
+          )}
+        </span>
         <span className="block text-xs text-slate-500">{children}</span>
       </span>
     </Link>
@@ -174,6 +182,9 @@ export function WelcomeDashboard({ onCreate, onSample }: { onCreate: () => void;
           <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-slate-600">
             <li className="flex items-center gap-1">
               <Check className="size-3.5 text-brand-600" aria-hidden /> Premium templates unlocked
+            </li>
+            <li className="flex items-center gap-1">
+              <Check className="size-3.5 text-brand-600" aria-hidden /> Premium Test Sprint unlocked
             </li>
             <li className="flex items-center gap-1">
               <Check className="size-3.5 text-brand-600" aria-hidden /> Cloud backup on
@@ -288,6 +299,9 @@ export function WelcomeDashboard({ onCreate, onSample }: { onCreate: () => void;
             </QuickAction>
             <QuickAction to="/applications" icon={BriefcaseBusiness} title="Applications">
               Every job, exactly where you left it
+            </QuickAction>
+            <QuickAction to="/test-sprint" icon={GraduationCap} premium title="Test Sprint">
+              Timed aptitude mocks for screening tests
             </QuickAction>
           </div>
           <Card>

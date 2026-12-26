@@ -94,12 +94,12 @@ const FAQS: { question: string; answer: string }[] = [
   {
     question: 'Is it really free?',
     answer:
-      'Yes — really. Build, check, tailor, track and download unlimited PDF, Word and text files with no watermark and no download paywall. Premium templates are free with an account, and there is no trial that quietly turns into a subscription.',
+      'Yes — really. Build, check, tailor, track and download unlimited PDF, Word and text files with no watermark and no download paywall. Premium templates and the timed Test Sprint mocks are free with an account, and there is no trial that quietly turns into a subscription.',
   },
   {
     question: 'Do I need an account?',
     answer:
-      'Not required to start. Your work lives on this device by default. Create a free account (Google, or email & password) to back up and sync across phone and laptop — and unlock Premium templates. Optional AI help is clearly labelled before anything is sent.',
+      'Not required to start. Your work lives on this device by default. Create a free account (Google, or email & password) to back up and sync across phone and laptop — and unlock Premium templates and Test Sprint timed mocks. Optional AI help is clearly labelled before anything is sent.',
   },
   {
     question: 'Is my CV private?',

@@ -283,6 +283,17 @@ try {
     await laptop.getByText(/1 resume: damaged/).waitFor({ state: 'hidden' });
   });
 
+  await step('try the Premium Test Sprint sample while signed out', async () => {
+    await go(laptop, '/test-sprint');
+    await laptop.getByRole('heading', { name: /Test Sprint/ }).waitFor();
+    await laptop.getByLabel('₦270,000').check();
+    await laptop.getByRole('button', { name: 'Check sample answer' }).click();
+    await laptop.getByText('Correct').waitFor();
+    await laptop.getByRole('button', { name: /Start Mock 1/ }).click();
+    await laptop.getByText(/Test Sprint packs are Premium/).waitFor();
+    assert.equal(await laptop.getByText(/Question 1 of 12/).count(), 0, 'a signed-out visitor entered a Premium mock');
+  });
+
   await step('open the app offline after one visit', async () => {
     const visitor = await device('visitor', { width: 390, height: 844 });
     await go(visitor, '/');
