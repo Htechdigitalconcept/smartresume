@@ -111,7 +111,7 @@ function contentSecurityPolicy(): Plugin {
 const UNUSED = /^assets\/(html2canvas|purify\.es|index\.es)-/;
 
 /** What the app needs to start: the page, its code and the typeface of the interface. */
-const CORE = /^(index\.html|favicon\.svg|manifest\.webmanifest|assets\/.+\.(js|css)|assets\/inter-latin-wght-normal.+\.woff2)$/;
+const CORE = /^(index\.html|favicon\.svg|apple-touch-icon\.png|icon-(192|512)\.png|manifest\.webmanifest|assets\/.+\.(js|css)|assets\/inter-latin-wght-normal.+\.woff2)$/;
 
 /** Writes sw.js, telling it every file in this build. */
 function serviceWorker(): Plugin {
