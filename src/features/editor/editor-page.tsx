@@ -369,7 +369,7 @@ function Editor({ resume, editor }: { resume: Resume; editor: ReturnType<typeof 
               aria-label="Resume name"
               value={resume.name}
               onChange={(e) => update((d) => void (d.name = e.target.value))}
-              className="w-full max-w-sm truncate rounded-md bg-transparent px-1.5 py-0.5 text-base font-semibold text-slate-900 outline-none hover:bg-slate-100 focus:bg-slate-100 sm:text-sm"
+              className="w-full min-w-0 max-w-sm truncate rounded-md bg-transparent px-1.5 py-0.5 text-base font-semibold text-slate-900 outline-none hover:bg-slate-100 focus:bg-slate-100 sm:text-sm"
             />
             <div className="px-1.5">
               <SaveStatus state={editor.saveState} />
@@ -378,7 +378,7 @@ function Editor({ resume, editor }: { resume: Resume; editor: ReturnType<typeof 
           <Button variant="ghost" size="icon-sm" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!editor.canUndo} onClick={undo}>
             <Undo2 />
           </Button>
-          <Button variant="ghost" size="icon-sm" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!editor.canRedo} onClick={redo}>
+          <Button variant="ghost" size="icon-sm" className="hidden sm:inline-flex" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!editor.canRedo} onClick={redo}>
             <Redo2 />
           </Button>
           <Button variant="ghost" size="icon-sm" aria-label="Version history" title="Version history" onClick={() => setVersionsOpen(true)}>

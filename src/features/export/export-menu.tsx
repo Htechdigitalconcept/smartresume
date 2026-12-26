@@ -80,9 +80,9 @@ export function ExportMenu({ source, size = 'sm', variant = 'primary' }: { sourc
   return (
     <Dropdown
       trigger={
-        <Button variant={variant} size={size} loading={busy}>
+        <Button variant={variant} size={size} loading={busy} aria-label="Download">
           {!busy && <Download />}
-          Download
+          <span className="hidden sm:inline">Download</span>
           <ChevronDown className="-mr-0.5 opacity-70" />
         </Button>
       }

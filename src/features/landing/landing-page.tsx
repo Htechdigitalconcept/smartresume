@@ -132,7 +132,7 @@ export function LandingPage({
     <div className="space-y-14 sm:space-y-20">
       {returning > 0 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-slate-700">
-          <p className="min-w-0 flex-1">
+          <p className="min-w-0 grow basis-56">
             <span className="font-semibold text-slate-900">Welcome back.</span> Your work is saved on this device — jump straight
             back in.
           </p>
@@ -200,7 +200,7 @@ export function LandingPage({
               ),
             )}
           </ul>
-          <div className="grid grid-cols-4 gap-3 border-t border-brand-100 pt-5 animate-hero-rise" style={{ animationDelay: '450ms' }}>
+          <div className="grid grid-cols-2 gap-3 min-[375px]:grid-cols-4 border-t border-brand-100 pt-5 animate-hero-rise lg:grid-cols-2 xl:grid-cols-4" style={{ animationDelay: '450ms' }}>
             {[
               { value: `${TEMPLATE_LIST.length}`, label: 'ATS-safe templates' },
               { value: `${EXAMPLES.length}`, label: 'complete CV examples' },
