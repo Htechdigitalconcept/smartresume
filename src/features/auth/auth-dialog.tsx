@@ -43,7 +43,7 @@ export function AuthDialogProvider({ children }: { children: ReactNode }) {
 const BENEFITS = [
   { icon: Cloud, label: 'Syncs across devices' },
   { icon: Lock, label: 'Private to your account' },
-  { icon: Sparkles, label: 'Premium templates free' },
+  { icon: Sparkles, label: 'Premium templates & Test Sprint free' },
 ];
 
 const GoogleMark = () => (
@@ -189,7 +189,7 @@ export function AuthDialog({
       }
       description={
         mode === 'signup'
-          ? 'Create your free account — backup, sync and Premium templates are included.'
+          ? 'Create your free account — backup, sync and Premium templates & Test Sprint papers are included.'
           : 'Welcome back. Sign in to back up your work and sync across devices.'
       }
     >

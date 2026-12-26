@@ -16,6 +16,7 @@ import {
   Settings,
   Share2,
   ShieldCheck,
+  Sparkles,
   Target,
   Users,
   type LucideIcon,
@@ -23,11 +24,12 @@ import {
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { Callout, Card, CardBody, EmptyState, PageHeader } from '@/components/ui/card';
+import { Badge, Callout, Card, CardBody, CardHeader, EmptyState, PageHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/form';
 import { useDocumentTitle } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 import { filterGuideSections, GUIDE_SECTIONS, type GuideSection } from '@/lib/guide/content';
+import { TEMPLATE_LIST } from '@/lib/templates/registry';
 
 type SectionId = GuideSection['id'];
 
@@ -52,6 +54,33 @@ const ICONS: Record<SectionId, LucideIcon> = {
 
 /** The section open when the guide first loads (and after clearing a search). */
 const FIRST_SECTION_ID = GUIDE_SECTIONS[0]?.id ?? null;
+
+const premiumTemplateCount = TEMPLATE_LIST.filter((template) => template.premium).length;
+const freeTemplateCount = TEMPLATE_LIST.length - premiumTemplateCount;
+
+/** Everything in the core toolkit that needs no sign-in and carries no Premium badge. */
+const FREE_FEATURES = [
+  'Resume builder & editor — sections, live preview, version history',
+  `${freeTemplateCount} standard templates, fonts & colours`,
+  '50 example resumes',
+  'Import CV — PDF, Word, text, photo, LinkedIn or paste',
+  'Resume check — ATS guidance, Parse Vision, PDF read-back, spelling',
+  'Job Match & tailoring; cover letters; interview prep',
+  'Bullet Bank & Library tools — save, search, copy, insert',
+  'Application tracker, contacts, follow-up messages & Apply Kit',
+  'Nigerian PAYE checker; Job Saver browser extension',
+  'Downloads (PDF/Word/text), share links, backup/restore & offline use',
+  'Free account & cloud sync',
+  'Optional AI (BYOK, built-in or local) with rule-based fallbacks',
+  'Test Sprint free sample question',
+];
+
+/** The only items badged Premium in the app (gold Sparkles badge). */
+const PREMIUM_FEATURES = [
+  `${premiumTemplateCount} premium template designs (of ${TEMPLATE_LIST.length})`,
+  'Full Test Sprint papers — career-specific Guess & check and timed mocks',
+  'Strong bullets tagged Premium in Bullet Bank & Bullet Library',
+];
 
 export function GuidePage() {
   useDocumentTitle('User guide · SmartResume');
@@ -85,6 +114,42 @@ export function GuidePage() {
           </Button>
         }
       />
+
+      <Card>
+        <CardHeader
+          title="Free vs Premium"
+          description="The core job-search toolkit is free. Only the items below carry the gold Premium badge."
+        />
+        <CardBody>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">Free</h3>
+              <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-600">
+                {FREE_FEATURES.map((feature) => (
+                  <li key={feature}>{feature}</li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">Premium</h3>
+              <ul className="mt-2 space-y-2">
+                {PREMIUM_FEATURES.map((feature) => (
+                  <li key={feature} className="flex items-start gap-2 text-sm leading-relaxed text-slate-600">
+                    <Badge tone="amber" className="mt-0.5 shrink-0">
+                      <Sparkles className="size-3" aria-hidden /> Premium
+                    </Badge>
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <p className="mt-4 text-xs leading-relaxed text-slate-500">
+            Premium templates and full Test Sprint papers are free with a sign-in when accounts are on. Strong-bullet
+            Premium badges are a quality tag and filter, not a lock — those bullets stay usable either way.
+          </p>
+        </CardBody>
+      </Card>
 
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" aria-hidden />

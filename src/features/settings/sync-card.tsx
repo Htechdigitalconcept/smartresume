@@ -54,7 +54,7 @@ function SignIn() {
     <div className="space-y-3">
       {sync.status === 'error' && <Callout tone="warning">{sync.message}</Callout>}
       <p className="text-sm text-slate-600">
-        Sign in with Google, or create a free account with email and password. Premium templates unlock as soon as you do.
+        Sign in with Google, or create a free account with email and password. Premium templates and Test Sprint papers unlock as soon as you do.
       </p>
       <Button variant="primary" onClick={() => (auth ? auth.openAuth('signin') : navigate('/settings#sync'))}>
         <LogIn /> Sign in or create account
