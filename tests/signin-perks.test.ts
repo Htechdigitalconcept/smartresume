@@ -20,7 +20,7 @@ const syncState = vi.hoisted(() => ({
   email: null as string | null,
   name: null as string | null,
   avatarUrl: null as string | null,
-  status: 'idle' as const,
+  status: 'idle' as 'idle' | 'syncing' | 'error' | 'other-account',
   lastSyncedAt: '',
   message: '',
 }));
@@ -71,6 +71,9 @@ beforeEach(() => {
   syncState.name = null;
   syncState.avatarUrl = null;
   syncState.enabled = true;
+  syncState.ready = true;
+  syncState.status = 'idle';
+  syncState.message = '';
   localStorage.removeItem('smartresume:sync-banner-dismissed');
   authFns.signInWithPassword.mockResolvedValue(undefined);
   authFns.signUpWithPassword.mockResolvedValue('session');
@@ -292,5 +295,22 @@ describe('home route by sign-in state', () => {
     expect(await screen.findByText(/Welcome back/)).toBeTruthy();
     const workspace = screen.getByRole('link', { name: /Open your workspace/ });
     expect(workspace.getAttribute('href')).toBe('/dashboard');
+  });
+
+  it('shows the dashboard as soon as a session is known, even before sync reports ready', async () => {
+    syncState.email = 'ada@example.com';
+    syncState.name = 'Ada Lovelace';
+    syncState.ready = false;
+    await renderHome(false);
+    expect(await screen.findByRole('heading', { name: 'Welcome back, Ada' }, { timeout: 8000 })).toBeTruthy();
+  });
+
+  it('explains a failed sign-in link instead of silently landing back on the marketing page', async () => {
+    syncState.status = 'error';
+    syncState.message = 'Email link is invalid or has expired.';
+    await renderHome(false);
+    expect(await screen.findByRole('heading', { level: 1, name: /Get past the software/ }, { timeout: 8000 })).toBeTruthy();
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByText(/Email link is invalid/)).toBeTruthy();
   });
 });

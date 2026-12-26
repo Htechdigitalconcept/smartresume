@@ -178,3 +178,31 @@ describe('Google sign-in token exchange (on-site GIS flow)', () => {
     await expect(controller.signInWithGoogleToken('id-token-123')).rejects.toThrow('Invalid token');
   });
 });
+
+describe('failed sign-in links', () => {
+  it('reads the reason from the query even behind a #sync fragment, surfaces it, and strips it from the address', async () => {
+    const replaced: string[] = [];
+    vi.stubGlobal('window', {
+      location: {
+        hash: '#sync',
+        search: '?error=access_denied&error_description=Email+link+is+invalid+or+has+expired',
+        href: 'https://cv.example/settings?error=access_denied&error_description=Email+link+is+invalid+or+has+expired#sync',
+        origin: 'https://cv.example',
+      },
+      history: {
+        replaceState: (_state: unknown, _title: string, url: string) => {
+          replaced.push(url);
+        },
+      },
+      addEventListener: () => undefined,
+    });
+    vi.resetModules();
+    controller = await import('@/lib/sync/controller');
+    await controller.startSync();
+    expect(controller.getSyncState()).toMatchObject({ status: 'error', message: 'Email link is invalid or has expired' });
+    expect(replaced).toHaveLength(1);
+    expect(replaced[0]).not.toContain('error');
+    expect(replaced[0]).toContain('/settings');
+    expect(replaced[0]).toContain('#sync');
+  });
+});
