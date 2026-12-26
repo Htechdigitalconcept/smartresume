@@ -41,6 +41,18 @@ export type AdminStatsResult =
   | { status: 'not-admin' }
   | { status: 'error'; message: string };
 
+export interface AdminUser {
+  email: string;
+  created_at: string;
+  last_sign_in_at: string | null;
+  provider: string | null;
+}
+
+export type AdminUsersResult =
+  | { status: 'ok'; users: AdminUser[] }
+  | { status: 'not-admin' }
+  | { status: 'error'; message: string };
+
 /**
  * Calls the `admin_stats` RPC (see
  * supabase/migrations/20261226000000_admin_stats.sql). A signed-in user
@@ -63,4 +75,16 @@ export async function fetchAdminStats(): Promise<AdminStatsResult> {
     return { status: 'error', message: error.message };
   }
   return { status: 'ok', stats: data as AdminStats };
+}
+
+/** The account list (newest first) from the `admin_users` RPC. Owner-only. */
+export async function fetchAdminUsers(): Promise<AdminUsersResult> {
+  if (!syncConfig) return { status: 'error', message: 'Cloud sync is not set up for this site.' };
+  const db = supabase();
+  const { data, error } = await db.rpc('admin_users');
+  if (error) {
+    if (error.code === '42501' || /admin only/i.test(error.message)) return { status: 'not-admin' };
+    return { status: 'error', message: error.message };
+  }
+  return { status: 'ok', users: Array.isArray(data) ? (data as AdminUser[]) : [] };
 }

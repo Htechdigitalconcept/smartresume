@@ -175,7 +175,14 @@ export async function startMockSupabase() {
             req.method === 'POST'
             ? [201, undefined]
             : [200, []]
-          : url.pathname === '/rest/v1/documents'
+          : url.pathname === '/rest/v1/notices'
+            ? // Owner notices: no notice is running in tests, so the banner stays hidden.
+              req.method === 'GET'
+              ? [200, []]
+              : req.method === 'POST'
+                ? [201, Array.isArray(body) ? body : [body]]
+                : [204, undefined]
+            : url.pathname === '/rest/v1/documents'
             ? await documents(req.method, url.searchParams, body, sessions.get(token))
             : [404, { message: `Unsupported path ${url.pathname}` }];
       res
