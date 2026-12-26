@@ -79,7 +79,7 @@ export function GuidePage() {
         description="Every feature, in the order a job search actually flows: build your resume, check it, tailor it, track the job, apply, prepare. Search for what you need — everything here is free."
         actions={
           <Button asChild>
-            <Link to="/">Your resumes</Link>
+            <Link to="/dashboard">Your resumes</Link>
           </Button>
         }
       />

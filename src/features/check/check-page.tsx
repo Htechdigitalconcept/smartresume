@@ -36,7 +36,7 @@ export function CheckPage() {
   if (stored.loading) return <Spinner />;
   if (!resume) {
     return (
-      <EmptyState icon={ScanSearch} title="Resume not found" action={<Button asChild><Link to="/">Back to your resumes</Link></Button>}>
+      <EmptyState icon={ScanSearch} title="Resume not found" action={<Button asChild><Link to="/dashboard">Back to your resumes</Link></Button>}>
         {stored.error?.message}
       </EmptyState>
     );

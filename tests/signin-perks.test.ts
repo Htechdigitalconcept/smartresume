@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { DialogProvider } from '@/components/ui/confirm';
 import { AuthDialog, AuthDialogProvider } from '@/features/auth/auth-dialog';
-import { DashboardPage } from '@/features/dashboard/dashboard-page';
+import { DashboardPage, HomePage } from '@/features/dashboard/dashboard-page';
 import { TemplatePicker } from '@/features/editor/design-panel';
 import { SyncCard } from '@/features/settings/sync-card';
 import { TemplatesPage } from '@/features/templates/templates-page';
@@ -18,6 +18,8 @@ const syncState = vi.hoisted(() => ({
   enabled: true,
   ready: true,
   email: null as string | null,
+  name: null as string | null,
+  avatarUrl: null as string | null,
   status: 'idle' as const,
   lastSyncedAt: '',
   message: '',
@@ -66,6 +68,8 @@ const withProviders = (element: ReturnType<typeof createElement>, path = '/') =>
 
 beforeEach(() => {
   syncState.email = null;
+  syncState.name = null;
+  syncState.avatarUrl = null;
   syncState.enabled = true;
   localStorage.removeItem('smartresume:sync-banner-dismissed');
   authFns.signInWithPassword.mockResolvedValue(undefined);
@@ -251,5 +255,42 @@ describe('branded auth dialog', () => {
     renderDialog();
     fireEvent.click(await screen.findByRole('button', { name: /email code instead/ }));
     expect(screen.getByRole('button', { name: /Email me a sign-in code/ })).toBeTruthy();
+  });
+});
+
+describe('home route by sign-in state', () => {
+  const renderHome = async (withResume: boolean) => {
+    if (withResume) {
+      const stamp = '2026-12-25T10:00:00.000Z';
+      const resume = resumeSchema.parse({ id: 'r-home', name: 'Ada CV', createdAt: stamp, updatedAt: stamp });
+      await (await database()).put('resumes', resume);
+    }
+    return render(
+      createElement(
+        MemoryRouter,
+        { initialEntries: ['/'] },
+        createElement(DialogProvider, null, createElement(HomePage)),
+      ),
+    );
+  };
+
+  it('welcomes a signed-in user to their dashboard with their work', async () => {
+    syncState.email = 'ada@example.com';
+    syncState.name = 'Ada Lovelace';
+    await renderHome(true);
+    expect(await screen.findByRole('heading', { name: 'Welcome back, Ada' }, { timeout: 8000 })).toBeTruthy();
+    expect(screen.getAllByText(/ada@example\.com/)).toHaveLength(2);
+    expect(screen.getByText(/Premium templates unlocked/)).toBeTruthy();
+    expect(screen.getByText('Recent resumes')).toBeTruthy();
+    expect(await screen.findByText('Ada CV')).toBeTruthy();
+    expect(screen.queryByRole('heading', { level: 1, name: /Get past the software/ })).toBeNull();
+  });
+
+  it('shows signed-out returning visitors the landing page with a way back to their saved work', async () => {
+    await renderHome(true);
+    expect(await screen.findByRole('heading', { level: 1, name: /Get past the software/ }, { timeout: 8000 })).toBeTruthy();
+    expect(await screen.findByText(/Welcome back/)).toBeTruthy();
+    const workspace = screen.getByRole('link', { name: /Open your workspace/ });
+    expect(workspace.getAttribute('href')).toBe('/dashboard');
   });
 });

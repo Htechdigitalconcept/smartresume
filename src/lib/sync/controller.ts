@@ -17,12 +17,15 @@ export interface SyncState {
   /** true once the stored session has been checked */
   ready: boolean;
   email: string | null;
+  /** Display name from the identity provider (e.g. Google profile), when available. */
+  name: string | null;
+  avatarUrl: string | null;
   status: 'idle' | 'syncing' | 'error' | 'other-account';
   lastSyncedAt: string;
   message: string;
 }
 
-let state: SyncState = { enabled: Boolean(syncConfig), ready: false, email: null, status: 'idle', lastSyncedAt: '', message: '' };
+let state: SyncState = { enabled: Boolean(syncConfig), ready: false, email: null, name: null, avatarUrl: null, status: 'idle', lastSyncedAt: '', message: '' };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<SyncState>) => {
   state = { ...state, ...patch };
@@ -95,7 +98,16 @@ export async function startSync() {
       const user = session?.user ?? null;
       const changed = (user?.id ?? null) !== userId;
       userId = user?.id ?? null;
-      set({ ready: true, email: user?.email ?? null, ...(changed && !user ? { status: 'idle', message: '' } : {}) });
+      const meta = (user?.user_metadata ?? {}) as Record<string, unknown>;
+      const profileName = [meta.full_name, meta.name].find((v): v is string => typeof v === 'string' && v.trim().length > 0)?.trim() ?? null;
+      const profileAvatar = [meta.avatar_url, meta.picture].find((v): v is string => typeof v === 'string' && v.length > 0) ?? null;
+      set({
+        ready: true,
+        email: user?.email ?? null,
+        name: user ? profileName : null,
+        avatarUrl: user ? profileAvatar : null,
+        ...(changed && !user ? { status: 'idle', message: '' } : {}),
+      });
       // Supabase holds a lock during this callback, so sync on the next tick.
       if (user && changed) {
         setTimeout(() => void syncNow(), 0);

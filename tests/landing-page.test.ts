@@ -5,7 +5,7 @@ import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router';
 import { DialogProvider } from '@/components/ui/confirm';
-import { DashboardPage } from '@/features/dashboard/dashboard-page';
+import { HomePage } from '@/features/dashboard/dashboard-page';
 import { LandingPage } from '@/features/landing/landing-page';
 import { TEMPLATE_LIST } from '@/lib/templates/registry';
 
@@ -74,12 +74,12 @@ describe('landing page', () => {
 });
 
 describe('home route behaviour', () => {
-  it('shows the landing page at / while this device has no resumes', async () => {
+  it('shows the landing page at / for signed-out visitors', async () => {
     render(
       createElement(
         MemoryRouter,
         null,
-        createElement(DialogProvider, null, createElement(DashboardPage)),
+        createElement(DialogProvider, null, createElement(HomePage)),
       ),
     );
     expect(await screen.findByRole('heading', { level: 1, name: /Get past the software/ })).toBeTruthy();

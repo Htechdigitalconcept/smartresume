@@ -7,7 +7,7 @@ import { AppShell } from '@/components/layout/app-shell';
 import { Button } from '@/components/ui/button';
 import { EmptyState, Spinner } from '@/components/ui/card';
 import { DialogProvider } from '@/components/ui/confirm';
-import { DashboardPage } from '@/features/dashboard/dashboard-page';
+import { DashboardPage, HomePage } from '@/features/dashboard/dashboard-page';
 
 /** Loads a page on demand to keep the first load small on slow connections. */
 const lazyPage =
@@ -77,7 +77,8 @@ const router = createBrowserRouter(
           element: <AppShell />,
           errorElement: <RouteError />,
           children: [
-            { path: '/', element: <DashboardPage /> },
+            { path: '/', element: <HomePage /> },
+            { path: '/dashboard', element: <DashboardPage /> },
             { path: '/templates', lazy: lazyPage(() => import('@/features/templates/templates-page'), (m) => m.TemplatesPage) },
             { path: '/examples', lazy: lazyPage(() => import('@/features/examples/examples-page'), (m) => m.ExamplesPage) },
             { path: '/examples/:id', lazy: lazyPage(() => import('@/features/examples/example-detail-page'), (m) => m.ExampleDetailPage) },

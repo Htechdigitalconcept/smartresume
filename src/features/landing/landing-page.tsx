@@ -24,11 +24,11 @@ import { cn } from '@/lib/utils';
 import { HeroDemo } from './hero-demo';
 
 /**
- * The marketing homepage, shown at `/` only while this device has no resumes
- * yet. Once someone creates or imports one, `/` is their dashboard again —
- * the landing page never slows down a returning user. Visuals are real app
- * assets (template images, real example summaries) plus a live animated
- * demo of the build → check → track loop — no stock photos, no recordings.
+ * The marketing homepage, shown at `/` to signed-out visitors. Signed-in users get
+ * their welcome dashboard instead; signed-out visitors who already have work saved
+ * on this device get a "welcome back" strip pointing at their workspace. Visuals
+ * are real app assets (template images, real example summaries) plus a live
+ * animated demo of the build → check → track loop — no stock photos, no recordings.
  */
 
 const FEATURED_EXAMPLE_IDS = ['accountant', 'software-developer', 'nurse', 'teacher', 'data-analyst', 'sales-executive'];
@@ -113,7 +113,16 @@ const FAQS: { question: string; answer: string }[] = [
   },
 ];
 
-export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSample: () => void }) {
+export function LandingPage({
+  onCreate,
+  onSample,
+  returning = 0,
+}: {
+  onCreate: () => void;
+  onSample: () => void;
+  /** Resumes already saved on this device (signed-out returning visitor). */
+  returning?: number;
+}) {
   const featuredExamples = FEATURED_EXAMPLE_IDS.map((id) => EXAMPLES.find((e) => e.id === id)).filter(Boolean);
   // First four for familiarity, plus four premium designs to show the gold tags.
   const showcaseTemplates = [...TEMPLATE_LIST.slice(0, 4), ...TEMPLATE_LIST.filter((t) => t.premium).slice(0, 4)];
@@ -121,6 +130,19 @@ export function LandingPage({ onCreate, onSample }: { onCreate: () => void; onSa
 
   return (
     <div className="space-y-14 sm:space-y-20">
+      {returning > 0 && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-slate-700">
+          <p className="min-w-0 flex-1">
+            <span className="font-semibold text-slate-900">Welcome back.</span> Your work is saved on this device — jump straight
+            back in.
+          </p>
+          <Button asChild size="sm" variant="primary">
+            <Link to="/dashboard">
+              Open your workspace <ArrowRight />
+            </Link>
+          </Button>
+        </div>
+      )}
       <section className="relative overflow-hidden rounded-[2rem] border border-brand-100 bg-gradient-to-br from-brand-50 via-white to-amber-50 px-5 py-8 shadow-card sm:px-8 sm:py-10 lg:px-10">
         <div aria-hidden className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-brand-300/30 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute -bottom-28 -left-16 size-72 rounded-full bg-amber-300/30 blur-3xl" />
