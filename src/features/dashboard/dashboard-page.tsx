@@ -38,6 +38,7 @@ import { errorMessage, plural, timeAgo } from '@/lib/utils';
 import { download, resumeExport } from '../export/export-menu';
 import { LandingPage } from '../landing/landing-page';
 import { createSample, NewResumeDialog } from './new-resume';
+import { WelcomeDashboard } from './welcome-dashboard';
 import { UnreadableNotice } from './unreadable-notice';
 
 function QuickAction({ to, icon: Icon, title, children }: { to: string; icon: LucideIcon; title: string; children: string }) {
@@ -54,6 +55,43 @@ function QuickAction({ to, icon: Icon, title, children }: { to: string; icon: Lu
   );
 }
 
+/**
+ * The home route (`/`): signed-in users get their welcome dashboard; everyone else gets
+ * the landing page. A signed-out visitor who already has work saved on this device gets
+ * a "welcome back" strip on the landing page pointing at their workspace (`/dashboard`),
+ * so local-first users never lose their way home.
+ */
+export function HomePage() {
+  const sync = useSync();
+  const resumes = useStored(['resumes'], listResumes);
+  const [creating, setCreating] = useState(false);
+  const navigate = useNavigate();
+  const signedIn = Boolean(sync.email);
+  useDocumentTitle(signedIn ? 'Welcome · SmartResume' : 'Free CV Maker & ATS-Friendly Resume Builder');
+
+  const trySample = async () => {
+    const resume = await createSample();
+    await navigate(`/resumes/${resume.id}`);
+  };
+
+  // Wait for the stored-session check so signed-in users don't flash the landing page.
+  if (sync.enabled && !sync.ready) return <Spinner />;
+  if (signedIn) {
+    return (
+      <>
+        <WelcomeDashboard onCreate={() => setCreating(true)} onSample={() => void trySample()} />
+        <NewResumeDialog open={creating} onOpenChange={setCreating} />
+      </>
+    );
+  }
+  return (
+    <>
+      <LandingPage onCreate={() => setCreating(true)} onSample={() => void trySample()} returning={resumes.data?.length ?? 0} />
+      <NewResumeDialog open={creating} onOpenChange={setCreating} />
+    </>
+  );
+}
+
 export function DashboardPage() {
   const resumes = useStored(['resumes'], listResumes);
   const sync = useSync();
@@ -66,18 +104,7 @@ export function DashboardPage() {
   };
 
   const list = resumes.data ?? [];
-  // First visit on this device (nothing saved yet): the landing page.
-  // Anyone with a resume goes straight to their dashboard, as before.
-  const showLanding = !resumes.loading && !resumes.error && list.length === 0;
-  useDocumentTitle(showLanding ? 'Free CV Maker & ATS-Friendly Resume Builder' : 'Your resumes');
-  if (showLanding) {
-    return (
-      <>
-        <LandingPage onCreate={() => setCreating(true)} onSample={() => void trySample()} />
-        <NewResumeDialog open={creating} onOpenChange={setCreating} />
-      </>
-    );
-  }
+  useDocumentTitle('Your resumes');
   return (
     <>
       <PageHeader

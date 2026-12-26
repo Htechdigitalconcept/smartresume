@@ -276,7 +276,7 @@ try {
           };
         }),
     );
-    await go(laptop, '/');
+    await go(laptop, '/dashboard');
     await laptop.getByText(/1 resume: damaged/).waitFor();
     await laptop.getByRole('button', { name: 'Remove them' }).click();
     await laptop.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();

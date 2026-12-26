@@ -8,7 +8,7 @@ import type { RemoteDoc, RemoteStore } from '@/lib/sync/engine';
 import type * as Controller from '@/lib/sync/controller';
 import { saveSyncMemory } from '@/lib/sync/memory';
 
-type Session = { user: { id: string; email: string } } | null;
+type Session = { user: { id: string; email: string; user_metadata?: Record<string, unknown> } } | null;
 const cloud = vi.hoisted(() => ({
   rows: [] as RemoteDoc[],
   failure: null as Error | null,
@@ -108,6 +108,21 @@ describe('sync', () => {
     cloud.failure = new Error('no');
     await expect(controller.deleteCloudCopy()).rejects.toThrow('no');
     expect(controller.getSyncState().email).toBe('me@example.com');
+  });
+
+  it('carries the provider profile name and avatar, and clears them on sign-out', async () => {
+    cloud.signIn({
+      user: {
+        id: 'g1',
+        email: 'ada@gmail.com',
+        user_metadata: { full_name: 'Ada Lovelace', avatar_url: 'https://example.com/ada.jpg' },
+      },
+    });
+    await settled(() =>
+      expect(controller.getSyncState()).toMatchObject({ email: 'ada@gmail.com', name: 'Ada Lovelace', avatarUrl: 'https://example.com/ada.jpg' }),
+    );
+    cloud.signIn(null);
+    await settled(() => expect(controller.getSyncState()).toMatchObject({ email: null, name: null, avatarUrl: null }));
   });
 });
 

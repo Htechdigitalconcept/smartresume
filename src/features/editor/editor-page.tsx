@@ -200,7 +200,7 @@ export function EditorPage() {
           title={editor.status === 'missing' ? 'Resume not found' : 'Could not open this resume'}
           action={
             <Button asChild variant="primary">
-              <Link to="/">Back to your resumes</Link>
+              <Link to="/dashboard">Back to your resumes</Link>
             </Button>
           }
         >
@@ -360,7 +360,7 @@ function Editor({ resume, editor }: { resume: Resume; editor: ReturnType<typeof 
       <div className="flex min-h-dvh flex-col lg:h-dvh">
         <header className="sticky top-0 z-30 flex items-center gap-1.5 border-b sm:gap-2 border-slate-200 bg-white pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(0.5rem,env(safe-area-inset-right))] pb-2 pl-[max(0.5rem,env(safe-area-inset-left))] sm:bg-white/95 sm:backdrop-blur sm:pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1rem,env(safe-area-inset-left))]">
           <Button asChild variant="ghost" size="icon" aria-label="Back to your resumes">
-            <Link to="/">
+            <Link to="/dashboard">
               <ArrowLeft />
             </Link>
           </Button>
