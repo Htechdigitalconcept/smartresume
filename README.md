@@ -84,7 +84,7 @@ The daily limits can be changed on either host, as environment variables on Verc
 
 It is a static site: `npm run build` puts it in `dist/`. The built-in AI is the only part that needs a server, so it works on Cloudflare and Vercel only.
 
-Set `SITE_URL` (for example `https://cv.example.com`) where the site is built. Search engines and link previews are sent to that address; without it they are sent to `https://smartcvs.vercel.app`.
+Set `SITE_URL` (for example `https://cv.example.com`) where the site is built. Search engines and link previews are sent to that address; without it they are sent to `https://smartresumes.vercel.app`.
 
 **Cloudflare (recommended).** It is free for a site like this, allows business use and has a data centre in Lagos.
 
