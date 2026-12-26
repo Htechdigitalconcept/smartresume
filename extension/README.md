@@ -12,7 +12,7 @@ It does exactly what the in-app bookmarklet does (same `/applications?save=1…`
 4. Click **Load unpacked** and select the unzipped folder.
 5. Pin the SmartResume icon to the toolbar. On any job page, click it, then **Save to SmartResume**.
 
-No account, store approval or extra permissions are needed: the extension stores only the SmartResume web address you choose (default `https://smartcvs.vercel.app`, changeable in its Settings). It reads the current page only when you click Save, and sends the result only to that address. Nothing else leaves your browser.
+No account, store approval or extra permissions are needed: the extension stores only the SmartResume web address you choose (default `https://smartresumes.vercel.app`, changeable in its Settings). It reads the current page only when you click Save, and sends the result only to that address. Nothing else leaves your browser.
 
 ## Develop
 

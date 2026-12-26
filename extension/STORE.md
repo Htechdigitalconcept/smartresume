@@ -27,14 +27,14 @@ How it works:
 • Uses your selected text first if you highlight the advert
 • Otherwise reads the page title and description (meta / Open Graph tags)
 • Falls back to the page's main text when needed
-• Opens your SmartResume app (smartcvs.vercel.app by default — you can point it at your own copy in the extension's Settings)
+• Opens your SmartResume app (smartresumes.vercel.app by default — you can point it at your own copy in the extension's Settings)
 
 No account needed. SmartResume is local-first: your resumes stay in your browser. The extension reads the page only when you click Save, and sends what you saved only to the SmartResume address you chose. Nothing is sent to the extension's developers, and there is no tracking.
 
 - **Category:** Productivity
 - **Language:** English
-- **Homepage URL:** https://smartcvs.vercel.app/
-- **Support URL:** https://smartcvs.vercel.app/applications
+- **Homepage URL:** https://smartresumes.vercel.app/
+- **Support URL:** https://smartresumes.vercel.app/applications
 - **Single purpose:** Save the job advert shown in the current tab into the user's SmartResume application tracker.
 
 ### Screenshots (required — 1280×800 or 640×400 PNG)
@@ -49,15 +49,15 @@ Take these in desktop Chrome with the extension pinned to the toolbar:
 
 - **activeTab:** Lets the popup know which page the user chose to save, only after the user clicks the toolbar icon.
 - **scripting:** Reads the job title and advert text of that page (selection first, then meta description, then main text) at the moment the user clicks Save. No scripts run at any other time.
-- **storage:** Remembers the SmartResume web address the user configured (default https://smartcvs.vercel.app).
+- **storage:** Remembers the SmartResume web address the user configured (default https://smartresumes.vercel.app).
 - **Remote code:** None. All code is packaged in the extension.
 - **Host permissions:** None requested — works only on the tab the user invokes it on.
 
 ### Data-use declarations
 
-- The extension does not collect or send any data to the developer. When the user clicks Save, the job title, link and advert text are placed in a link to the SmartResume app address the user configured (default: smartcvs.vercel.app) and that page opens in the user's own browser, where the tracker stores it locally.
+- The extension does not collect or send any data to the developer. When the user clicks Save, the job title, link and advert text are placed in a link to the SmartResume app address the user configured (default: smartresumes.vercel.app) and that page opens in the user's own browser, where the tracker stores it locally.
 - No data is sold, used for advertising, or used for purposes unrelated to the single purpose above.
-- **Privacy policy URL:** https://smartcvs.vercel.app/privacy
+- **Privacy policy URL:** https://smartresumes.vercel.app/privacy
 
 ### Notes for the reviewer
 

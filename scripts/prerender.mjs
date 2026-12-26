@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const siteUrl = (process.env.SITE_URL?.trim() || 'https://smartcvs.vercel.app').replace(/\/+$/, '');
+const siteUrl = (process.env.SITE_URL?.trim() || 'https://smartresumes.vercel.app').replace(/\/+$/, '');
 const server = await createServer({ root, appType: 'custom', logLevel: 'error', server: { middlewareMode: true, hmr: false } });
 try {
   const { prerenderExamples } = await server.ssrLoadModule('/scripts/prerender.entry.ts');
