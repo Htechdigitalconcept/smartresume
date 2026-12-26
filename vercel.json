@@ -19,6 +19,7 @@
   ],
   "rewrites": [
     { "source": "/googlefee6033bceb7f78c.html", "destination": "/googlefee6033bceb7f78c.html" },
+    { "source": "/google32b40a7b75e6d5a6.html", "destination": "/google32b40a7b75e6d5a6.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
