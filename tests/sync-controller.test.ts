@@ -9,15 +9,24 @@ import type * as Controller from '@/lib/sync/controller';
 import { saveSyncMemory } from '@/lib/sync/memory';
 
 type Session = { user: { id: string; email: string } } | null;
-const cloud = vi.hoisted(() => ({ rows: [] as RemoteDoc[], failure: null as Error | null, signIn: (_: Session) => {}, erased: [] as string[], oauth: 0 }));
+const cloud = vi.hoisted(() => ({
+  rows: [] as RemoteDoc[],
+  failure: null as Error | null,
+  signIn: (_: Session) => {},
+  erased: [] as string[],
+  oauth: 0,
+  idTokens: [] as { provider: string; token: string; nonce?: string }[],
+  idError: null as { code?: string; message: string } | null,
+}));
 
-vi.mock('@/lib/sync/config', () => ({ syncConfig: { url: 'https://db.example', key: 'k' } }));
+vi.mock('@/lib/sync/config', () => ({ syncConfig: { url: 'https://db.example', key: 'k' }, googleClientId: null }));
 vi.mock('@/lib/sync/supabase', () => ({
   supabase: () => ({
     auth: {
       onAuthStateChange: (listener: (event: string, session: Session) => void) => (cloud.signIn = (session) => listener('', session)),
       signOut: async () => (cloud.signIn(null), { error: null }),
       signInWithOAuth: async () => (cloud.oauth++, { error: null }),
+      signInWithIdToken: async (args: { provider: string; token: string; nonce?: string }) => (cloud.idTokens.push(args), { error: cloud.idError }),
     },
     from: () => ({ delete: () => ({ eq: async (_: string, id: string) => (cloud.failure ? { error: cloud.failure } : (cloud.erased.push(id), { error: null })) }) }),
   }),
@@ -37,7 +46,7 @@ const settled = (check: () => void) => vi.waitFor(check, { timeout: 3000 });
 
 beforeEach(async () => {
   await wipeAllData();
-  Object.assign(cloud, { rows: [], failure: null, erased: [], oauth: 0 });
+  Object.assign(cloud, { rows: [], failure: null, erased: [], oauth: 0, idTokens: [], idError: null });
   vi.stubGlobal('window', { location: { hash: '', search: '', origin: 'https://cv.example' }, addEventListener: () => undefined });
   vi.stubGlobal('document', { visibilityState: 'visible', addEventListener: () => undefined });
   vi.stubGlobal('navigator', { onLine: true });
@@ -129,5 +138,28 @@ describe('Google sign-in preflight', () => {
     );
     await controller.signInWithGoogle();
     expect(cloud.oauth).toBe(1);
+  });
+});
+
+describe('Google sign-in token exchange (on-site GIS flow)', () => {
+  it('exchanges the credential with Supabase without any redirect', async () => {
+    await controller.signInWithGoogleToken('id-token-123', 'raw-nonce');
+    expect(cloud.idTokens).toEqual([{ provider: 'google', token: 'id-token-123', nonce: 'raw-nonce' }]);
+    expect(cloud.oauth).toBe(0);
+  });
+
+  it('omits the nonce when none was hashed for Google', async () => {
+    await controller.signInWithGoogleToken('id-token-123');
+    expect(cloud.idTokens).toEqual([{ provider: 'google', token: 'id-token-123' }]);
+  });
+
+  it('maps a disabled Google provider to the friendly message', async () => {
+    cloud.idError = { code: 'provider_not_enabled', message: 'provider is not enabled' };
+    await expect(controller.signInWithGoogleToken('id-token-123')).rejects.toThrow(/Google sign-in isn’t enabled/);
+  });
+
+  it('passes other errors through as-is', async () => {
+    cloud.idError = { message: 'Invalid token' };
+    await expect(controller.signInWithGoogleToken('id-token-123')).rejects.toThrow('Invalid token');
   });
 });

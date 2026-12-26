@@ -5,6 +5,8 @@ import { Callout } from '@/components/ui/card';
 import { Field, Input, TextField } from '@/components/ui/form';
 import { Dialog, Tabs } from '@/components/ui/overlay';
 import { useSync } from '@/hooks/use-sync';
+import { GoogleButton } from '@/features/auth/google-button';
+import { googleClientId } from '@/lib/sync/config';
 import {
   sendPasswordReset,
   sendSignInEmail,
@@ -85,6 +87,7 @@ export function AuthDialog({
   const [showCode, setShowCode] = useState(false);
   const [sentTo, setSentTo] = useState('');
   const [code, setCode] = useState('');
+  const [gisUnavailable, setGisUnavailable] = useState(false);
 
   // A completed sign-in (password or Google return) closes the popup.
   useEffect(() => {
@@ -200,9 +203,13 @@ export function AuthDialog({
           ))}
         </ul>
 
-        <Button variant="outline" size="lg" className="w-full" loading={busy === 'google'} onClick={() => void google()}>
-          <GoogleMark /> Continue with Google
-        </Button>
+        {googleClientId && !gisUnavailable ? (
+          <GoogleButton onUnavailable={() => setGisUnavailable(true)} onError={fail} onDone={() => onOpenChange(false)} />
+        ) : (
+          <Button variant="outline" size="lg" className="w-full" loading={busy === 'google'} onClick={() => void google()}>
+            <GoogleMark /> Continue with Google
+          </Button>
+        )}
 
         <div className="flex items-center gap-3 text-xs text-slate-400" aria-hidden>
           <span className="h-px flex-1 bg-slate-200" />
