@@ -2,14 +2,24 @@
  * Original aptitude-test practice questions for Test Sprint.
  *
  * Numerical and logic items are generated from templates with a seeded RNG, so
- * every attempt can be fresh while tests stay reproducible. Verbal and general
- * knowledge items are hand-authored stable facts/skills — nothing is copied
- * from an employer, leaked paper, or published past-question set.
+ * every attempt can be fresh while tests stay reproducible. Verbal, general
+ * knowledge and career-scenario items are hand-authored stable content —
+ * nothing is copied from an employer, leaked paper, or published past-question
+ * set. Papers built here respect the seen-question fingerprints passed in, so
+ * a person is not handed the same question twice (oldest-seen questions are
+ * only reused if a finite pool runs completely dry).
  */
+import { scenariosFor, type ScenarioSeed } from './careers';
 
-export type TestSection = 'Numerical reasoning' | 'Verbal reasoning' | 'Logic' | 'General knowledge';
+export type TestSection = 'Numerical reasoning' | 'Verbal reasoning' | 'Logic' | 'General knowledge' | 'Career scenarios';
 
-export const TEST_SECTIONS: TestSection[] = ['Numerical reasoning', 'Verbal reasoning', 'Logic', 'General knowledge'];
+export const TEST_SECTIONS: TestSection[] = [
+  'Numerical reasoning',
+  'Verbal reasoning',
+  'Logic',
+  'General knowledge',
+  'Career scenarios',
+];
 
 export interface TestQuestion {
   id: string;
@@ -20,52 +30,30 @@ export interface TestQuestion {
   explanation: string;
 }
 
-export interface TestPackDefinition {
-  id: string;
-  title: string;
-  focus: string;
-  description: string;
-  durationSeconds: number;
-  /** Test Sprint is a Premium feature; packs always carry the tag. */
-  premium: true;
-  seed: number;
-}
-
-export interface TestPack extends TestPackDefinition {
-  questions: TestQuestion[];
-}
-
-export const TEST_PACK_DEFINITIONS: TestPackDefinition[] = [
-  {
-    id: 'banking-graduate-trainee',
-    title: 'Mock 1 — Banking & graduate trainee',
-    focus: 'Banking, finance and graduate schemes',
-    description: 'A balanced first pass: money maths, careful wording, patterns and Nigeria general knowledge.',
-    durationSeconds: 12 * 60,
-    premium: true,
-    seed: 20261226,
-  },
-  {
-    id: 'numerical-speed-sprint',
-    title: 'Mock 2 — Numerical speed sprint',
-    focus: 'Fast calculations under pressure',
-    description: 'More number work per minute, mixed with verbal accuracy so speed does not outrun checking.',
-    durationSeconds: 12 * 60,
-    premium: true,
-    seed: 112358,
-  },
-  {
-    id: 'logic-general-knowledge',
-    title: 'Mock 3 — Logic & general knowledge',
-    focus: 'Patterns, reasoning and broad knowledge',
-    description: 'Sequences, codes and deductions first — steady attention wins this one more than raw speed.',
-    durationSeconds: 12 * 60,
-    premium: true,
-    seed: 987654,
-  },
-];
+/** How a standard 12-question paper is composed, section by section. */
+export const PAPER_BLUEPRINT: Record<TestSection, number> = {
+  'Numerical reasoning': 4,
+  'Verbal reasoning': 2,
+  Logic: 2,
+  'General knowledge': 1,
+  'Career scenarios': 3,
+};
 
 export const TEST_QUESTION_COUNT = 12;
+
+/**
+ * A stable fingerprint for a question prompt: normalised text through a small
+ * string hash. Seen-question tracking compares fingerprints, so trivial
+ * punctuation or spacing changes cannot sneak a repeat past the filter.
+ */
+export function fingerprintOf(prompt: string): string {
+  const normalized = prompt.toLowerCase().replace(/[^a-z0-9₦]+/g, ' ').replace(/\s+/g, ' ').trim();
+  let hash = 5381;
+  for (let i = 0; i < normalized.length; i += 1) {
+    hash = ((hash * 33) ^ normalized.charCodeAt(i)) >>> 0;
+  }
+  return hash.toString(36);
+}
 
 export const SAMPLE_QUESTION: TestQuestion = {
   id: 'sample-salary-increase',
@@ -431,6 +419,10 @@ const VERBAL_QUESTIONS: RawQuestion[] = [
   { section: 'Verbal reasoning', prompt: 'Choose the word opposite in meaning to ANCIENT.', correct: 'Modern', distractors: ['Old', 'Antique', 'Early'], explanation: 'Ancient means very old; its opposite is modern.' },
   { section: 'Verbal reasoning', prompt: 'The committee ___ its decision tomorrow.', correct: 'will announce', distractors: ['announces yesterday', 'announced tomorrow', 'has announce'], explanation: '“Tomorrow” needs a future form: “will announce”.' },
   { section: 'Verbal reasoning', prompt: 'Choose the word closest in meaning to CONCISE.', correct: 'Brief', distractors: ['Lengthy', 'Detailed', 'Wordy'], explanation: 'Concise means brief but complete — saying everything in few words.' },
+  { section: 'Verbal reasoning', prompt: 'Choose the word closest in meaning to RAPID.', correct: 'Swift', distractors: ['Slow', 'Gentle', 'Weak'], explanation: 'Rapid means very fast — swift.' },
+  { section: 'Verbal reasoning', prompt: 'Choose the word opposite in meaning to ACCEPT.', correct: 'Reject', distractors: ['Welcome', 'Approve', 'Admit'], explanation: 'To accept is to receive or agree; its opposite is to reject.' },
+  { section: 'Verbal reasoning', prompt: 'The children ___ football outside when the rain started.', correct: 'were playing', distractors: ['was playing', 'is playing', 'has playing'], explanation: '“Children” is plural and the action is past (“when the rain started”), so “were playing”.' },
+  { section: 'Verbal reasoning', prompt: 'I look forward ___ hearing from you soon.', correct: 'to', distractors: ['at', 'for', 'with'], explanation: 'The fixed phrase is “look forward to” — followed by the -ing form “hearing”.' },
 ];
 
 const GENERAL_KNOWLEDGE_QUESTIONS: RawQuestion[] = [
@@ -440,48 +432,138 @@ const GENERAL_KNOWLEDGE_QUESTIONS: RawQuestion[] = [
   { section: 'General knowledge', prompt: 'Where is the ECOWAS Commission headquarters?', correct: 'Abuja, Nigeria', distractors: ['Accra, Ghana', 'Lomé, Togo', 'Abidjan, Côte d’Ivoire'], explanation: 'The ECOWAS Commission is headquartered in Abuja, Nigeria.' },
   { section: 'General knowledge', prompt: 'In which year did Nigeria gain independence from Britain?', correct: '1960', distractors: ['1947', '1957', '1963'], explanation: 'Nigeria became independent on 1 October 1960. It became a republic in 1963.' },
   { section: 'General knowledge', prompt: 'Which Nigerian state has the largest land area?', correct: 'Niger State', distractors: ['Kano', 'Lagos', 'Borno'], explanation: 'Niger State is Nigeria’s largest state by land area, at about 76,000 km².' },
+  { section: 'General knowledge', prompt: 'Which ocean lies to the south of Nigeria?', correct: 'Atlantic Ocean', distractors: ['Indian Ocean', 'Pacific Ocean', 'Arctic Ocean'], explanation: 'Nigeria’s southern coastline faces the Atlantic Ocean (the Gulf of Guinea).' },
+  { section: 'General knowledge', prompt: 'Which Nigerian city is generally regarded as the commercial capital?', correct: 'Lagos', distractors: ['Abuja', 'Kano', 'Enugu'], explanation: 'Lagos is Nigeria’s largest city and its main commercial hub, though Abuja is the political capital.' },
 ];
 
+const scenarioToRaw = (seed: ScenarioSeed): RawQuestion => ({
+  section: 'Career scenarios',
+  prompt: seed.prompt,
+  correct: seed.correct,
+  distractors: seed.distractors,
+  explanation: seed.explanation,
+});
+
+/** Order a paper so sections alternate instead of arriving in blocks. */
 const SECTION_PATTERN: TestSection[] = [
   'Numerical reasoning',
+  'Career scenarios',
   'Verbal reasoning',
   'Numerical reasoning',
   'Logic',
   'Numerical reasoning',
   'General knowledge',
-  'Verbal reasoning',
+  'Career scenarios',
   'Numerical reasoning',
+  'Verbal reasoning',
   'Logic',
-  'Numerical reasoning',
-  'Verbal reasoning',
-  'General knowledge',
+  'Career scenarios',
 ];
 
-export function buildTest(definition: TestPackDefinition, seed = definition.seed): TestPack {
-  const rng = mulberry32(seed);
-  const bySection: Record<TestSection, RawQuestion[]> = {
-    'Numerical reasoning': shuffle(rng, NUMERICAL_GENERATORS).slice(0, 5).map((make) => make(rng)),
-    'Verbal reasoning': shuffle(rng, VERBAL_QUESTIONS).slice(0, 3),
-    Logic: shuffle(rng, LOGIC_BUILDERS).slice(0, 2).map((make) => make(rng)),
-    'General knowledge': shuffle(rng, GENERAL_KNOWLEDGE_QUESTIONS).slice(0, 2),
+export interface LocalPaperRequest {
+  careerId?: string | null;
+  seed?: number;
+  /** Fingerprints already shown to this person, oldest first. */
+  seen?: readonly string[];
+  /** Section counts to build; defaults to PAPER_BLUEPRINT. */
+  counts?: Partial<Record<TestSection, number>>;
+}
+
+/**
+ * Builds a paper entirely on-device: generated numerical/logic items plus the
+ * authored verbal, general-knowledge and career-scenario banks. Questions the
+ * person has already seen (by fingerprint) are skipped in favour of fresh
+ * ones; only when a finite pool is exhausted does the oldest-seen question
+ * come back. Deterministic for a given seed.
+ */
+export function buildLocalQuestions(request: LocalPaperRequest = {}): TestQuestion[] {
+  const rng = mulberry32(request.seed ?? 1);
+  const seenOrder = request.seen ?? [];
+  const seenSet = new Set(seenOrder);
+  const used = new Set<string>();
+  const counts: Record<TestSection, number> = { ...PAPER_BLUEPRINT, ...(request.counts ?? {}) };
+
+  const scenarios = scenariosFor(request.careerId ?? '');
+  if (scenarios.length === 0 && counts['Career scenarios'] > 0) {
+    // A custom career with no local bank: give those slots to general knowledge.
+    counts['General knowledge'] += counts['Career scenarios'];
+    counts['Career scenarios'] = 0;
+  }
+
+  const queues: Record<TestSection, TestQuestion[]> = {
+    'Numerical reasoning': [],
+    'Verbal reasoning': [],
+    Logic: [],
+    'General knowledge': [],
+    'Career scenarios': [],
   };
+
+  const push = (raw: RawQuestion) => {
+    const fp = fingerprintOf(raw.prompt);
+    used.add(fp);
+    queues[raw.section].push(toQuestion(rng, `local-${fp}`, raw));
+  };
+
+  let shortfall = 0;
+  const takeAuthored = (pool: RawQuestion[], count: number) => {
+    const shuffled = shuffle(rng, pool);
+    const fresh = shuffled.filter((q) => {
+      const fp = fingerprintOf(q.prompt);
+      return !seenSet.has(fp) && !used.has(fp);
+    });
+    for (const raw of fresh.slice(0, count)) push(raw);
+    // Finite authored pools run dry eventually; the missing slots are topped
+    // up with generated items below so a seen question is never repeated.
+    shortfall += Math.max(0, count - Math.min(fresh.length, count));
+  };
+
+  const takeGenerated = (generators: Array<(rng: Rng) => RawQuestion>, count: number) => {
+    const order = shuffle(rng, generators);
+    for (let slot = 0; slot < count; slot += 1) {
+      let fallback: RawQuestion | undefined;
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        const raw = order[(slot + attempt) % order.length]!(rng);
+        const fp = fingerprintOf(raw.prompt);
+        if (used.has(fp)) continue;
+        fallback ??= raw;
+        if (!seenSet.has(fp)) {
+          push(raw);
+          fallback = undefined;
+          break;
+        }
+      }
+      if (fallback) push(fallback);
+    }
+  };
+
+  takeGenerated(NUMERICAL_GENERATORS, counts['Numerical reasoning']);
+  takeAuthored(VERBAL_QUESTIONS, counts['Verbal reasoning']);
+  takeGenerated(LOGIC_BUILDERS, counts.Logic);
+  takeAuthored(GENERAL_KNOWLEDGE_QUESTIONS, counts['General knowledge']);
+  takeAuthored(scenarios.map(scenarioToRaw), counts['Career scenarios']);
+  if (shortfall > 0) takeGenerated(NUMERICAL_GENERATORS, shortfall);
+
+  // Interleave by section, then append anything beyond the pattern positions.
+  const questions: TestQuestion[] = [];
   const cursors: Record<TestSection, number> = {
     'Numerical reasoning': 0,
     'Verbal reasoning': 0,
     Logic: 0,
     'General knowledge': 0,
+    'Career scenarios': 0,
   };
-  const questions = SECTION_PATTERN.map((section, index) => {
-    const raw = bySection[section][cursors[section]]!;
-    cursors[section] += 1;
-    return toQuestion(rng, `${definition.id}-${seed}-${index + 1}`, raw);
-  });
-  return { ...definition, questions };
-}
-
-export function getTestPack(id: string, seed?: number): TestPack | undefined {
-  const definition = TEST_PACK_DEFINITIONS.find((pack) => pack.id === id);
-  return definition ? buildTest(definition, seed) : undefined;
+  const takeNext = (section: TestSection) => {
+    const q = queues[section][cursors[section]];
+    if (q) {
+      questions.push(q);
+      cursors[section] += 1;
+    }
+  };
+  for (const section of SECTION_PATTERN) takeNext(section);
+  for (const section of TEST_SECTIONS) {
+    while (cursors[section] < queues[section].length) takeNext(section);
+  }
+  return questions;
 }
 
 export interface SectionScore {

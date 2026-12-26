@@ -201,6 +201,46 @@ export function interviewTask(resume: Resume, job: JobPosting): AiTask<{ questio
   );
 }
 
+const aiPaperQuestion = z.object({
+  section: z.enum(['Numerical reasoning', 'Verbal reasoning', 'Logic', 'General knowledge', 'Career scenarios']),
+  prompt: z.string().trim().min(10),
+  options: z.array(z.string().trim().min(1)).length(4),
+  answerIndex: z.number().int().min(0).max(3),
+  explanation: z.string().trim().min(10),
+});
+
+export type AiPaperQuestion = z.infer<typeof aiPaperQuestion>;
+
+/**
+ * A fresh aptitude paper for Test Sprint: the blueprint says how many of each
+ * section, and `avoid` lists prompts this person has already practised so the
+ * AI writes new ones instead of repeats. Only the career label, level and
+ * those question titles are sent — nothing personal.
+ */
+export function aptitudeTask(input: {
+  career: string;
+  level?: string;
+  blueprint: { numerical: number; verbal: number; logic: number; gk: number; scenarios: number };
+  avoid?: string[];
+}): AiTask<{ questions: AiPaperQuestion[] }> {
+  const career = input.career.trim();
+  if (!career) throw new AiError('config', 'Choose a career first, then start your paper.');
+  return createTask(
+    'testprep',
+    {
+      career,
+      level: input.level ?? '',
+      numerical: input.blueprint.numerical,
+      verbal: input.blueprint.verbal,
+      logic: input.blueprint.logic,
+      gk: input.blueprint.gk,
+      scenarios: input.blueprint.scenarios,
+      avoid: (input.avoid ?? []).slice(0, 40),
+    },
+    z.object({ questions: z.array(aiPaperQuestion).min(4).max(14) }),
+  );
+}
+
 export interface AiRun<T> {
   data: T;
   model: string;
