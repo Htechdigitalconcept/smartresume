@@ -163,25 +163,28 @@ export function CountryCard({ resume, onCountryChange }: { resume: Resume; onCou
   const flags = countryFlags(resume);
   return (
     <Card className="mb-4">
-      <CardHeader
-        icon={Globe}
-        title="Japa mode — market fit"
-        description={`Aimed at ${guidance.name}. ${guidance.length}`}
-        action={
-          <Select
-            aria-label="Target country"
-            className="w-auto"
-            value={resume.target.country}
-            onChange={(e) => onCountryChange(e.target.value as TargetCountry)}
-          >
-            {TARGET_COUNTRIES.map((country) => (
-              <option key={country} value={country}>
-                {COUNTRY_LABELS[country]}
-              </option>
-            ))}
-          </Select>
-        }
-      />
+      {/* Stacked on phones: the country picker gets its own full-width row instead of crushing the title. */}
+      <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-3.5 sm:flex-row sm:items-start sm:justify-between sm:px-5">
+        <div className="flex min-w-0 items-start gap-2.5">
+          <Globe className="mt-0.5 size-4.5 shrink-0 text-brand-600" aria-hidden />
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-semibold">Japa mode — market fit</h2>
+            <p className="mt-0.5 text-[13px] text-slate-500">{`Aimed at ${guidance.name}. ${guidance.length}`}</p>
+          </div>
+        </div>
+        <Select
+          aria-label="Target country"
+          className="w-full shrink-0 sm:w-auto"
+          value={resume.target.country}
+          onChange={(e) => onCountryChange(e.target.value as TargetCountry)}
+        >
+          {TARGET_COUNTRIES.map((country) => (
+            <option key={country} value={country}>
+              {COUNTRY_LABELS[country]}
+            </option>
+          ))}
+        </Select>
+      </div>
       <CardBody className="space-y-3">
         {flags.length ? (
           <ul className="space-y-2">

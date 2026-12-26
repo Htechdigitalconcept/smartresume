@@ -170,7 +170,7 @@ export function DashboardPage() {
             ))}
           </ul>
           <aside className="space-y-4">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-1">
+            <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-1">
               <QuickAction to="/match" icon={Target} title="Match a job">
                 Compare a job advert with your resume
               </QuickAction>
