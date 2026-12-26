@@ -11,8 +11,10 @@ import {
   ScanSearch,
   Sparkles,
   Target,
+  X,
   type LucideIcon,
 } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
@@ -33,6 +35,14 @@ const initialsOf = (name: string | null, email: string | null) => {
   const parts = (name ?? email ?? '').trim().split(/[\s@._-]+/).filter(Boolean);
   const letters = `${parts[0]?.[0] ?? ''}${parts[1]?.[0] ?? ''}`;
   return (letters || '?').toUpperCase();
+};
+
+const safeFlag = (key: string) => {
+  try {
+    return localStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
 };
 
 function StatCard({ to, icon: Icon, value, label, hint }: { to: string; icon: LucideIcon; value: number | undefined; label: string; hint: string }) {
@@ -72,6 +82,26 @@ export function WelcomeDashboard({ onCreate, onSample }: { onCreate: () => void;
 
   const name = sync.name?.trim() || null;
   const firstName = name ? name.split(/\s+/)[0] : null;
+
+  // New-member welcome: shown once, while the account is under a week old. Welcome
+  // emails need a custom domain (still on the roadmap), so this in-app banner is how
+  // every newcomer — Google or email/password — gets greeted today.
+  const welcomeKey = sync.email ? `smartresume:welcome-seen:${sync.email}` : null;
+  const [welcomeDismissed, setWelcomeDismissed] = useState(false);
+  const [now] = useState(() => Date.now());
+  const accountAgeMs = sync.createdAt ? now - Date.parse(sync.createdAt) : Number.POSITIVE_INFINITY;
+  const isNewMember = accountAgeMs >= 0 && accountAgeMs < 7 * 86_400_000;
+  const welcomeSeen = welcomeDismissed || (welcomeKey ? safeFlag(welcomeKey) : true);
+  const dismissWelcome = () => {
+    setWelcomeDismissed(true);
+    if (welcomeKey) {
+      try {
+        localStorage.setItem(welcomeKey, '1');
+      } catch {
+        // Private mode: the dismissal still applies for this visit.
+      }
+    }
+  };
   const list = resumes.data ?? [];
   const recent = [...list].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 4);
   const syncLine =
@@ -85,6 +115,33 @@ export function WelcomeDashboard({ onCreate, onSample }: { onCreate: () => void;
 
   return (
     <div className="space-y-5">
+      {isNewMember && !welcomeSeen && (
+        <div className="relative rounded-xl border border-brand-200 bg-gradient-to-br from-brand-50 to-white px-4 py-4 shadow-card sm:px-5">
+          <Button variant="ghost" size="icon-sm" className="absolute right-2 top-2" aria-label="Dismiss welcome message" onClick={dismissWelcome}>
+            <X />
+          </Button>
+          <p className="flex items-center gap-2 pr-8 text-base font-bold text-slate-900">
+            <Sparkles className="size-5 shrink-0 text-brand-600" aria-hidden />
+            Welcome to SmartResume{firstName ? `, ${firstName}` : ''}!
+          </p>
+          <p className="mt-1 max-w-xl text-sm text-slate-600">
+            Your free account is ready — everything backs up to the cloud and Premium templates are unlocked. Three quick ways to get your first application out:
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button size="sm" onClick={onCreate}>
+              <FilePlus2 /> Create your first CV
+            </Button>
+            <Button asChild size="sm" variant="secondary">
+              <Link to="/import">
+                <FileUp /> Import an existing CV
+              </Link>
+            </Button>
+            <Button asChild size="sm" variant="secondary">
+              <Link to="/examples">See examples</Link>
+            </Button>
+          </div>
+        </div>
+      )}
       <PageHeader
         title={firstName ? `Welcome back, ${firstName}` : 'Welcome to SmartResume'}
         description={

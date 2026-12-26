@@ -20,12 +20,14 @@ export interface SyncState {
   /** Display name from the identity provider (e.g. Google profile), when available. */
   name: string | null;
   avatarUrl: string | null;
+  /** Account creation time (ISO), for welcoming genuinely new members. */
+  createdAt: string | null;
   status: 'idle' | 'syncing' | 'error' | 'other-account';
   lastSyncedAt: string;
   message: string;
 }
 
-let state: SyncState = { enabled: Boolean(syncConfig), ready: false, email: null, name: null, avatarUrl: null, status: 'idle', lastSyncedAt: '', message: '' };
+let state: SyncState = { enabled: Boolean(syncConfig), ready: false, email: null, name: null, avatarUrl: null, createdAt: null, status: 'idle', lastSyncedAt: '', message: '' };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<SyncState>) => {
   state = { ...state, ...patch };
@@ -145,11 +147,13 @@ export async function startSync() {
       const meta = (user?.user_metadata ?? {}) as Record<string, unknown>;
       const profileName = [meta.full_name, meta.name].find((v): v is string => typeof v === 'string' && v.trim().length > 0)?.trim() ?? null;
       const profileAvatar = [meta.avatar_url, meta.picture].find((v): v is string => typeof v === 'string' && v.length > 0) ?? null;
+      const profileCreatedAt = user && typeof user.created_at === 'string' ? user.created_at : null;
       set({
         ready: true,
         email: user?.email ?? null,
         name: user ? profileName : null,
         avatarUrl: user ? profileAvatar : null,
+        createdAt: user ? profileCreatedAt : null,
         ...(changed && !user ? { status: 'idle', message: '' } : {}),
       });
       // Supabase holds a lock during this callback, so sync on the next tick.

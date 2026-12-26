@@ -20,6 +20,7 @@ const syncState = vi.hoisted(() => ({
   email: null as string | null,
   name: null as string | null,
   avatarUrl: null as string | null,
+  createdAt: null as string | null,
   status: 'idle' as 'idle' | 'syncing' | 'error' | 'other-account',
   lastSyncedAt: '',
   message: '',
@@ -74,6 +75,8 @@ beforeEach(() => {
   syncState.ready = true;
   syncState.status = 'idle';
   syncState.message = '';
+  syncState.createdAt = null;
+  localStorage.removeItem('smartresume:welcome-seen:ada@example.com');
   localStorage.removeItem('smartresume:sync-banner-dismissed');
   authFns.signInWithPassword.mockResolvedValue(undefined);
   authFns.signUpWithPassword.mockResolvedValue('session');
@@ -312,5 +315,44 @@ describe('home route by sign-in state', () => {
     expect(await screen.findByRole('heading', { level: 1, name: /Get past the software/ }, { timeout: 8000 })).toBeTruthy();
     expect(screen.getByRole('alert')).toBeTruthy();
     expect(screen.getByText(/Email link is invalid/)).toBeTruthy();
+  });
+});
+
+describe('new-member welcome', () => {
+  const renderHome = () =>
+    render(
+      createElement(
+        MemoryRouter,
+        { initialEntries: ['/'] },
+        createElement(DialogProvider, null, createElement(HomePage)),
+      ),
+    );
+
+  it('welcomes a brand-new member once, and the dismissal sticks on this device', async () => {
+    syncState.email = 'ada@example.com';
+    syncState.name = 'Ada Lovelace';
+    syncState.createdAt = new Date().toISOString();
+    renderHome();
+    expect(await screen.findByText(/Welcome to SmartResume, Ada!/, undefined, { timeout: 8000 })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss welcome message' }));
+    expect(screen.queryByText(/Welcome to SmartResume, Ada!/)).toBeNull();
+    expect(localStorage.getItem('smartresume:welcome-seen:ada@example.com')).toBe('1');
+  });
+
+  it('does not welcome accounts older than a week', async () => {
+    syncState.email = 'ada@example.com';
+    syncState.createdAt = new Date(Date.now() - 30 * 86_400_000).toISOString();
+    renderHome();
+    expect(await screen.findByRole('heading', { name: 'Welcome to SmartResume' }, { timeout: 8000 })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Dismiss welcome message' })).toBeNull();
+  });
+
+  it('skips the welcome for a new member who already saw it on this device', async () => {
+    localStorage.setItem('smartresume:welcome-seen:ada@example.com', '1');
+    syncState.email = 'ada@example.com';
+    syncState.createdAt = new Date().toISOString();
+    renderHome();
+    expect(await screen.findByRole('heading', { name: 'Welcome to SmartResume' }, { timeout: 8000 })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Dismiss welcome message' })).toBeNull();
   });
 });
