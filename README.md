@@ -122,6 +122,13 @@ Sync copies resumes, cover letters and saved jobs between your devices through a
 
 Without the two variables there is no sync and no account: nothing else changes.
 
+**Admin dashboard (optional).** To see website activity at `/admin`, also run
+[`supabase/migrations/20261225000000_installs.sql`](supabase/migrations/20261225000000_installs.sql)
+(anonymous install counting, no page tracking) and
+[`supabase/migrations/20261226000000_admin_stats.sql`](supabase/migrations/20261226000000_admin_stats.sql)
+(in aggregate counts: accounts, installs, documents created). Then mark your own account as admin in Auth → Users
+(or with the SQL comment in that file) and sign in. The counts are numbers only, never anyone's document content.
+
 **How it behaves**
 
 - If the same document changed on two devices, the newer edit wins and the other copy is kept: as a version of a resume, or as a second copy of a letter.
