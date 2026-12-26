@@ -1,10 +1,23 @@
-import { BarChart3, Clock, Lock, LogIn, RefreshCw, TrendingUp, Users } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { BarChart3, Clock, Lock, LogIn, Megaphone, PauseCircle, PlayCircle, RefreshCw, Send, Trash2, TrendingUp, Users } from 'lucide-react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Badge, Callout, Card, PageHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input, Textarea } from '@/components/ui/form';
 import { useAuthDialog } from '@/features/auth/auth-dialog';
 import { useSync } from '@/hooks/use-sync';
-import { fetchAdminStats, type AdminStatsResult } from '@/lib/admin/stats';
+import {
+  createNotice,
+  deleteNotice,
+  fetchAdminNotices,
+  setNoticeActive,
+  type Notice,
+} from '@/lib/admin/notices';
+import {
+  fetchAdminStats,
+  fetchAdminUsers,
+  type AdminStatsResult,
+  type AdminUsersResult,
+} from '@/lib/admin/stats';
 
 const dayLabel = (day: string) => {
   const d = new Date(`${day}T00:00:00Z`);
@@ -12,16 +25,18 @@ const dayLabel = (day: string) => {
 };
 
 /**
- * Activity overview for the site owner. Deliberately aggregates only —
- * account/install/document counts, never anyone's document content.
+ * Owner console (kept at an unlisted address): activity counts, the account
+ * list, and scheduled in-app notices. Document content is never shown.
  * Signed-out and non-admin visitors just see an access notice.
  */
 export function AdminPage() {
   const { email } = useSync();
   const auth = useAuthDialog();
-  // Keyed by the account it was fetched for, so switching accounts never
+  // Keyed by the account they were fetched for, so switching accounts never
   // flashes another account's numbers (and no effect-time state resets).
   const [loaded, setLoaded] = useState<{ email: string; result: AdminStatsResult } | null>(null);
+  const [usersLoaded, setUsersLoaded] = useState<{ email: string; result: AdminUsersResult } | null>(null);
+  const [noticesLoaded, setNoticesLoaded] = useState<{ email: string; notices: Notice[] | null; error: string | null } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
@@ -30,26 +45,44 @@ export function AdminPage() {
     void fetchAdminStats().then((result) => {
       if (!cancelled) setLoaded({ email, result });
     });
+    void fetchAdminUsers().then((result) => {
+      if (!cancelled) setUsersLoaded({ email, result });
+    });
+    void fetchAdminNotices().then((result) => {
+      if (!cancelled) {
+        setNoticesLoaded(result.status === 'ok' ? { email, notices: result.notices, error: null } : { email, notices: null, error: result.message });
+      }
+    });
     return () => {
       cancelled = true;
     };
   }, [email]);
 
   const result = email && loaded?.email === email ? loaded.result : null;
+  const usersResult = email && usersLoaded?.email === email ? usersLoaded.result : null;
+  const noticesState = email && noticesLoaded?.email === email ? noticesLoaded : null;
+
+  const reloadNotices = async () => {
+    if (!email) return;
+    const fresh = await fetchAdminNotices();
+    setNoticesLoaded(fresh.status === 'ok' ? { email, notices: fresh.notices, error: null } : { email, notices: null, error: fresh.message });
+  };
 
   const refresh = async () => {
     if (!email) return;
     setRefreshing(true);
-    const fresh = await fetchAdminStats();
-    setLoaded({ email, result: fresh });
+    const [freshStats, freshUsers] = await Promise.all([fetchAdminStats(), fetchAdminUsers()]);
+    setLoaded({ email, result: freshStats });
+    setUsersLoaded({ email, result: freshUsers });
+    await reloadNotices();
     setRefreshing(false);
   };
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
       <PageHeader
-        title="Admin"
-        description="Website activity at a glance. Counts only — nobody's documents are ever shown here."
+        title="Noaccess"
+        description="Owner console: activity counts, your users, and notices shown inside the app. Nobody's documents are ever shown here."
         actions={email ? <Badge tone="amber">Owner</Badge> : undefined}
       />
 
@@ -132,6 +165,22 @@ export function AdminPage() {
               </dl>
             </Card>
           </div>
+
+          <Card className="mt-6 p-5">
+            <h2 className="font-semibold">Users</h2>
+            <UsersList result={usersResult} />
+          </Card>
+
+          <Card className="mt-6 p-5">
+            <h2 className="flex items-center gap-2 font-semibold">
+              <Megaphone className="h-4 w-4 text-muted-foreground" /> Notices shown in the app
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Write a message and a time window. It appears as a banner at the top of the app for everyone
+              while the window is running — perfect for outage warnings, launches, or deadline reminders.
+            </p>
+            <NoticesPanel generatedAt={result.stats.generated_at} notices={noticesState?.notices ?? null} error={noticesState?.error ?? null} onChanged={() => void reloadNotices()} />
+          </Card>
         </>
       )}
     </div>
@@ -173,6 +222,184 @@ function SignupsChart({ days }: { days: { day: string; count: number }[] }) {
           </span>
         ))}
       </div>
+    </div>
+  );
+}
+
+const fmtDate = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
+
+const fmtDateTime = (iso: string) =>
+  new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+function UsersList({ result }: { result: AdminUsersResult | null }) {
+  if (result === null) return <p className="mt-2 text-sm text-muted-foreground">Loading users…</p>;
+  if (result.status === 'not-admin') return <p className="mt-2 text-sm text-muted-foreground">The admin role is needed to list users.</p>;
+  if (result.status === 'error') return <p className="mt-2 text-sm text-rose-700">Couldn’t load users: {result.message}</p>;
+  if (result.users.length === 0) return <p className="mt-2 text-sm text-muted-foreground">No accounts yet.</p>;
+  return (
+    <>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {result.users.length} account{result.users.length === 1 ? '' : 's'} (newest first)
+      </p>
+      <div className="mt-3 max-h-96 overflow-y-auto">
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-muted-foreground">
+              <th className="py-1.5 pr-3 font-medium">Email</th>
+              <th className="hidden py-1.5 pr-3 font-medium sm:table-cell">Provider</th>
+              <th className="hidden py-1.5 pr-3 font-medium md:table-cell">Joined</th>
+              <th className="py-1.5 font-medium">Last sign-in</th>
+            </tr>
+          </thead>
+          <tbody>
+            {result.users.map((u) => (
+              <tr key={u.email} className="border-b border-slate-50 last:border-0">
+                <td className="max-w-56 truncate py-1.5 pr-3 font-medium">{u.email}</td>
+                <td className="hidden py-1.5 pr-3 sm:table-cell">
+                  {u.provider ? <Badge tone="brand">{u.provider}</Badge> : '—'}
+                </td>
+                <td className="hidden py-1.5 pr-3 text-muted-foreground md:table-cell">{fmtDate(u.created_at)}</td>
+                <td className="py-1.5 text-muted-foreground">{u.last_sign_in_at ? fmtDate(u.last_sign_in_at) : 'Never'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+type NoticeStatus = { label: string; tone: 'green' | 'brand' | 'neutral' };
+
+const noticeStatus = (notice: Notice, now: Date): NoticeStatus => {
+  if (!notice.active) return { label: 'Off', tone: 'neutral' };
+  if (now.getTime() < new Date(notice.starts_at).getTime()) return { label: 'Scheduled', tone: 'brand' };
+  if (now.getTime() > new Date(notice.ends_at).getTime()) return { label: 'Ended', tone: 'neutral' };
+  return { label: 'Showing now', tone: 'green' };
+};
+
+function NoticesPanel({
+  generatedAt,
+  notices,
+  error,
+  onChanged,
+}: {
+  generatedAt: string;
+  notices: Notice[] | null;
+  error: string | null;
+  onChanged: () => void;
+}) {
+  const [message, setMessage] = useState('');
+  const [startLocal, setStartLocal] = useState('');
+  const [endLocal, setEndLocal] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+  const now = new Date(generatedAt);
+
+  const publish = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setFeedback(null);
+    const startsAt = startLocal ? new Date(startLocal).toISOString() : new Date().toISOString();
+    const endFallback = new Date();
+    endFallback.setDate(endFallback.getDate() + 7);
+    const endsAt = endLocal ? new Date(endLocal).toISOString() : endFallback.toISOString();
+    const outcome = await createNotice({ message, startsAt, endsAt });
+    setBusy(false);
+    if (outcome.status === 'ok') {
+      setFeedback({ tone: 'success', text: 'Notice published. It will appear in the app during its time window.' });
+      setMessage('');
+      setStartLocal('');
+      setEndLocal('');
+      onChanged();
+    } else {
+      setFeedback({ tone: 'error', text: outcome.message });
+    }
+  };
+
+  const toggle = async (notice: Notice) => {
+    const outcome = await setNoticeActive(notice.id, !notice.active);
+    if (outcome.status === 'ok') onChanged();
+    else setFeedback({ tone: 'error', text: outcome.message });
+  };
+
+  const remove = async (notice: Notice) => {
+    const outcome = await deleteNotice(notice.id);
+    if (outcome.status === 'ok') onChanged();
+    else setFeedback({ tone: 'error', text: outcome.message });
+  };
+
+  return (
+    <div className="mt-4">
+      <form onSubmit={(e) => void publish(e)} className="space-y-3">
+        <div>
+          <label htmlFor="notice-message" className="text-sm font-medium">Message</label>
+          <Textarea
+            id="notice-message"
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            rows={2}
+            maxLength={500}
+            placeholder="e.g. We’ll be offline for maintenance Sunday 2–4am. Your work stays saved on your device."
+            className="mt-1"
+          />
+          <p className="mt-1 text-xs text-muted-foreground">{message.length}/500</p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="notice-start" className="text-sm font-medium">Show from</label>
+            <Input id="notice-start" type="datetime-local" value={startLocal} onChange={(e) => setStartLocal(e.target.value)} className="mt-1" />
+            <p className="mt-1 text-xs text-muted-foreground">Leave empty for right now.</p>
+          </div>
+          <div>
+            <label htmlFor="notice-end" className="text-sm font-medium">Show until</label>
+            <Input id="notice-end" type="datetime-local" value={endLocal} onChange={(e) => setEndLocal(e.target.value)} className="mt-1" />
+            <p className="mt-1 text-xs text-muted-foreground">Leave empty for 7 days from the start.</p>
+          </div>
+        </div>
+        {feedback && (
+          <Callout tone={feedback.tone === 'success' ? 'success' : 'error'}>{feedback.text}</Callout>
+        )}
+        <Button type="submit" disabled={busy || !message.trim()}>
+          <Send className="h-4 w-4" /> {busy ? 'Publishing…' : 'Publish notice'}
+        </Button>
+      </form>
+
+      <h3 className="mt-6 font-medium">All notices</h3>
+      {error ? (
+        <p className="mt-2 text-sm text-rose-700">Couldn’t load notices: {error}. Have you run the latest migration?</p>
+      ) : notices === null ? (
+        <p className="mt-2 text-sm text-muted-foreground">Loading notices…</p>
+      ) : notices.length === 0 ? (
+        <p className="mt-2 text-sm text-muted-foreground">No notices yet. Publish your first one above.</p>
+      ) : (
+        <ul className="mt-2 divide-y divide-slate-100">
+          {notices.map((notice) => {
+            const status = noticeStatus(notice, now);
+            return (
+              <li key={notice.id} className="flex flex-wrap items-start gap-3 py-3">
+                <div className="min-w-48 flex-1">
+                  <p className="text-sm">{notice.message}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {fmtDateTime(notice.starts_at)} → {fmtDateTime(notice.ends_at)}
+                  </p>
+                </div>
+                <Badge tone={status.tone}>{status.label}</Badge>
+                <div className="flex gap-1">
+                  <Button type="button" variant="outline" size="sm" onClick={() => void toggle(notice)} aria-label={notice.active ? 'Pause notice' : 'Resume notice'}>
+                    {notice.active ? <PauseCircle className="h-3.5 w-3.5" /> : <PlayCircle className="h-3.5 w-3.5" />}
+                    {notice.active ? 'Pause' : 'Resume'}
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" onClick={() => void remove(notice)} aria-label="Delete notice">
+                    <Trash2 className="h-3.5 w-3.5" /> Delete
+                  </Button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/overlay';
 import { AuthDialogProvider, useAuthDialog } from '@/features/auth/auth-dialog';
+import { NoticeBanner } from '@/features/notices/notice-banner';
 import { useAiProvider } from '@/features/ai/use-ai';
 import { useStored } from '@/hooks/use-stored';
 import { useSync } from '@/hooks/use-sync';
@@ -291,6 +292,7 @@ export function AppShell() {
       </Dialog>
 
       <main id="main" className="min-w-0 flex-1">
+        <NoticeBanner />
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
           <Outlet />
         </div>

@@ -7,6 +7,8 @@ import { createElement } from 'react';
 afterEach(() => cleanup());
 
 const fetchAdminStats = vi.fn();
+const fetchAdminUsers = vi.fn();
+const fetchAdminNotices = vi.fn();
 
 vi.mock('@/hooks/use-sync', () => ({
   useSync: () => ({ email: 'owner@example.com' }),
@@ -17,10 +19,23 @@ vi.mock('@/lib/admin/stats', async (importOriginal) => {
   return {
     ...actual,
     fetchAdminStats: (...args: unknown[]) => fetchAdminStats(...args),
+    fetchAdminUsers: (...args: unknown[]) => fetchAdminUsers(...args),
+  };
+});
+
+vi.mock('@/lib/admin/notices', async (importOriginal) => {
+  const actual = await importOriginal<typeof NoticesModule>();
+  return {
+    ...actual,
+    fetchAdminNotices: (...args: unknown[]) => fetchAdminNotices(...args),
+    createNotice: vi.fn(async () => ({ status: 'ok' })),
+    setNoticeActive: vi.fn(async () => ({ status: 'ok' })),
+    deleteNotice: vi.fn(async () => ({ status: 'ok' })),
   };
 });
 
 import { AdminPage } from '@/features/admin/admin-page';
+import type * as NoticesModule from '@/lib/admin/notices';
 import type * as StatsModule from '@/lib/admin/stats';
 import type { AdminStats } from '@/lib/admin/stats';
 
@@ -37,17 +52,43 @@ const fixture: AdminStats = {
 };
 
 describe('admin page', () => {
-  it('shows aggregate counts for an admin', async () => {
+  it('shows aggregate counts, users and notices for an admin', async () => {
     fetchAdminStats.mockResolvedValue({ status: 'ok', stats: fixture });
+    fetchAdminUsers.mockResolvedValue({
+      status: 'ok',
+      users: [
+        { email: 'ada@example.com', created_at: '2026-12-20T09:00:00Z', last_sign_in_at: '2026-12-26T08:00:00Z', provider: 'google' },
+        { email: 'bola@example.com', created_at: '2026-12-10T09:00:00Z', last_sign_in_at: null, provider: 'email' },
+      ],
+    });
+    fetchAdminNotices.mockResolvedValue({
+      status: 'ok',
+      notices: [
+        {
+          id: 'n1',
+          message: 'Maintenance window tonight',
+          starts_at: '2026-12-26T09:00:00Z',
+          ends_at: '2026-12-26T12:00:00Z',
+          active: true,
+          created_at: '2026-12-26T08:00:00Z',
+        },
+      ],
+    });
     render(createElement(AdminPage));
     expect(await screen.findByText('128')).toBeTruthy();
     expect(screen.getByText('402')).toBeTruthy();
     expect(screen.getByText('310')).toBeTruthy();
     expect(screen.getByText(/ref=lagos-ads/)).toBeTruthy();
+    expect(await screen.findByText('ada@example.com')).toBeTruthy();
+    expect(screen.getByText('bola@example.com')).toBeTruthy();
+    expect(await screen.findByText('Maintenance window tonight')).toBeTruthy();
+    expect(screen.getByText('Showing now')).toBeTruthy();
   });
 
   it('explains when the signed-in account is not an admin', async () => {
     fetchAdminStats.mockResolvedValue({ status: 'not-admin' });
+    fetchAdminUsers.mockResolvedValue({ status: 'not-admin' });
+    fetchAdminNotices.mockResolvedValue({ status: 'ok', notices: [] });
     render(createElement(AdminPage));
     expect(await screen.findByText(/this account is not marked as an admin/)).toBeTruthy();
   });

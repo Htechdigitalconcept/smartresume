@@ -97,7 +97,7 @@ const router = createBrowserRouter(
             { path: '/privacy', lazy: lazyPage(() => import('@/features/privacy/privacy-page'), (m) => m.PrivacyPage) },
             { path: '/terms', lazy: lazyPage(() => import('@/features/terms/terms-page'), (m) => m.TermsPage) },
             { path: '/guide', lazy: lazyPage(() => import('@/features/guide/guide-page'), (m) => m.GuidePage) },
-            { path: '/admin', lazy: lazyPage(() => import('@/features/admin/admin-page'), (m) => m.AdminPage) },
+            { path: '/noaccess', lazy: lazyPage(() => import('@/features/admin/admin-page'), (m) => m.AdminPage) },
             { path: '*', element: <NotFound /> },
           ],
         },

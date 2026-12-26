@@ -122,12 +122,15 @@ Sync copies resumes, cover letters and saved jobs between your devices through a
 
 Without the two variables there is no sync and no account: nothing else changes.
 
-**Admin dashboard (optional).** To see website activity at `/admin`, also run
+**Owner console (optional).** To monitor the site, also run
 [`supabase/migrations/20261225000000_installs.sql`](supabase/migrations/20261225000000_installs.sql)
-(anonymous install counting, no page tracking) and
+(anonymous install counting, no page tracking),
 [`supabase/migrations/20261226000000_admin_stats.sql`](supabase/migrations/20261226000000_admin_stats.sql)
-(in aggregate counts: accounts, installs, documents created). Then mark your own account as admin in Auth → Users
-(or with the SQL comment in that file) and sign in. The counts are numbers only, never anyone's document content.
+(aggregate counts: accounts, installs, documents created), and
+[`supabase/migrations/20261227000000_admin_users_notices.sql`](supabase/migrations/20261227000000_admin_users_notices.sql)
+(account list + time-windowed in-app notices). Then mark your own account as admin in Auth → Users
+(or with the SQL comment in the stats file), sign out and back in, and open the unlisted `/noaccess` page.
+Counts and the user list are owner-only; nobody's document content is ever shown.
 
 **How it behaves**
 
