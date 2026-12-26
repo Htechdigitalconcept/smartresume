@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { ApplicationsPage } from '@/features/applications/applications-page';
 import { PrivacyPage } from '@/features/privacy/privacy-page';
+import { TermsPage } from '@/features/terms/terms-page';
 import { wipeAllData } from '@/lib/storage/backup';
 
 beforeEach(async () => {
@@ -20,6 +21,13 @@ describe('store install UX', () => {
     expect(await screen.findByRole('heading', { name: 'Privacy' })).toBeTruthy();
     expect(screen.getByText(/Job Saver browser extension/)).toBeTruthy();
     expect(screen.getByText(/only when you click its Save button/)).toBeTruthy();
+  });
+
+  it('terms page states that the core tools are free', async () => {
+    render(createElement(MemoryRouter, null, createElement(TermsPage)));
+    expect(await screen.findByRole('heading', { name: 'Terms of Use' })).toBeTruthy();
+    expect(screen.getAllByText(/core tools are free/)).toHaveLength(2);
+    expect(screen.getByText(/Your content is yours/)).toBeTruthy();
   });
 
   it('save dialog leads with the extension download and simple steps', async () => {

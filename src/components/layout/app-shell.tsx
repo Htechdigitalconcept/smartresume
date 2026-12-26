@@ -297,6 +297,10 @@ export function AppShell() {
             Privacy
           </Link>
           {' · '}
+          <Link to="/terms" className="font-medium text-brand-700 hover:underline">
+            Terms
+          </Link>
+          {' · '}
           <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 hover:underline">
             Report a problem
           </a>

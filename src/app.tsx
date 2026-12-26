@@ -93,6 +93,7 @@ const router = createBrowserRouter(
             { path: '/resumes/:id/check', lazy: lazyPage(() => import('@/features/check/check-page'), (m) => m.CheckPage) },
             { path: '/settings', lazy: lazyPage(() => import('@/features/settings/settings-page'), (m) => m.SettingsPage) },
             { path: '/privacy', lazy: lazyPage(() => import('@/features/privacy/privacy-page'), (m) => m.PrivacyPage) },
+            { path: '/terms', lazy: lazyPage(() => import('@/features/terms/terms-page'), (m) => m.TermsPage) },
             { path: '/guide', lazy: lazyPage(() => import('@/features/guide/guide-page'), (m) => m.GuidePage) },
             { path: '*', element: <NotFound /> },
           ],

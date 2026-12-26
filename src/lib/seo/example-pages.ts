@@ -14,7 +14,7 @@ import { TEMPLATE_LIST } from '@/lib/templates/registry';
 export const DEFAULT_SITE_URL = 'https://smartresumes.vercel.app';
 
 /** Public pages worth indexing alongside the per-role example pages. */
-export const STATIC_PATHS = ['/', '/examples', '/templates', '/privacy', '/guide', '/paye'];
+export const STATIC_PATHS = ['/', '/examples', '/templates', '/privacy', '/terms', '/guide', '/paye'];
 
 const baseOf = (baseUrl: string) => baseUrl.replace(/\/+$/, '');
 
