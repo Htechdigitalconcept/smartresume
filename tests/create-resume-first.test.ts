@@ -6,6 +6,7 @@ import { createElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { CreateResumeFirst } from '@/features/dashboard/new-resume';
+import { TEMPLATE_IDS } from '@/lib/model/schema';
 import { NewLetterPage } from '@/features/letters/letters-page';
 import { FileText } from 'lucide-react';
 
@@ -29,7 +30,7 @@ describe('CreateResumeFirst empty state', () => {
     fireEvent.click(screen.getByRole('button', { name: /Create a resume/ }));
     await waitFor(() => expect(screen.getByText('New resume')).toBeTruthy());
     expect(screen.getByRole('button', { name: 'Create resume' })).toBeTruthy();
-    expect(screen.getAllByRole('radio')).toHaveLength(40);
+    expect(screen.getAllByRole('radio')).toHaveLength(TEMPLATE_IDS.length);
   });
 
   it('offers importing an existing CV for users who already have one', () => {

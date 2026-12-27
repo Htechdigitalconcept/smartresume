@@ -40,9 +40,9 @@ describe('template registry', () => {
       counts.set(template.category, (counts.get(template.category) ?? 0) + 1);
     }
     expect(Object.fromEntries(counts)).toEqual({
-      'Corporate & Classic': 15,
-      'Modern & Creative': 13,
-      'Minimal & Technical': 12,
+      'Corporate & Classic': 35,
+      'Modern & Creative': 33,
+      'Minimal & Technical': 32,
     });
   });
 

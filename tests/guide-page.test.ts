@@ -50,7 +50,7 @@ describe('guide page', () => {
     expect(screen.getByRole('heading', { name: /Free vs Premium/ })).toBeTruthy();
     expect(screen.getByText(/Resume builder & editor/)).toBeTruthy();
     expect(screen.getByText(/Test Sprint free sample question/)).toBeTruthy();
-    expect(screen.getByText(/All 40 template designs/)).toBeTruthy();
+    expect(screen.getByText(/All 100 template designs/)).toBeTruthy();
     expect(screen.getByText(/Full Test Sprint papers/)).toBeTruthy();
     expect(screen.getByText(/Strong bullets tagged Premium/)).toBeTruthy();
     // Exactly one gold Premium badge per Premium item — free items carry none.
