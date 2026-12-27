@@ -34,7 +34,7 @@ export function BuiltinOffer({ onEnabled, fallback }: { onEnabled?: () => void; 
     if (premiumGate(true)) return;
     try {
       await saveAiSettings({ ...(await loadAiSettings()), provider: 'builtin' });
-      toast.success('Free AI is on. You can change this in Settings.');
+      toast.success('Built-in AI is on. You can change this in Settings.');
       onEnabled?.();
     } catch (error) {
       toast.error(errorMessage(error));
@@ -44,10 +44,10 @@ export function BuiltinOffer({ onEnabled, fallback }: { onEnabled?: () => void; 
   return (
     <Callout
       tone="info"
-      title="Free AI is available"
+      title="Built-in AI is available"
       action={
         <Button size="sm" variant="primary" onClick={() => void enable()}>
-          Use free AI
+          Use built-in AI
         </Button>
       }
     >

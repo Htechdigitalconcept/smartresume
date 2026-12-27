@@ -310,7 +310,7 @@ describe('home route by sign-in state', () => {
     await renderHome(true);
     expect(await screen.findByRole('heading', { name: 'Welcome back, Ada' }, { timeout: 8000 })).toBeTruthy();
     expect(screen.getAllByText(/ada@example\.com/)).toHaveLength(2);
-    expect(screen.getByText(/Premium templates unlocked/)).toBeTruthy();
+    expect(screen.getByText(/Premium templates, Word downloads \+ built-in AI unlocked/)).toBeTruthy();
     expect(screen.getByText('Recent resumes')).toBeTruthy();
     expect(await screen.findByText('Ada CV')).toBeTruthy();
     expect(screen.queryByRole('heading', { level: 1, name: /Get past the software/ })).toBeNull();

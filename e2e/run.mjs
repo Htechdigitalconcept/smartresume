@@ -256,7 +256,7 @@ try {
     });
     await go(laptop, `/match?resume=${resumeId}`);
     await laptop.getByText(/sent to Google’s Gemini AI/).waitFor();
-    await laptop.getByRole('button', { name: 'Use free AI' }).click();
+    await laptop.getByRole('button', { name: 'Use built-in AI' }).click();
     await laptop.getByText(/are sent to Google’s Gemini AI/).waitFor();
     assert.deepEqual(sent, [], 'text was sent before the user asked for suggestions');
     await laptop.getByRole('button', { name: 'Review a tailored copy' }).click();

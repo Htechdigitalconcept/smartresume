@@ -73,12 +73,12 @@ export async function runBuiltin(
     });
   } catch (error) {
     if ((error as Error).name === 'AbortError') throw error;
-    if ((error as Error).name === 'TimeoutError') throw new AiError('network', 'The free AI took too long to answer. Try again.', { cause: error });
-    throw new AiError('network', 'Could not reach the free AI. Check your internet connection.', { cause: error });
+    if ((error as Error).name === 'TimeoutError') throw new AiError('network', 'The built-in AI took too long to answer. Try again.', { cause: error });
+    throw new AiError('network', 'Could not reach the built-in AI. Check your internet connection.', { cause: error });
   }
   const body = (await response.json().catch(() => null)) as { text?: string; error?: string; resetsAt?: string } | null;
   if (response.ok && body?.text) return body.text;
-  if (!body?.error) throw new AiError('not-found', 'The free AI is not available right now.');
+  if (!body?.error) throw new AiError('not-found', 'The built-in AI is not available right now.');
   if (response.status === 429) {
     const renews = body.resetsAt ? ` It renews at ${clockTime(body.resetsAt)}.` : '';
     throw new AiError('rate-limit', `${body.error}${renews} The rule-based assistant still works.`);
