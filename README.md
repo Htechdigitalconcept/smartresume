@@ -130,7 +130,9 @@ Without the two variables there is no sync and no account: nothing else changes.
 [`supabase/migrations/20261227000000_admin_users_notices.sql`](supabase/migrations/20261227000000_admin_users_notices.sql)
 (account list + time-windowed in-app notices) and
 [`supabase/migrations/20261228000000_reviews.sql`](supabase/migrations/20261228000000_reviews.sql)
-(signed-in users' star reviews, shown in a homepage carousel; the console can hide or delete them).
+(signed-in users' star reviews, shown in a homepage carousel; the console can hide or delete them) and
+[`supabase/migrations/20261229000000_admin_trends.sql`](supabase/migrations/20261229000000_admin_trends.sql)
+(trend charts for installs/documents, the review-prompt funnel, and the console's system-health checks).
 Signed-in users are asked once — right after their first successful PDF/Word download —
 with a dismissible "Enjoying SmartResume?" toast whose Rate-it button opens the review
 dialog; the ask is recorded in account metadata (`review_prompted_at`) so it never repeats

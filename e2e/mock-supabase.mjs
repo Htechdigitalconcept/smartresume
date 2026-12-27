@@ -155,6 +155,9 @@ export async function startMockSupabase() {
     return [405, { message: 'Unsupported method' }];
   }
 
+  // 2026-12-13..26 day series for the admin_stats mock reply.
+  const daySeries = (counts) => counts.map((count, i) => ({ day: `2026-12-${String(13 + i).padStart(2, '0')}`, count }));
+
   const server = createServer(async (req, res) => {
     const headers = {
       'access-control-allow-origin': '*',
@@ -189,6 +192,25 @@ export async function startMockSupabase() {
               : req.method === 'POST'
                 ? [201, Array.isArray(body) ? body : [body]]
                 : [204, undefined]
+          : url.pathname === '/rest/v1/rpc/admin_stats'
+            ? // Owner console aggregates (fixed week of 2026-12-13..26, like the unit fixtures).
+              [200, {
+                generated_at: '2026-12-26T10:00:00.000Z',
+                accounts: { total: 128, new_7d: 9, new_30d: 31 },
+                installs: { total: 402, signed_in: 177, accounts: 121, new_7d: 12, new_30d: 44, active_7d: 63, active_30d: 150 },
+                documents: { resumes: 310, jobs: 96, letters: 41, updated_7d: 58, updated_30d: 190 },
+                reviews: { total: 3, visible: 2, average: 4.5, prompted: 12, prompted_and_reviewed: 3 },
+                signups_14d: daySeries([0, 1, 0, 2, 0, 1, 3, 0, 2, 1, 4, 2, 3, 5]),
+                installs_14d: daySeries([1, 2, 1, 3, 2, 2, 4, 3, 2, 3, 5, 4, 3, 6]),
+                documents_updated_14d: daySeries([4, 6, 3, 8, 5, 7, 9, 6, 8, 7, 10, 8, 9, 12]),
+                top_referrers: [{ referrer_id: 'lagos-ads', installs: 17 }],
+              }]
+          : url.pathname === '/rest/v1/rpc/admin_users'
+            ? [200, [
+                { email: 'ada@example.com', created_at: '2026-12-20T09:00:00Z', last_sign_in_at: '2026-12-26T08:00:00Z', provider: 'google' },
+                { email: 'bola@example.com', created_at: '2026-11-01T09:00:00Z', last_sign_in_at: null, provider: 'email' },
+                { email: 'chidi@example.com', created_at: '2026-10-05T09:00:00Z', last_sign_in_at: '2026-10-20T09:00:00Z', provider: 'email' },
+              ]]
           : url.pathname === '/rest/v1/rpc/review_summary'
             ? [200, { count: 0, average: 0 }]
           : url.pathname === '/rest/v1/rpc/submit_review'
