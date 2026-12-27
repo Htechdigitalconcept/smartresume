@@ -70,6 +70,12 @@ export const INPUTS = {
     job: optionalJob,
   }),
   interview: z.object({ job, facts: text(6000) }),
+  draft: z.object({
+    answers: z
+      .array(z.object({ question: text(300), answer: text(800) }))
+      .min(1)
+      .max(8),
+  }),
   testprep: z.object({
     career: text(120),
     level: text(60),
@@ -97,6 +103,7 @@ export const MAX_OUTPUT_TOKENS: Record<TaskKind, number> = {
   letter: 1200,
   coach: 900,
   interview: 2200,
+  draft: 1800,
   testprep: 3000,
 };
 
@@ -200,6 +207,17 @@ Person's facts:
 ${i.facts}
 
 JSON shape: {"questions": [{"question": "...", "why": "...", "points": ["..."]}]}`,
+  }),
+
+  draft: (i) => ({
+    system: RULES,
+    prompt: `A person answered short intake questions to draft their first resume. Turn their answers into a complete first draft using ONLY what they stated. Extract contact details exactly as given; leave fields empty rather than guessing. The headline is the role they said they are aiming for. The summary is 40-70 words, no first person. Experience bullets start with strong action verbs, stay under 30 words, and keep only their numbers and facts. If they described duties but no employer or title, use the target role as the title and leave the organisation empty.
+If an answer is empty or "(skipped)", treat that part as unknown.
+
+Their answers:
+${i.answers.map((a) => `Q: ${a.question}\nA: ${a.answer || '(skipped)'}`).join('\n')}
+
+JSON shape: {"fullName": "...", "headline": "...", "email": "...", "phone": "...", "location": "...", "summary": "...", "experience": [{"title": "...", "organization": "...", "location": "...", "bullets": ["..."]}], "skills": [{"name": "...", "skills": ["..."]}], "education": [{"degree": "...", "field": "...", "school": "...", "location": "...", "grade": "..."}]}`,
   }),
 
   testprep: (i) => {

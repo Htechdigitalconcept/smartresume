@@ -1,4 +1,4 @@
-import { Plus, type LucideIcon } from 'lucide-react';
+import { Mic, Plus, type LucideIcon } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -14,6 +14,7 @@ import { loadPreferences } from '@/lib/storage/settings';
 import { designForTemplate, TEMPLATES } from '@/lib/templates/registry';
 import { errorMessage } from '@/lib/utils';
 import { TemplatePicker } from '../editor/design-panel';
+import { ConversationDraftDialog } from '../ai/conversation-draft';
 import { LEVEL_LABELS } from '../editor/target-form';
 
 export function sectionsFor(level: CareerLevel | '', templateId: TemplateId): SectionType[] {
@@ -94,6 +95,7 @@ function NewResumeForm({ template }: { template: TemplateId }) {
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', role: '', level: '' as CareerLevel | '', templateId: template });
   const [busy, setBusy] = useState(false);
+  const [draftOpen, setDraftOpen] = useState(false);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -108,7 +110,17 @@ function NewResumeForm({ template }: { template: TemplateId }) {
   };
 
   return (
+    <>
     <form onSubmit={(e) => void submit(e)} className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-brand-100 bg-brand-50/60 px-3.5 py-3">
+        <div className="min-w-48 flex-1">
+          <p className="text-sm font-medium text-slate-900">Prefer to talk it through?</p>
+          <p className="text-[13px] text-slate-600">Answer a few questions by voice or typing — we’ll draft your first CV for you to review.</p>
+        </div>
+        <Button type="button" variant="secondary" onClick={() => setDraftOpen(true)}>
+          <Mic className="h-4 w-4" /> Draft by conversation
+        </Button>
+      </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <TextField label="Target job title (optional)" value={form.role} onValue={(role) => setForm({ ...form, role })} placeholder="e.g. Accountant" autoFocus />
         <Field label="Career level (optional)">
@@ -135,5 +147,12 @@ function NewResumeForm({ template }: { template: TemplateId }) {
         </Button>
       </div>
     </form>
+    <ConversationDraftDialog
+      open={draftOpen}
+      onOpenChange={setDraftOpen}
+      templateId={form.templateId}
+      onCreated={(resume) => void navigate(`/resumes/${resume.id}`)}
+    />
+    </>
   );
 }

@@ -8,6 +8,7 @@ import { nyscLine } from '@/lib/model/nysc';
 import { allSkills, experienceItems, experienceMonths, sectionsOfType, summaryText } from '@/lib/model/query';
 import type { CareerLevel, JobPosting, LetterTone, Resume } from '@/lib/model/schema';
 import { runBuiltin } from './builtin';
+import { draftDataSchema, type DraftData } from './draft';
 import { extractJson } from './json';
 import {
   buildPrompt,
@@ -186,6 +187,11 @@ export function coachTask(input: {
       skills: z.array(z.string()).default([]),
     }),
   );
+}
+
+/** First-draft resume from conversation answers (the "draft by conversation" flow). */
+export function draftTask(answers: CoachAnswer[]): AiTask<DraftData> {
+  return createTask('draft', { answers: answers.slice(0, 8) }, draftDataSchema);
 }
 
 export function interviewTask(resume: Resume, job: JobPosting): AiTask<{ questions: { question: string; why: string; points: string[] }[] }> {
