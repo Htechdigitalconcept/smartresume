@@ -5,6 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Callout, Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Field, Input, Select, Switch } from '@/components/ui/form';
 import { useBuiltinStatus } from '@/features/ai/use-ai';
+import { usePremiumGate } from '@/hooks/use-premium-gate';
+import { useSync } from '@/hooks/use-sync';
+import { isLockedPremium } from '@/lib/templates/registry';
 import { clockTime, SERVICES } from '@/lib/ai/builtin';
 import { AiError, listModels, PROVIDER_IDS, PROVIDERS, type ProviderId } from '@/lib/ai/providers';
 import { configFor, saveAiSettings, type AiSettings } from '@/lib/ai/settings';
@@ -17,6 +20,11 @@ export function AiSettingsCard({ initial }: { initial: AiSettings }) {
   const [models, setModels] = useState<string[] | null>(null);
   const [testError, setTestError] = useState('');
   const builtin = useBuiltinStatus();
+  const sync = useSync();
+  const builtinLocked = isLockedPremium(true, sync.enabled, sync.email);
+  const premiumGate = usePremiumGate({
+    message: 'Built-in AI is a Premium perk — free with a free sign-in while Premium launches. Bringing your own API key stays free.',
+  });
 
   const id = settings.provider === 'none' ? null : settings.provider;
   const info = id ? PROVIDERS[id] : null;
@@ -71,9 +79,11 @@ export function AiSettingsCard({ initial }: { initial: AiSettings }) {
               {...a11y}
               value={settings.provider}
               onChange={(e) => {
+                const provider = e.target.value as AiSettings['provider'];
+                if (provider === 'builtin' && premiumGate(true)) return;
                 setModels(null);
                 setTestError('');
-                persist({ ...settings, provider: e.target.value as AiSettings['provider'] });
+                persist({ ...settings, provider });
               }}
             >
               <option value="none">Built-in rules only (no AI)</option>
@@ -85,6 +95,11 @@ export function AiSettingsCard({ initial }: { initial: AiSettings }) {
             </Select>
           )}
         </Field>
+        {builtinLocked && (
+          <p className="text-xs text-slate-500">
+            The hosted built-in AI is Premium — free with a free sign-in while Premium launches. Bringing your own API key stays free.
+          </p>
+        )}
 
         {info && (
           <Callout tone="info" title="Cost and privacy">

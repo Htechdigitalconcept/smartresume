@@ -21,8 +21,18 @@ describe('template registry', () => {
     }
   });
 
-  it('marks every template premium', () => {
-    expect(TEMPLATE_LIST.every((template) => template.premium === true)).toBe(true);
+  it('keeps a free starter set of two templates per category', () => {
+    const starters = TEMPLATE_LIST.filter((template) => !template.premium);
+    expect(starters).toHaveLength(12);
+    expect(starters.every((template) => template.starter === true)).toBe(true);
+    expect(TEMPLATE_LIST.filter((template) => template.premium)).toHaveLength(TEMPLATE_LIST.length - 12);
+    const perCategory = new Map<string, number>();
+    for (const template of starters) {
+      perCategory.set(template.category, (perCategory.get(template.category) ?? 0) + 1);
+    }
+    for (const category of TEMPLATE_CATEGORIES) {
+      expect(perCategory.get(category)).toBe(2);
+    }
   });
 
   it('gives every template a distinct design', () => {

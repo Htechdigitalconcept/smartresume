@@ -55,6 +55,7 @@ const ICONS: Record<SectionId, LucideIcon> = {
 const FIRST_SECTION_ID = GUIDE_SECTIONS[0]?.id ?? null;
 
 const premiumTemplateCount = TEMPLATE_LIST.filter((template) => template.premium).length;
+const starterCount = TEMPLATE_LIST.filter((template) => !template.premium).length;
 
 /** Everything in the core toolkit that needs no sign-in and carries no Premium badge. */
 const FREE_FEATURES = [
@@ -67,9 +68,10 @@ const FREE_FEATURES = [
   'Bullet Bank & Library tools — save, search, copy, insert',
   'Application tracker, contacts, follow-up messages & Apply Kit',
   'Nigerian PAYE checker; Job Saver browser extension',
-  'Downloads (PDF/Word/text), share links, backup/restore & offline use',
+  'Downloads (PDF/text), share links, backup/restore & offline use',
   'Free account & cloud sync',
-  'Optional AI (BYOK, built-in or local) with rule-based fallbacks',
+  'Optional AI — your own API key (BYOK) or the offline rule-based assistant',
+  `${starterCount} starter template designs (of ${TEMPLATE_LIST.length}) — free for everyone, no sign-in needed`,
   'Test Sprint free sample question',
 ];
 
@@ -78,9 +80,10 @@ const PREMIUM_FEATURES = [
   premiumTemplateCount === TEMPLATE_LIST.length
     ? `All ${TEMPLATE_LIST.length} template designs`
     : `${premiumTemplateCount} premium template designs (of ${TEMPLATE_LIST.length})`,
-  'Full Test Sprint papers — career-specific Guess & check and timed mocks',
+  'Word (.docx) downloads',
+  'Hosted built-in AI — proofreading, writing help and coaching',
   'Drafting a first CV by conversation (voice or typing)',
-  'Strong bullets tagged Premium in Bullet Bank & Bullet Library',
+  'Full Test Sprint papers — career-specific Guess & check and timed mocks',
 ];
 
 export function GuidePage() {

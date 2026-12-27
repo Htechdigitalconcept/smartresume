@@ -10,6 +10,8 @@ import { DashboardPage, HomePage } from '@/features/dashboard/dashboard-page';
 import { TemplatePicker } from '@/features/editor/design-panel';
 import { SyncCard } from '@/features/settings/sync-card';
 import { TemplatesPage } from '@/features/templates/templates-page';
+import { ExportMenu, resumeExport } from '@/features/export/export-menu';
+import { createSampleResume } from '@/lib/model/sample';
 import { resumeSchema } from '@/lib/model/schema';
 import { database, destroyDatabase } from '@/lib/storage/db';
 import { isLockedPremium } from '@/lib/templates/registry';
@@ -47,6 +49,11 @@ vi.mock('@/lib/sync/controller', () => ({
   deleteCloudCopy: vi.fn(async (): Promise<void> => {}),
 }));
 
+const toastWarning = vi.hoisted(() => vi.fn());
+vi.mock('sonner', () => ({
+  toast: { warning: toastWarning, success: vi.fn(), error: vi.fn(), info: vi.fn(), message: vi.fn() },
+}));
+
 const CLOUD_COUNTS = { resume: 3, job: 2, letter: 1 };
 vi.mock('@/lib/sync/supabase', () => ({
   supabase: () => ({
@@ -70,6 +77,7 @@ const withProviders = (element: ReturnType<typeof createElement>, path = '/') =>
   );
 
 beforeEach(() => {
+  toastWarning.mockClear();
   syncState.email = null;
   syncState.name = null;
   syncState.avatarUrl = null;
@@ -121,9 +129,9 @@ describe('premium gate in the template picker', () => {
     renderPicker(onSelect);
     fireEvent.click(await screen.findByRole('radio', { name: /Onyx/ }));
     expect(onSelect).not.toHaveBeenCalled();
-    // Every template is Premium now — even the default is gated while signed out.
+    // Starter templates are free for everyone — selectable even signed out.
     fireEvent.click(await screen.findByRole('radio', { name: /Modern Professional/ }));
-    expect(onSelect).not.toHaveBeenCalled();
+    expect(onSelect).toHaveBeenCalledWith('modern');
 
     cleanup();
     syncState.email = 'ada@example.com';
@@ -146,6 +154,13 @@ describe('premium gate on the templates page', () => {
     expect(button).toBeTruthy();
     fireEvent.click(useTemplateButtonFor('Onyx')!);
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('lets a signed-out visitor use a free starter template without signing in', async () => {
+    render(withProviders(createElement(TemplatesPage), '/templates'));
+    expect(await screen.findByRole('heading', { name: 'Modern Professional' })).toBeTruthy();
+    fireEvent.click(useTemplateButtonFor('Modern Professional')!);
+    expect(await screen.findByRole('dialog')).toBeTruthy();
   });
 
   it('opens the creator for a premium template once signed in', async () => {
@@ -384,5 +399,30 @@ describe('new-member welcome', () => {
     renderHome();
     expect(await screen.findByRole('heading', { name: 'Welcome to SmartResume' }, { timeout: 8000 })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+  });
+});
+
+describe('Word download gate', () => {
+  it('blocks DOCX downloads while signed out with a Premium explanation', async () => {
+    const source = resumeExport(createSampleResume('modern'));
+    render(withProviders(createElement(ExportMenu, { source }), '/templates'));
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Download' }));
+    const wordItem = await screen.findByRole('menuitem', { name: /Word/ });
+    fireEvent.click(wordItem);
+    expect(toastWarning).toHaveBeenCalledWith(
+      expect.stringContaining('Word (.docx) downloads are Premium'),
+      expect.objectContaining({ action: expect.objectContaining({ label: 'Sign in' }) }),
+    );
+  });
+
+  it('allows DOCX downloads once signed in (free while Premium launches)', async () => {
+    syncState.email = 'ada@example.com';
+    const source = resumeExport(createSampleResume('modern'));
+    render(withProviders(createElement(ExportMenu, { source }), '/templates'));
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Download' }));
+    const wordItem = await screen.findByRole('menuitem', { name: /Word/ });
+    fireEvent.click(wordItem);
+    // Not gated: no Premium warning toast.
+    expect(toastWarning).not.toHaveBeenCalledWith(expect.stringContaining('Word (.docx) downloads are Premium'), expect.anything());
   });
 });

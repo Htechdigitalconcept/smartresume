@@ -2,6 +2,8 @@ import { ChevronDown, Download, FileText, FileType2, Printer } from 'lucide-reac
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button, type ButtonProps } from '@/components/ui/button';
+import { PremiumBadge } from '@/components/ui/card';
+import { usePremiumGate } from '@/hooks/use-premium-gate';
 import { Dropdown, MenuItem, MenuLabel } from '@/components/ui/overlay';
 import { dueForShareNudge, recordShareNudge, shareInvite } from '@/lib/analytics/install';
 import { downloadBytes, exportDocument, exportFileName, MIME, type ExportFormat } from '@/lib/export';
@@ -114,6 +116,7 @@ async function print(source: Exportable) {
 
 export function ExportMenu({ source, size = 'sm', variant = 'primary' }: { source: Exportable; size?: ButtonProps['size']; variant?: ButtonProps['variant'] }) {
   const [busy, setBusy] = useState(false);
+  const premiumGate = usePremiumGate({ message: 'Word (.docx) downloads are Premium — free with a free sign-in while Premium launches. PDF downloads stay free.' });
 
   const run = async (task: () => Promise<void>) => {
     setBusy(true);
@@ -140,8 +143,12 @@ export function ExportMenu({ source, size = 'sm', variant = 'primary' }: { sourc
       <MenuItem onSelect={() => void run(() => download(source, 'pdf'))}>
         <FileType2 /> PDF · structured data (best for applications)
       </MenuItem>
-      <MenuItem onSelect={() => void run(() => download(source, 'docx'))}>
-        <FileText /> Word (DOCX)
+      <MenuItem
+        onSelect={() => {
+          if (!premiumGate(true)) void run(() => download(source, 'docx'));
+        }}
+      >
+        <FileText /> Word (DOCX) <PremiumBadge />
       </MenuItem>
       <MenuItem onSelect={() => void run(() => download(source, 'txt'))}>
         <FileText /> Plain text

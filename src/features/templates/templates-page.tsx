@@ -31,6 +31,8 @@ export function TemplatesPage() {
     [resumes],
   );
 
+  const starterCount = TEMPLATE_LIST.filter((t) => !t.premium).length;
+
   const counts = useMemo(() => {
     const map = new Map<string, number>([
       ['For you', recommendations.templates.length],
@@ -79,7 +81,7 @@ export function TemplatesPage() {
     <>
       <PageHeader
         title="Templates"
-        description={`${TEMPLATE_LIST.length} single-column templates with real, selectable text — the safest structure for applicant tracking systems. Switch any time without retyping. Every design is Premium (gold sparkle badge) — free with a free sign-in while Premium launches.`}
+        description={`${TEMPLATE_LIST.length} single-column templates with real, selectable text — the safest structure for applicant tracking systems. Switch any time without retyping. ${starterCount} starter designs are free for everyone, no sign-in needed. The rest are Premium (gold sparkle badge) — free with a free sign-in while Premium launches.`}
       />
       <div ref={topRef}>
         <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="Template category">
