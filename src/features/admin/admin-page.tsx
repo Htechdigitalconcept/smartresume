@@ -1,9 +1,8 @@
-import { BarChart3, Check, CheckCircle2, Clock, Download, Eye, EyeOff, History, Inbox, Lock, LogIn, Megaphone, PauseCircle, PlayCircle, RefreshCw, Send, Star, Trash2, TrendingUp, Users, XCircle } from 'lucide-react';
+import { BarChart3, Check, CheckCircle2, Clock, Download, Eye, EyeOff, History, Inbox, Lock, Megaphone, PauseCircle, PlayCircle, RefreshCw, Send, Star, Trash2, TrendingUp, Users, XCircle } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Badge, Callout, Card, PageHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/form';
-import { useAuthDialog } from '@/features/auth/auth-dialog';
 import { useSync } from '@/hooks/use-sync';
 import {
   createNotice,
@@ -44,11 +43,23 @@ const dayLabel = (day: string) => {
 /**
  * Owner console (kept at an unlisted address): activity counts, the account
  * list, and scheduled in-app notices. Document content is never shown.
- * Signed-out and non-admin visitors just see an access notice.
+ * Unverified visitors see only a generic "No access found." — nothing
+ * about this page's purpose, the account, or how access works.
  */
+function NoAccessFound() {
+  return (
+    <Card className="p-8 sm:p-10">
+      <div className="mx-auto max-w-md text-center">
+        <Lock className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden />
+        <h1 className="mt-3 text-lg font-semibold">No access found.</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Nothing is available here.</p>
+      </div>
+    </Card>
+  );
+}
+
 export function AdminPage() {
   const { email } = useSync();
-  const auth = useAuthDialog();
   // Keyed by the account they were fetched for, so switching accounts never
   // flashes another account's numbers (and no effect-time state resets).
   const [loaded, setLoaded] = useState<{ email: string; result: AdminStatsResult } | null>(null);
@@ -62,31 +73,28 @@ export function AdminPage() {
   useEffect(() => {
     if (!email) return;
     let cancelled = false;
-    void fetchAdminStats().then((result) => {
-      if (!cancelled) setLoaded({ email, result });
-    });
-    void fetchAdminUsers().then((result) => {
-      if (!cancelled) setUsersLoaded({ email, result });
-    });
-    void fetchAdminNotices().then((result) => {
-      if (!cancelled) {
-        setNoticesLoaded(result.status === 'ok' ? { email, notices: result.notices, error: null } : { email, notices: null, error: result.message });
+    void fetchAdminStats().then(async (result) => {
+      if (cancelled) return;
+      setLoaded({ email, result });
+      if (result.status === 'error') {
+        // Details stay in the owner's console log, never on the page itself.
+        console.error('Owner console: stats unavailable', result.message);
       }
-    });
-    void fetchAdminReviews().then((result) => {
-      if (!cancelled) {
-        setReviewsLoaded(result.status === 'ok' ? { email, reviews: result.reviews, error: null } : { email, reviews: null, error: result.message });
-      }
-    });
-    void fetchSupportMessages().then((result) => {
-      if (!cancelled) {
-        setSupportLoaded(result.status === 'ok' ? { email, messages: result.messages, error: null } : { email, messages: null, error: result.message });
-      }
-    });
-    void fetchAuditEntries().then((result) => {
-      if (!cancelled) {
-        setAuditLoaded(result.status === 'ok' ? { email, entries: result.entries, error: null } : { email, entries: null, error: result.message });
-      }
+      // Only a verified owner session fetches the rest — everyone else stops here.
+      if (result.status !== 'ok') return;
+      const [users, notices, reviews, support, audit] = await Promise.all([
+        fetchAdminUsers(),
+        fetchAdminNotices(),
+        fetchAdminReviews(),
+        fetchSupportMessages(),
+        fetchAuditEntries(),
+      ]);
+      if (cancelled) return;
+      setUsersLoaded({ email, result: users });
+      setNoticesLoaded(notices.status === 'ok' ? { email, notices: notices.notices, error: null } : { email, notices: null, error: notices.message });
+      setReviewsLoaded(reviews.status === 'ok' ? { email, reviews: reviews.reviews, error: null } : { email, reviews: null, error: reviews.message });
+      setSupportLoaded(support.status === 'ok' ? { email, messages: support.messages, error: null } : { email, messages: null, error: support.message });
+      setAuditLoaded(audit.status === 'ok' ? { email, entries: audit.entries, error: null } : { email, entries: null, error: audit.message });
     });
     return () => {
       cancelled = true;
@@ -134,40 +142,25 @@ export function AdminPage() {
     setRefreshing(false);
   };
 
+  // Every unverified state — signed out, still loading, signed in without
+  // the owner role, or a failed check — gets the same flat response: no
+  // title, no account details, no hints about what lives here or how in.
+  if (!email || result === null || result.status !== 'ok') {
+    return (
+      <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
+        <NoAccessFound />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
       <PageHeader
         title="Noaccess"
         description="Owner console: activity counts, your users, and notices shown inside the app. Nobody's documents are ever shown here."
-        actions={email ? <Badge tone="amber">Owner</Badge> : undefined}
+        actions={<Badge tone="amber">Owner</Badge>}
       />
-
-      {!email ? (
-        <Card className="p-6 sm:p-8">
-          <div className="mx-auto max-w-md text-center">
-            <Lock className="mx-auto h-8 w-8 text-muted-foreground" />
-            <h2 className="mt-3 text-lg font-semibold">Sign in to continue</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              This page is for the site owner. Sign in with the admin account to see activity counts.
-            </p>
-            <Button className="mt-4" onClick={() => auth?.openAuth('signin')}>
-              <LogIn className="h-4 w-4" /> Sign in
-            </Button>
-          </div>
-        </Card>
-      ) : result === null ? (
-        <Card className="p-8 text-center text-sm text-muted-foreground">Loading activity…</Card>
-      ) : result.status === 'not-admin' ? (
-        <Callout tone="warning">
-          <strong>Admin access required.</strong> Signed in as {email}, but this account is not marked as an admin.
-          Ask the site owner to mark it (see the admin migration in the repo), then refresh.
-        </Callout>
-      ) : result.status === 'error' ? (
-        <Callout tone="error">
-          <strong>Couldn’t load activity.</strong> {result.message}
-        </Callout>
-      ) : (
-        <>
+      <>
           <div className="mb-4 flex items-center justify-between gap-3">
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Clock className="h-3.5 w-3.5" />
@@ -277,8 +270,7 @@ export function AdminPage() {
             </p>
             <AuditPanel entries={auditState?.entries ?? null} error={auditState?.error ?? null} />
           </Card>
-        </>
-      )}
+      </>
     </div>
   );
 }
