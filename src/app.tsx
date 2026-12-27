@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState, Spinner } from '@/components/ui/card';
 import { DialogProvider } from '@/components/ui/confirm';
 import { DashboardPage, HomePage } from '@/features/dashboard/dashboard-page';
+import { ReviewPromptHost } from '@/features/reviews/review-prompt';
 
 /** Loads a page on demand to keep the first load small on slow connections. */
 const lazyPage =
@@ -114,6 +115,7 @@ export function App() {
   return (
     <DialogProvider>
       <RouterProvider router={router} />
+      <ReviewPromptHost />
       <Toaster position="bottom-center" richColors closeButton />
     </DialogProvider>
   );

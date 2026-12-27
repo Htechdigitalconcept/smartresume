@@ -131,6 +131,10 @@ Without the two variables there is no sync and no account: nothing else changes.
 (account list + time-windowed in-app notices) and
 [`supabase/migrations/20261228000000_reviews.sql`](supabase/migrations/20261228000000_reviews.sql)
 (signed-in users' star reviews, shown in a homepage carousel; the console can hide or delete them).
+Signed-in users are asked once — right after their first successful PDF/Word download —
+with a dismissible "Enjoying SmartResume?" toast whose Rate-it button opens the review
+dialog; the ask is recorded in account metadata (`review_prompted_at`) so it never repeats
+on any device, and anyone who already reviewed is never prompted.
 Then mark your own account as admin in Auth → Users
 (or with the SQL comment in the stats file), sign out and back in, and open the unlisted `/noaccess` page.
 Counts and the user list are owner-only; nobody's document content is ever shown.

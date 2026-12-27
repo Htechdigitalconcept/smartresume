@@ -5,6 +5,14 @@ import { Button, type ButtonProps } from '@/components/ui/button';
 import { Dropdown, MenuItem, MenuLabel } from '@/components/ui/overlay';
 import { dueForShareNudge, recordShareNudge, shareInvite } from '@/lib/analytics/install';
 import { downloadBytes, exportDocument, exportFileName, MIME, type ExportFormat } from '@/lib/export';
+import {
+  OPEN_REVIEW_PROMPT_EVENT,
+  fetchMyReview,
+  rememberReviewPrompt,
+  reviewPromptDue,
+  reviewPromptSeenLocally,
+} from '@/lib/reviews';
+import { getSyncState, markReviewPrompted } from '@/lib/sync/controller';
 import type { DesignSettings, Resume } from '@/lib/model/schema';
 import { logActivity } from '@/lib/storage/repo';
 import { buildDocument, type DocumentModel } from '@/lib/templates/document';
@@ -37,7 +45,48 @@ export async function download(source: Exportable, format: ExportFormat) {
   downloadBytes(bytes, source.fileName(format), MIME[format]);
   await logActivity('export', `${source.activity} as ${format.toUpperCase()}`, source.resumeId);
   if (source.warnings?.length) toast.warning(`Downloaded, but it is missing ${source.warnings.join(' and ')}.`);
-  else void nudgeAfterDownload();
+  else if (!(await reviewPromptAfterDownload(format))) void nudgeAfterDownload();
+}
+
+/**
+ * The value moment: a signed-in user's first PDF/Word download. Asks once per
+ * account (see `reviewPromptDue`) — and when it fires it takes the place of the
+ * share nudge, so a download never stacks two asks. Never throws. Returns
+ * whether the prompt was shown.
+ */
+async function reviewPromptAfterDownload(format: ExportFormat): Promise<boolean> {
+  try {
+    const sync = getSyncState();
+    const base = {
+      email: sync.email,
+      enabled: sync.enabled,
+      reviewPromptedAt: sync.reviewPromptedAt,
+      promptedLocally: reviewPromptSeenLocally(sync.email),
+      format,
+    };
+    if (!reviewPromptDue({ ...base, alreadyReviewed: false })) return false;
+    const own = await fetchMyReview();
+    if (own) {
+      // Already reviewed (maybe on another device): suppress here too, quietly.
+      rememberReviewPrompt(sync.email);
+      return false;
+    }
+    rememberReviewPrompt(sync.email);
+    void markReviewPrompted().catch(() => undefined);
+    toast.success('Enjoying SmartResume?', {
+      description: 'Your download is ready. A quick rating helps other job hunters find us.',
+      duration: 10_000,
+      action: {
+        label: 'Rate it',
+        onClick: () => {
+          if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(OPEN_REVIEW_PROMPT_EVENT));
+        },
+      },
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** A gentle "tell a friend" after a download — welcome back at most weekly, never nagging. */

@@ -70,6 +70,63 @@ export async function submitReview(rating: number, message: string): Promise<Sub
   return { status: 'ok', review: data as Review };
 }
 
+/**
+ * The one-time "enjoying SmartResume?" prompt, shown after a signed-in user's
+ * first successful PDF/Word download. Account metadata (`review_prompted_at`,
+ * read via the sync controller) makes it once per account on every device; a
+ * per-device flag hides it instantly, before that metadata round-trip lands.
+ */
+export const OPEN_REVIEW_PROMPT_EVENT = 'smartresume:open-review-prompt';
+
+const reviewPromptKey = (email: string) => `smartresume:review-prompt-seen:${email.trim().toLowerCase()}`;
+
+/** Whether this device has already shown (or suppressed) the prompt for this account. */
+export function reviewPromptSeenLocally(email: string | null): boolean {
+  if (!email) return false;
+  try {
+    return localStorage.getItem(reviewPromptKey(email)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Remember on this device that the prompt was shown (or is unnecessary) for this account. */
+export function rememberReviewPrompt(email: string | null): void {
+  if (!email) return;
+  try {
+    localStorage.setItem(reviewPromptKey(email), '1');
+  } catch {
+    // Private mode: the account flag still suppresses the prompt.
+  }
+}
+
+export interface ReviewPromptInputs {
+  /** The signed-in account's email, or null when signed out. */
+  email: string | null;
+  /** Whether accounts/sync are configured for this site. */
+  enabled: boolean;
+  /** When this account was last shown the prompt (account metadata ISO), if ever. */
+  reviewPromptedAt: string | null;
+  /** Whether this device already showed/suppressed the prompt for this account. */
+  promptedLocally: boolean;
+  /** Whether the account already has a review of its own. */
+  alreadyReviewed: boolean;
+  /** The download format that just succeeded. */
+  format: string;
+}
+
+/**
+ * Decides whether the post-download toast fires: signed-in only, PDF/Word
+ * downloads only (plain text and print don't count as the value moment), never
+ * twice for one account, and never for someone who already reviewed.
+ */
+export function reviewPromptDue(inputs: ReviewPromptInputs): boolean {
+  if (!inputs.enabled || !inputs.email) return false;
+  if (inputs.format !== 'pdf' && inputs.format !== 'docx') return false;
+  if (inputs.reviewPromptedAt || inputs.promptedLocally || inputs.alreadyReviewed) return false;
+  return true;
+}
+
 /** The signed-in user's own review, if they have written one. */
 export async function fetchMyReview(): Promise<Review | null> {
   if (!syncConfig || offline()) return null;
