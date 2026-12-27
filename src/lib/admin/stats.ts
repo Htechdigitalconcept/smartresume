@@ -51,13 +51,25 @@ export interface AdminStats {
   reviews?: AdminReviewStats;
 }
 
-/** The owner-console user list as CSV (email, provider, joined, last sign-in). */
+/** The owner-console user list as CSV (identity + counts-only activity). */
 export function buildUsersCsv(users: AdminUser[]): string {
   const esc = (value: string) => `"${value.replace(/"/g, '""')}"`;
   const rows = users.map((u) =>
-    [u.email, u.provider ?? '', u.created_at, u.last_sign_in_at ?? ''].map(esc).join(','),
+    [
+      u.email,
+      u.provider ?? '',
+      u.created_at,
+      u.last_sign_in_at ?? '',
+      u.resumes === undefined ? '' : String(u.resumes),
+      u.jobs === undefined ? '' : String(u.jobs),
+      u.letters === undefined ? '' : String(u.letters),
+      u.reviewed ? 'yes' : 'no',
+      u.onboarded ? 'yes' : 'no',
+    ]
+      .map(esc)
+      .join(','),
   );
-  return ['email,provider,joined,last_sign_in_at', ...rows].join('\n');
+  return ['email,provider,joined,last_sign_in_at,resumes,jobs,letters,reviewed,onboarded', ...rows].join('\n');
 }
 
 export type AdminStatsResult =
@@ -70,6 +82,12 @@ export interface AdminUser {
   created_at: string;
   last_sign_in_at: string | null;
   provider: string | null;
+  /** Counts-only activity from the Phase-2 RPC; absent on older versions. */
+  resumes?: number;
+  jobs?: number;
+  letters?: number;
+  reviewed?: boolean;
+  onboarded?: boolean;
 }
 
 export type AdminUsersResult =

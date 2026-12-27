@@ -29,6 +29,7 @@ import { loadPreferences, savePreferences, type Preferences } from '@/lib/storag
 import { signOut } from '@/lib/sync/controller';
 import { cn, debounce, errorMessage, plural, SUPPORT_URL } from '@/lib/utils';
 import { ProfileForm } from '../editor/profile-form';
+import { SupportForm } from '../support/support-form';
 import { AiSettingsCard } from './ai-settings';
 import { SyncCard } from './sync-card';
 
@@ -396,6 +397,7 @@ function PrivacyCard() {
 }
 
 function HelpCard() {
+  const sync = useSync();
   return (
     <Card>
       <CardHeader icon={LifeBuoy} title="Help & support" description="Stuck with something? Start with the guide, or tell us what broke." />
@@ -414,6 +416,7 @@ function HelpCard() {
           The problem tracker is public, so please describe the issue without pasting your CV or personal details into
           it. Your files never leave this device unless you export, share or sync them yourself.
         </p>
+        <SupportForm defaultName={sync.name ?? sync.email?.split('@')[0] ?? ''} defaultEmail={sync.email ?? ''} />
       </CardBody>
     </Card>
   );
