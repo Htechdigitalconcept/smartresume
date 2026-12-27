@@ -16,17 +16,17 @@ const renderPage = () =>
 const startButtons = () => screen.getAllByRole('button', { name: 'Use this template' });
 
 describe('template gallery categories', () => {
-  it('lists all 40 templates by default', () => {
+  it('lists every template by default', () => {
     renderPage();
     expect(startButtons()).toHaveLength(TEMPLATE_LIST.length);
-    expect(screen.getByText(/All 40 templates/)).toBeTruthy();
+    expect(screen.getByText(new RegExp(`All ${TEMPLATE_LIST.length} templates`))).toBeTruthy();
   });
 
   it('filters to the templates of the chosen category', () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: /Minimal & Technical/ }));
     const expected = TEMPLATE_LIST.filter((t) => t.category === 'Minimal & Technical').length;
-    expect(expected).toBe(12);
+    expect(expected).toBe(32);
     expect(startButtons()).toHaveLength(expected);
     expect(screen.queryByText(/Onyx/)).toBeTruthy();
     expect(screen.queryByText(/Academic Serif/)).toBeNull();
@@ -35,7 +35,7 @@ describe('template gallery categories', () => {
   it('switches back to every template with the All filter', () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: /Corporate & Classic/ }));
-    expect(startButtons()).toHaveLength(15);
+    expect(startButtons()).toHaveLength(35);
     fireEvent.click(screen.getByRole('button', { name: /All templates/ }));
     expect(startButtons()).toHaveLength(TEMPLATE_LIST.length);
   });

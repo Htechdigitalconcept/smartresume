@@ -196,7 +196,7 @@ export function WelcomeDashboard({ onCreate, onSample }: { onCreate: () => void;
                       1. Pick a starting look <span className="font-normal text-slate-500">(go on — tap one!)</span>
                     </p>
                     <p className="mt-1 text-sm text-slate-600">
-                      40 ATS-safe templates, switchable any time without touching your words. Premium designs are
+                      {TEMPLATE_LIST.length} ATS-safe templates, switchable any time without touching your words. Premium designs are
                       unlocked on your account too.
                     </p>
                     <div className="mt-3 flex flex-wrap gap-3">
