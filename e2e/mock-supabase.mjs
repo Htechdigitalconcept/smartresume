@@ -182,7 +182,18 @@ export async function startMockSupabase() {
               : req.method === 'POST'
                 ? [201, Array.isArray(body) ? body : [body]]
                 : [204, undefined]
-            : url.pathname === '/rest/v1/documents'
+            : url.pathname === '/rest/v1/reviews'
+            ? // User reviews: none exist in tests, so the homepage carousel stays hidden.
+              req.method === 'GET'
+              ? [200, []]
+              : req.method === 'POST'
+                ? [201, Array.isArray(body) ? body : [body]]
+                : [204, undefined]
+          : url.pathname === '/rest/v1/rpc/review_summary'
+            ? [200, { count: 0, average: 0 }]
+          : url.pathname === '/rest/v1/rpc/submit_review'
+            ? [200, {}]
+          : url.pathname === '/rest/v1/documents'
             ? await documents(req.method, url.searchParams, body, sessions.get(token))
             : [404, { message: `Unsupported path ${url.pathname}` }];
       res
