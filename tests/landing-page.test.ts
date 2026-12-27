@@ -69,7 +69,7 @@ describe('landing page', () => {
     renderLanding();
     for (const question of [
       'Why not just use ChatGPT or another AI?',
-      'Is it really free?',
+      'Is it free to start?',
       'Do I need an account?',
       'Is my CV private?',
     ]) {

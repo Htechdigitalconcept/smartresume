@@ -209,7 +209,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     title: 'Export and share your resume',
     summary: 'Free downloads, no watermark — and share links that need no server.',
     steps: [
-      'Export as PDF (best for applying online), Word (.docx, when a form asks for it) or plain text (.txt — the most literal ATS test of your content). Downloads are free and unlimited.',
+      'Export as PDF (best for applying online), Word (.docx, when a form asks for it) or plain text (.txt — the most literal ATS test of your content). Downloads carry no watermark.',
       'Or create a share link: the resume travels inside the link itself and opens read-only in the other person’s browser. Nothing is uploaded to SmartResume.',
       'Send the link by WhatsApp, email or any chat — it works on any static host and needs no account on either side.',
     ],
