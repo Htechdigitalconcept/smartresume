@@ -32,6 +32,18 @@ describe('template registry', () => {
     expect(new Set(keys).size).toBe(TEMPLATE_LIST.length);
   });
 
+  it('has no visual twins or recolor-only copies', () => {
+    // Identical defaults+style (only section order differs) reads as a duplicate in the gallery.
+    const visualKeys = TEMPLATE_LIST.map((template) => JSON.stringify({ defaults: template.defaults, style: template.style }));
+    expect(new Set(visualKeys).size).toBe(TEMPLATE_LIST.length);
+    // Identical everything except accent color is a recolor, not a new design.
+    const recolorKeys = TEMPLATE_LIST.map((template) => {
+      const { accentColor: _accent, ...rest } = template.defaults;
+      return JSON.stringify({ defaults: rest, style: template.style, sectionOrder: template.sectionOrder });
+    });
+    expect(new Set(recolorKeys).size).toBe(TEMPLATE_LIST.length);
+  });
+
   it('every template sits in exactly one known category', () => {
     expect(TEMPLATE_CATEGORIES).toHaveLength(6);
     const counts = new Map<string, number>();
