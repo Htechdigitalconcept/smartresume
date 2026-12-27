@@ -15,6 +15,8 @@ import {
   type ExampleSort,
 } from '@/lib/examples/library';
 import { examplePath } from '@/lib/seo/example-pages';
+import { usePremiumGate } from '@/hooks/use-premium-gate';
+import { TEMPLATE_LIST } from '@/lib/templates/registry';
 import { createAndSaveResume, logActivity } from '@/lib/storage/repo';
 import { cn, errorMessage, plural } from '@/lib/utils';
 
@@ -25,6 +27,7 @@ export function ExamplesPage() {
   const [sort, setSort] = useState<ExampleSort>('featured');
   const [openId, setOpenId] = useState<string | null>(null);
   const navigate = useNavigate();
+  const premiumGate = usePremiumGate();
 
   const categories = exampleCategories(EXAMPLES);
   const shown = filterExamples(EXAMPLES, { query, category, sort });
@@ -45,6 +48,8 @@ export function ExamplesPage() {
   };
 
   const start = async (example: ExampleResume) => {
+    const template = TEMPLATE_LIST.find((t) => t.id === (example.templateId ?? 'modern'));
+    if (premiumGate(template?.premium)) return;
     try {
       const saved = await createAndSaveResume(buildExampleResume(example), `Started from the ${example.role} example`);
       await logActivity('create', `Started a resume from the ${example.role} example`, saved.id);

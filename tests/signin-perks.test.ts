@@ -121,6 +121,9 @@ describe('premium gate in the template picker', () => {
     renderPicker(onSelect);
     fireEvent.click(await screen.findByRole('radio', { name: /Onyx/ }));
     expect(onSelect).not.toHaveBeenCalled();
+    // Every template is Premium now — even the default is gated while signed out.
+    fireEvent.click(await screen.findByRole('radio', { name: /Modern Professional/ }));
+    expect(onSelect).not.toHaveBeenCalled();
 
     cleanup();
     syncState.email = 'ada@example.com';

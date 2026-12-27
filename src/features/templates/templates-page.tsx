@@ -32,7 +32,7 @@ export function TemplatesPage() {
     <>
       <PageHeader
         title="Templates"
-        description={`All ${TEMPLATE_LIST.length} templates are single-column with real, selectable text — the safest structure for applicant tracking systems. Switch any time without retyping. Premium designs (gold badge) are free with a sign-in.`}
+        description={`All ${TEMPLATE_LIST.length} templates are single-column with real, selectable text — the safest structure for applicant tracking systems. Switch any time without retyping. Every design is Premium (gold badge) — free with a free sign-in while Premium launches.`}
       />
       <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="Template category">
         {(['All', ...TEMPLATE_CATEGORIES] as Filter[]).map((category) => (

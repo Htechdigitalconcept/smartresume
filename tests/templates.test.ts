@@ -21,6 +21,17 @@ describe('template registry', () => {
     }
   });
 
+  it('marks every template premium', () => {
+    expect(TEMPLATE_LIST.every((template) => template.premium === true)).toBe(true);
+  });
+
+  it('gives every template a distinct design', () => {
+    const keys = TEMPLATE_LIST.map((template) =>
+      JSON.stringify({ defaults: template.defaults, style: template.style, sectionOrder: template.sectionOrder }),
+    );
+    expect(new Set(keys).size).toBe(TEMPLATE_LIST.length);
+  });
+
   it('every template sits in exactly one of the three categories', () => {
     expect(TEMPLATE_CATEGORIES).toHaveLength(3);
     const counts = new Map<string, number>();

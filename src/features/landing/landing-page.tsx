@@ -130,8 +130,8 @@ export function LandingPage({
   returning?: number;
 }) {
   const featuredExamples = FEATURED_EXAMPLE_IDS.map((id) => EXAMPLES.find((e) => e.id === id)).filter(Boolean);
-  // First four for familiarity, plus four premium designs to show the gold tags.
-  const showcaseTemplates = [...TEMPLATE_LIST.slice(0, 4), ...TEMPLATE_LIST.filter((t) => t.premium).slice(0, 4)];
+  // Eight familiar designs up front — every one carries the gold Premium tag.
+  const showcaseTemplates = TEMPLATE_LIST.slice(0, 8);
   const marqueeRoles = [...new Set(EXAMPLES.map((e) => e.role))].slice(0, 16);
 
   return (
