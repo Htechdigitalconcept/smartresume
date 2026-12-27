@@ -1,9 +1,9 @@
-import { Bookmark, Check, ChevronDown, Copy, LibraryBig, Search, Sparkles, X } from 'lucide-react';
+import { Bookmark, Check, ChevronDown, Copy, LibraryBig, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Badge, Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Badge, Card, CardBody, CardHeader, PremiumBadge } from '@/components/ui/card';
 import { Input } from '@/components/ui/form';
 import {
   buildBulletLibrary,
@@ -126,9 +126,7 @@ export function BulletLibrary({ bankedTexts, onSave }: BulletLibraryProps) {
                           {BULLET_LEVEL_LABEL[assessment.level]}
                         </Badge>
                         {assessment.level === 'strong' && (
-                          <Badge tone="amber">
-                            <Sparkles className="size-3" aria-hidden /> Premium
-                          </Badge>
+                          <PremiumBadge />
                         )}
                         <Badge tone="brand">{entry.role}</Badge>
                         <span className="text-xs text-slate-400">

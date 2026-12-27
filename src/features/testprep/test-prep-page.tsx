@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Badge, Callout, Card, CardBody, CardHeader, Meter, PageHeader, ScoreRing } from '@/components/ui/card';
+import { Badge, Callout, Card, CardBody, CardHeader, Meter, PageHeader, ScoreRing, PremiumBadge } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/form';
 import { BuiltinOffer } from '@/features/ai/builtin-offer';
 import { useAiProvider } from '@/features/ai/use-ai';
@@ -69,14 +69,6 @@ function loadAttempts(): StoredAttempt[] {
   }
 }
 
-function PremiumBadge() {
-  return (
-    <Badge tone="amber">
-      <Sparkles className="h-3 w-3" aria-hidden />
-      Premium
-    </Badge>
-  );
-}
 
 function SampleQuestion() {
   const q = SAMPLE_QUESTION;

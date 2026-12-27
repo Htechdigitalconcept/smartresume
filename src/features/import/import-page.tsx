@@ -247,7 +247,6 @@ function Review({ report, doc, onReset }: Parsed & { onReset: () => void }) {
                   {TEMPLATE_LIST.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.name}
-                      {t.premium ? ' (Premium)' : ''}
                     </option>
                   ))}
                 </Select>

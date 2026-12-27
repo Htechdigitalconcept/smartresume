@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Info, LoaderCircle, XCircle, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, LoaderCircle, Sparkles, XCircle, type LucideIcon } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -36,6 +36,15 @@ export type Tone = keyof typeof tones;
 
 export function Badge({ tone = 'neutral', className, ...props }: ComponentProps<'span'> & { tone?: Tone }) {
   return <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium', tones[tone], className)} {...props} />;
+}
+
+/** Icon-only Premium marker: the gold sparkle pill, labelled for assistive tech and tooltips. */
+export function PremiumBadge({ className }: { className?: string }) {
+  return (
+    <Badge tone="amber" role="img" aria-label="Premium" title="Premium" className={cn('px-1.5', className)}>
+      <Sparkles className="size-3" aria-hidden />
+    </Badge>
+  );
 }
 
 const calloutStyle = {

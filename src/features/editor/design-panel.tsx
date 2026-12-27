@@ -40,8 +40,8 @@ export function TemplatePicker({ value, onSelect, className }: { value: Template
             >
               <img src={templateImage(template.id)} alt="" loading="lazy" width={300} height={424} className="h-auto w-full" />
               {template.premium && (
-                <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-amber-800 uppercase shadow-card">
-                  <Sparkles className="size-2.5" aria-hidden /> Premium
+                <span role="img" aria-label="Premium" title="Premium" className="absolute top-1.5 left-1.5 inline-flex items-center rounded-full bg-amber-100 px-1.5 py-0.5 text-amber-800 shadow-card">
+                  <Sparkles className="size-2.5" aria-hidden />
                 </span>
               )}
               {selected && (
