@@ -125,7 +125,7 @@ export function TemplatesPage() {
           </Button>
         </div>
       )}
-      <NewResumeDialog open={chosen !== null} onOpenChange={(open) => !open && setChosen(null)} template={chosen ?? 'modern'} />
+      <NewResumeDialog open={chosen !== null} onOpenChange={(open) => !open && setChosen(null)} template={chosen ?? undefined} />
     </>
   );
 }
