@@ -44,7 +44,13 @@ async function device(name, viewport) {
   const page = await context.newPage();
   page.setDefaultTimeout(30_000);
   page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
-  page.on('console', (m) => m.type() === 'error' && errors.push(`${name}: ${m.text()}`));
+  // Background probes (AI status, notices, reviews) can be aborted by a fast
+  // navigation; Chromium logs those as resource errors, which are not app
+  // failures. Real HTTP errors (404 etc.) and JS errors still count.
+  page.on(
+    'console',
+    (m) => m.type() === 'error' && !/Failed to load resource: net::ERR_(ABORTED|FAILED)/.test(m.text()) && errors.push(`${name}: ${m.text()}`),
+  );
   return page;
 }
 
