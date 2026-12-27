@@ -21,6 +21,7 @@ const syncState = vi.hoisted(() => ({
   name: null as string | null,
   avatarUrl: null as string | null,
   createdAt: null as string | null,
+  onboardedAt: null as string | null,
   status: 'idle' as 'idle' | 'syncing' | 'error' | 'other-account',
   lastSyncedAt: '',
   message: '',
@@ -37,6 +38,7 @@ const authFns = vi.hoisted(() => ({
   sendPasswordReset: vi.fn(async (): Promise<void> => {}),
   sendSignInEmail: vi.fn(async (): Promise<void> => {}),
   verifySignInCode: vi.fn(async (): Promise<void> => {}),
+  markOnboarded: vi.fn(async (): Promise<void> => {}),
 }));
 vi.mock('@/lib/sync/controller', () => ({
   ...authFns,
@@ -76,6 +78,8 @@ beforeEach(() => {
   syncState.status = 'idle';
   syncState.message = '';
   syncState.createdAt = null;
+  syncState.onboardedAt = null;
+  authFns.markOnboarded.mockClear();
   localStorage.removeItem('smartresume:welcome-seen:ada@example.com');
   localStorage.removeItem('smartresume:sync-banner-dismissed');
   authFns.signInWithPassword.mockResolvedValue(undefined);
@@ -328,18 +332,29 @@ describe('new-member welcome', () => {
       ),
     );
 
-  it('welcomes a brand-new member once, and the dismissal sticks on this device', async () => {
+  it('onboards a brand-new member once, and finishing it sticks everywhere', async () => {
     syncState.email = 'ada@example.com';
     syncState.name = 'Ada Lovelace';
     syncState.createdAt = new Date().toISOString();
     renderHome();
     expect(await screen.findByText(/Welcome to SmartResume, Ada!/, undefined, { timeout: 8000 })).toBeTruthy();
+    expect(screen.getByText(/three quick steps/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss welcome message' }));
     expect(screen.queryByText(/Welcome to SmartResume, Ada!/)).toBeNull();
     expect(localStorage.getItem('smartresume:welcome-seen:ada@example.com')).toBe('1');
+    expect(authFns.markOnboarded).toHaveBeenCalledTimes(1);
   });
 
-  it('does not welcome accounts older than a week', async () => {
+  it('never onboards a member whose account already completed onboarding', async () => {
+    syncState.email = 'ada@example.com';
+    syncState.createdAt = new Date().toISOString();
+    syncState.onboardedAt = new Date().toISOString();
+    renderHome();
+    expect(await screen.findByRole('heading', { name: 'Welcome to SmartResume' }, { timeout: 8000 })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Dismiss welcome message' })).toBeNull();
+  });
+
+  it('does not onboard accounts older than a month', async () => {
     syncState.email = 'ada@example.com';
     syncState.createdAt = new Date(Date.now() - 30 * 86_400_000).toISOString();
     renderHome();
