@@ -51,6 +51,19 @@ describe('template gallery categories', () => {
     expect(screen.queryByText(/Academic Serif/)).toBeNull();
   });
 
+  it('filters to just the free starter templates', async () => {
+    renderPage();
+    await screen.findByText('Start with a shortlist');
+    fireEvent.click(screen.getByRole('button', { name: /Free only/ }));
+    const starters = TEMPLATE_LIST.filter((t) => !t.premium);
+    expect(starters).toHaveLength(12);
+    expect(startButtons()).toHaveLength(starters.length);
+    expect(screen.getByText('Free templates', { selector: 'h2' })).toBeTruthy();
+    expect(screen.getByText(/no account or sign-in needed/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Modern Professional' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Onyx' })).toBeNull();
+  });
+
   it('switches back to every template with the All filter', async () => {
     renderPage();
     await screen.findByText('Start with a shortlist');
