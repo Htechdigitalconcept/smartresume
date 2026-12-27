@@ -22,12 +22,14 @@ export interface SyncState {
   avatarUrl: string | null;
   /** Account creation time (ISO), for welcoming genuinely new members. */
   createdAt: string | null;
+  /** When the member finished the new-user onboarding (ISO), from account metadata. */
+  onboardedAt: string | null;
   status: 'idle' | 'syncing' | 'error' | 'other-account';
   lastSyncedAt: string;
   message: string;
 }
 
-let state: SyncState = { enabled: Boolean(syncConfig), ready: false, email: null, name: null, avatarUrl: null, createdAt: null, status: 'idle', lastSyncedAt: '', message: '' };
+let state: SyncState = { enabled: Boolean(syncConfig), ready: false, email: null, name: null, avatarUrl: null, createdAt: null, onboardedAt: null, status: 'idle', lastSyncedAt: '', message: '' };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<SyncState>) => {
   state = { ...state, ...patch };
@@ -148,12 +150,15 @@ export async function startSync() {
       const profileName = [meta.full_name, meta.name].find((v): v is string => typeof v === 'string' && v.trim().length > 0)?.trim() ?? null;
       const profileAvatar = [meta.avatar_url, meta.picture].find((v): v is string => typeof v === 'string' && v.length > 0) ?? null;
       const profileCreatedAt = user && typeof user.created_at === 'string' ? user.created_at : null;
+      const profileOnboardedAt =
+        typeof meta.onboarded_at === 'string' && meta.onboarded_at.length > 0 ? meta.onboarded_at : null;
       set({
         ready: true,
         email: user?.email ?? null,
         name: user ? profileName : null,
         avatarUrl: user ? profileAvatar : null,
         createdAt: user ? profileCreatedAt : null,
+        onboardedAt: user ? profileOnboardedAt : null,
         ...(changed && !user ? { status: 'idle', message: '' } : {}),
       });
       // Supabase holds a lock during this callback, so sync on the next tick.
@@ -202,7 +207,24 @@ const friendly = (error: { code?: string; message: string }) =>
                     : error.message,
   );
 
-const accountRedirect = () => new URL(`${import.meta.env.BASE_URL}settings#sync`, window.location.origin).href;
+/**
+ * Where sign-in/sign-up returns the browser: right back to the page the person
+ * is standing on, never a forced detour to Settings. (The project's redirect
+ * allowlist must include these paths — see the README.)
+ */
+const accountRedirect = () =>
+  new URL(`${window.location.pathname}${window.location.hash}`, window.location.origin).href;
+
+/** Password recovery is the exception: it lands on Settings, where the new password is set. */
+const recoveryRedirect = () => new URL(`${import.meta.env.BASE_URL}settings#sync`, window.location.origin).href;
+
+/** Records (in account metadata, so it holds on every device) that onboarding is done. */
+export async function markOnboarded(): Promise<void> {
+  if (!syncConfig) return;
+  const { supabase } = await load();
+  const { error } = await supabase().auth.updateUser({ data: { onboarded_at: nowIso() } });
+  if (error) throw error;
+}
 
 export async function signInWithPassword(email: string, password: string) {
   const { supabase } = await load();
@@ -265,14 +287,13 @@ export async function signInWithGoogleToken(credential: string, nonce?: string) 
 
 export async function sendPasswordReset(email: string) {
   const { supabase } = await load();
-  const { error } = await supabase().auth.resetPasswordForEmail(email, { redirectTo: accountRedirect() });
+  const { error } = await supabase().auth.resetPasswordForEmail(email, { redirectTo: recoveryRedirect() });
   if (error) throw friendly(error);
 }
 
 export async function sendSignInEmail(email: string) {
   const { supabase } = await load();
-  const emailRedirectTo = new URL(`${import.meta.env.BASE_URL}settings`, window.location.origin).href;
-  const { error } = await supabase().auth.signInWithOtp({ email, options: { emailRedirectTo } });
+  const { error } = await supabase().auth.signInWithOtp({ email, options: { emailRedirectTo: accountRedirect() } });
   if (error) throw friendly(error);
 }
 

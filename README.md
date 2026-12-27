@@ -116,7 +116,7 @@ Sync copies resumes, cover letters and saved jobs between your devices through a
    ```
 
    Use the **publishable** key. It is meant to be public. The build refuses a secret or `service_role` key.
-3. In **Authentication → URL Configuration**, set the Site URL and add `https://your-site/settings` to the Redirect URLs (and `http://localhost:5173/settings` for local work). On GitHub Pages the address includes the repository name.
+3. In **Authentication → URL Configuration**, set the Site URL and add `https://your-site/**` to the Redirect URLs (and `http://localhost:5173/**` for local work), so sign-in returns people to the page they started on. On GitHub Pages the address includes the repository name.
 4. **Set up custom SMTP before anyone else signs in.** Supabase's built-in email only delivers to your own team's addresses, and only a couple of messages an hour.
 5. Optional: sign-in works by emailed link. To let people type a code instead (useful when the email is on another device), add `{{ .Token }}` to the *Magic link* and *Confirm sign up* email templates. New free projects can only edit templates once custom SMTP is set up.
 

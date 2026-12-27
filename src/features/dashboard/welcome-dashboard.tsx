@@ -21,7 +21,7 @@ import { Button } from '@/components/ui/button';
 import { Badge, Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
 import { useStored } from '@/hooks/use-stored';
 import { useSync } from '@/hooks/use-sync';
-import { syncNow } from '@/lib/sync/controller';
+import { markOnboarded, syncNow } from '@/lib/sync/controller';
 import { listJobs, listLetters, listResumes } from '@/lib/storage/repo';
 import { timeAgo } from '@/lib/utils';
 
@@ -91,16 +91,27 @@ export function WelcomeDashboard({ onCreate, onSample }: { onCreate: () => void;
   const name = sync.name?.trim() || null;
   const firstName = name ? name.split(/\s+/)[0] : null;
 
-  // New-member welcome: shown once, while the account is under a week old. Welcome
-  // emails need a custom domain (still on the roadmap), so this in-app banner is how
-  // every newcomer — Google or email/password — gets greeted today.
+  const list = resumes.data ?? [];
+  const recent = [...list].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 4);
+
+  // New-member onboarding: shown once per account — completion is stored in the
+  // account's own metadata, so it never repeats on any device — and only while
+  // the account is fresh (under 30 days) with no resume yet. A per-device flag
+  // hides it instantly, before the metadata round-trip lands.
   const welcomeKey = sync.email ? `smartresume:welcome-seen:${sync.email}` : null;
   const [welcomeDismissed, setWelcomeDismissed] = useState(false);
   const [now] = useState(() => Date.now());
   const accountAgeMs = sync.createdAt ? now - Date.parse(sync.createdAt) : Number.POSITIVE_INFINITY;
-  const isNewMember = accountAgeMs >= 0 && accountAgeMs < 7 * 86_400_000;
-  const welcomeSeen = welcomeDismissed || (welcomeKey ? safeFlag(welcomeKey) : true);
-  const dismissWelcome = () => {
+  const showOnboarding =
+    Boolean(sync.email) &&
+    !sync.onboardedAt &&
+    !welcomeDismissed &&
+    !(welcomeKey ? safeFlag(welcomeKey) : true) &&
+    !resumes.loading &&
+    list.length === 0 &&
+    accountAgeMs >= 0 &&
+    accountAgeMs < 30 * 86_400_000;
+  const finishOnboarding = () => {
     setWelcomeDismissed(true);
     if (welcomeKey) {
       try {
@@ -109,9 +120,10 @@ export function WelcomeDashboard({ onCreate, onSample }: { onCreate: () => void;
         // Private mode: the dismissal still applies for this visit.
       }
     }
+    // Persist on the account itself; if this fails, the local flag above still
+    // hides it on this device.
+    void markOnboarded().catch(() => undefined);
   };
-  const list = resumes.data ?? [];
-  const recent = [...list].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 4);
   const syncLine =
     sync.status === 'syncing'
       ? 'Syncing your work…'
@@ -123,32 +135,54 @@ export function WelcomeDashboard({ onCreate, onSample }: { onCreate: () => void;
 
   return (
     <div className="space-y-5">
-      {isNewMember && !welcomeSeen && (
-        <div className="relative rounded-xl border border-brand-200 bg-gradient-to-br from-brand-50 to-white px-4 py-4 shadow-card sm:px-5">
-          <Button variant="ghost" size="icon-sm" className="absolute right-2 top-2" aria-label="Dismiss welcome message" onClick={dismissWelcome}>
+      {showOnboarding && (
+        <section
+          aria-labelledby="welcome-heading"
+          className="relative rounded-xl border border-brand-200 bg-gradient-to-br from-brand-50 to-white px-4 py-4 shadow-card sm:px-5"
+        >
+          <Button variant="ghost" size="icon-sm" className="absolute right-2 top-2" aria-label="Dismiss welcome message" onClick={finishOnboarding}>
             <X />
           </Button>
-          <p className="flex items-center gap-2 pr-8 text-base font-bold text-slate-900">
+          <h2 id="welcome-heading" className="flex items-center gap-2 pr-8 text-base font-bold text-slate-900">
             <Sparkles className="size-5 shrink-0 text-brand-600" aria-hidden />
             Welcome to SmartResume{firstName ? `, ${firstName}` : ''}!
-          </p>
+          </h2>
           <p className="mt-1 max-w-xl text-sm text-slate-600">
-            Your free account is ready — everything backs up to the cloud and Premium templates and Test Sprint are unlocked. Three quick ways to get your first application out:
+            Your free account is ready — everything backs up to the cloud, and Premium templates and Test Sprint
+            are unlocked with it. Let’s get your first application out in three quick steps:
           </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button size="sm" onClick={onCreate}>
-              <FilePlus2 /> Create your first CV
+          <ol className="mt-3 space-y-2">
+            <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">1</span>
+              <span className="min-w-40 flex-1 text-sm text-slate-700">Create your first CV from a template</span>
+              <Button size="sm" onClick={onCreate}>
+                <FilePlus2 /> Create CV
+              </Button>
+            </li>
+            <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">2</span>
+              <span className="min-w-40 flex-1 text-sm text-slate-700">Or import the CV you already have</span>
+              <Button asChild size="sm" variant="secondary">
+                <Link to="/import">
+                  <FileUp /> Import CV
+                </Link>
+              </Button>
+            </li>
+            <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">3</span>
+              <span className="min-w-40 flex-1 text-sm text-slate-700">Borrow the structure of 50 complete examples</span>
+              <Button asChild size="sm" variant="secondary">
+                <Link to="/examples">See examples</Link>
+              </Button>
+            </li>
+          </ol>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Button variant="ghost" size="sm" onClick={finishOnboarding}>
+              Done — hide this tour
             </Button>
-            <Button asChild size="sm" variant="secondary">
-              <Link to="/import">
-                <FileUp /> Import an existing CV
-              </Link>
-            </Button>
-            <Button asChild size="sm" variant="secondary">
-              <Link to="/examples">See examples</Link>
-            </Button>
+            <span className="text-xs text-slate-400">This little tour shows once, just for new accounts.</span>
           </div>
-        </div>
+        </section>
       )}
       <PageHeader
         title={firstName ? `Welcome back, ${firstName}` : 'Welcome to SmartResume'}
