@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /noaccess
 
 Sitemap: https://smartresumes.vercel.app/sitemap.xml

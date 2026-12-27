@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import { createElement } from 'react';
 
 afterEach(() => cleanup());
+
+beforeEach(() => {
+  signedInEmail = 'owner@example.com';
+});
 
 const fetchAdminStats = vi.fn();
 const fetchAdminUsers = vi.fn();
@@ -14,8 +18,10 @@ const fetchSupportMessages = vi.fn();
 const setSupportDone = vi.fn();
 const fetchAuditEntries = vi.fn();
 
+let signedInEmail: string | null = 'owner@example.com';
+
 vi.mock('@/hooks/use-sync', () => ({
-  useSync: () => ({ email: 'owner@example.com' }),
+  useSync: () => ({ email: signedInEmail }),
 }));
 
 vi.mock('@/lib/admin/stats', async (importOriginal) => {
@@ -193,7 +199,7 @@ describe('admin page', () => {
     expect(screen.getByRole('button', { name: /Export CSV/ })).toBeTruthy();
   });
 
-  it('explains when the signed-in account is not an admin', async () => {
+  it('shows only "No access found." to a signed-in non-admin — no details leak', async () => {
     fetchAdminStats.mockResolvedValue({ status: 'not-admin' });
     fetchAdminUsers.mockResolvedValue({ status: 'not-admin' });
     fetchAdminNotices.mockResolvedValue({ status: 'ok', notices: [] });
@@ -201,7 +207,29 @@ describe('admin page', () => {
     fetchSupportMessages.mockResolvedValue({ status: 'ok', messages: [] });
     fetchAuditEntries.mockResolvedValue({ status: 'ok', entries: [] });
     render(createElement(AdminPage));
-    expect(await screen.findByText(/this account is not marked as an admin/)).toBeTruthy();
+    expect(await screen.findByText('No access found.')).toBeTruthy();
+    expect(screen.queryByText(/Owner console/)).toBeNull();
+    expect(screen.queryByText(/not marked as an admin/)).toBeNull();
+    expect(screen.queryByText(/Sign in to continue/)).toBeNull();
+    expect(screen.queryByText('System health')).toBeNull();
+  });
+});
+
+describe('admin page access denial', () => {
+  it('shows the same flat denial when signed out, without probing any RPC', async () => {
+    signedInEmail = null;
+    render(createElement(AdminPage));
+    expect(await screen.findByText('No access found.')).toBeTruthy();
+    expect(screen.queryByText(/Owner console/)).toBeNull();
+    expect(screen.queryByText(/Sign in to continue/)).toBeNull();
+    expect(fetchAdminStats).not.toHaveBeenCalled();
+  });
+
+  it('hides underlying error details behind the same denial', async () => {
+    fetchAdminStats.mockResolvedValue({ status: 'error', message: 'relation "secret_table" does not exist' });
+    render(createElement(AdminPage));
+    expect(await screen.findByText('No access found.')).toBeTruthy();
+    expect(screen.queryByText(/secret_table/)).toBeNull();
   });
 });
 
