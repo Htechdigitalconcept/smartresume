@@ -13,6 +13,17 @@ export interface AdminReferrerCount {
   installs: number;
 }
 
+/** Review totals + post-download prompt funnel. Absent until the trends migration runs. */
+export interface AdminReviewStats {
+  total: number;
+  visible: number;
+  average: number;
+  /** Accounts shown the one-time post-download review prompt (user metadata). */
+  prompted: number;
+  /** …of those, accounts that went on to write a review. */
+  prompted_and_reviewed: number;
+}
+
 export interface AdminStats {
   generated_at: string;
   accounts: { total: number; new_7d: number; new_30d: number };
@@ -34,6 +45,19 @@ export interface AdminStats {
   };
   signups_14d: AdminDayCount[];
   top_referrers: AdminReferrerCount[];
+  /** Trend series from the Phase-1 migration; undefined on older RPC versions. */
+  installs_14d?: AdminDayCount[];
+  documents_updated_14d?: AdminDayCount[];
+  reviews?: AdminReviewStats;
+}
+
+/** The owner-console user list as CSV (email, provider, joined, last sign-in). */
+export function buildUsersCsv(users: AdminUser[]): string {
+  const esc = (value: string) => `"${value.replace(/"/g, '""')}"`;
+  const rows = users.map((u) =>
+    [u.email, u.provider ?? '', u.created_at, u.last_sign_in_at ?? ''].map(esc).join(','),
+  );
+  return ['email,provider,joined,last_sign_in_at', ...rows].join('\n');
 }
 
 export type AdminStatsResult =

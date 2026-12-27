@@ -1,4 +1,4 @@
-import { BarChart3, Clock, Eye, EyeOff, Lock, LogIn, Megaphone, PauseCircle, PlayCircle, RefreshCw, Send, Star, Trash2, TrendingUp, Users } from 'lucide-react';
+import { BarChart3, CheckCircle2, Clock, Download, Eye, EyeOff, Lock, LogIn, Megaphone, PauseCircle, PlayCircle, RefreshCw, Send, Star, Trash2, TrendingUp, Users, XCircle } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Badge, Callout, Card, PageHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -13,8 +13,12 @@ import {
   type Notice,
 } from '@/lib/admin/notices';
 import {
+  buildUsersCsv,
   fetchAdminStats,
   fetchAdminUsers,
+  type AdminDayCount,
+  type AdminReviewStats,
+  type AdminUser,
   type AdminStatsResult,
   type AdminUsersResult,
 } from '@/lib/admin/stats';
@@ -152,11 +156,13 @@ export function AdminPage() {
             />
           </div>
 
+          <div className="mt-6 grid gap-6 md:grid-cols-3">
+            <TrendCard title="New accounts — last 14 days" days={result.stats.signups_14d} />
+            <TrendCard title="New installs — last 14 days" days={result.stats.installs_14d} />
+            <TrendCard title="Documents updated — last 14 days" days={result.stats.documents_updated_14d} />
+          </div>
+
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
-            <Card className="p-5">
-              <h2 className="font-semibold">New accounts — last 14 days</h2>
-              <SignupsChart days={result.stats.signups_14d} />
-            </Card>
             <Card className="p-5">
               <h2 className="font-semibold">Where installs come from</h2>
               {result.stats.top_referrers.length === 0 ? (
@@ -183,11 +189,17 @@ export function AdminPage() {
                 <div className="flex justify-between text-muted-foreground"><dt>Active installs (7d)</dt><dd>{result.stats.installs.active_7d}</dd></div>
               </dl>
             </Card>
+            <HealthCard
+              trendsReady={result.stats.installs_14d !== undefined}
+              usersResult={usersResult}
+              noticesState={noticesState}
+              reviewsState={reviewsState}
+            />
           </div>
 
           <Card className="mt-6 p-5">
             <h2 className="font-semibold">Users</h2>
-            <UsersList result={usersResult} />
+            <UsersList result={usersResult} nowIso={result.stats.generated_at} />
           </Card>
 
           <Card className="mt-6 p-5">
@@ -208,7 +220,7 @@ export function AdminPage() {
             <p className="mt-1 text-sm text-muted-foreground">
               What signed-in users have posted. Hide anything that shouldn’t be public, or delete it for good.
             </p>
-            <ReviewsPanel reviews={reviewsState?.reviews ?? null} error={reviewsState?.error ?? null} onChanged={() => void reloadReviews()} />
+            <ReviewsPanel reviews={reviewsState?.reviews ?? null} error={reviewsState?.error ?? null} promptStats={result.stats.reviews} onChanged={() => void reloadReviews()} />
           </Card>
         </>
       )}
@@ -229,16 +241,97 @@ function AdminStat({ label, value, hint, icon }: { label: string; value: number;
   );
 }
 
-function SignupsChart({ days }: { days: { day: string; count: number }[] }) {
+function TrendCard({ title, days }: { title: string; days: AdminDayCount[] | undefined }) {
+  return (
+    <Card className="p-5">
+      <h2 className="font-semibold">{title}</h2>
+      {days ? (
+        <DayCountChart days={days} label={title} />
+      ) : (
+        <p className="mt-3 text-sm text-muted-foreground">
+          Run migration <code className="rounded bg-muted px-1 py-0.5 text-xs">20261229000000_admin_trends.sql</code> to
+          enable this chart.
+        </p>
+      )}
+    </Card>
+  );
+}
+
+type HealthStatus = 'ok' | 'bad' | 'pending';
+
+function HealthCard({
+  trendsReady,
+  usersResult,
+  noticesState,
+  reviewsState,
+}: {
+  trendsReady: boolean;
+  usersResult: AdminUsersResult | null;
+  noticesState: { notices: Notice[] | null; error: string | null } | null;
+  reviewsState: { reviews: Review[] | null; error: string | null } | null;
+}) {
+  const items: { label: string; status: HealthStatus; hint: string }[] = [
+    // This card only renders once admin_stats() has answered, so core is up.
+    { label: 'Database & stats (admin_stats)', status: 'ok', hint: 'Responding' },
+    {
+      label: 'User accounts (admin_users)',
+      status: usersResult === null ? 'pending' : usersResult.status === 'ok' ? 'ok' : 'bad',
+      hint: usersResult === null ? 'Checking…' : usersResult.status === 'ok' ? 'Responding' : 'Run migration 20261227000000_admin_users_notices.sql',
+    },
+    {
+      label: 'Notices table',
+      status: noticesState === null || noticesState.notices === null ? 'pending' : noticesState.error ? 'bad' : 'ok',
+      hint: noticesState?.error ? 'Run migration 20261227000000_admin_users_notices.sql' : 'Responding',
+    },
+    {
+      label: 'Reviews table',
+      status: reviewsState === null || reviewsState.reviews === null ? 'pending' : reviewsState.error ? 'bad' : 'ok',
+      hint: reviewsState?.error ? 'Run migration 20261228000000_reviews.sql' : 'Responding',
+    },
+    {
+      label: 'Trend charts (admin_trends)',
+      status: trendsReady ? 'ok' : 'bad',
+      hint: trendsReady ? 'Responding' : 'Run migration 20261229000000_admin_trends.sql',
+    },
+  ];
+  return (
+    <Card className="p-5">
+      <h2 className="font-semibold">System health</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Green means that piece answered just now. Red links to the migration that fixes it.
+      </p>
+      <ul className="mt-3 space-y-2.5 text-sm">
+        {items.map((item) => (
+          <li key={item.label} className="flex items-center gap-2.5">
+            {item.status === 'ok' ? (
+              <CheckCircle2 className="size-4.5 shrink-0 text-emerald-600" aria-hidden />
+            ) : item.status === 'bad' ? (
+              <XCircle className="size-4.5 shrink-0 text-rose-600" aria-hidden />
+            ) : (
+              <Clock className="size-4.5 shrink-0 text-muted-foreground" aria-hidden />
+            )}
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">{item.label}</span>
+              <span className="block truncate text-xs text-muted-foreground">{item.hint}</span>
+            </span>
+            <span className="sr-only">{item.status === 'ok' ? 'healthy' : item.status === 'bad' ? 'needs attention' : 'checking'}</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function DayCountChart({ days, label }: { days: AdminDayCount[]; label: string }) {
   const max = Math.max(1, ...days.map((d) => d.count));
   return (
     <div className="mt-4">
-      <div className="flex h-28 items-end gap-1" role="img" aria-label={`New accounts per day for the last ${days.length} days`}>
+      <div className="flex h-28 items-end gap-1" role="img" aria-label={`${label}: per day for the last ${days.length} days`}>
         {days.map((d) => (
           <div key={d.day} className="flex flex-1 flex-col items-center justify-end gap-1" title={`${dayLabel(d.day)}: ${d.count}`}>
             <span className="text-[10px] leading-none text-muted-foreground">{d.count > 0 ? d.count : ''}</span>
             <div
-              className="w-full rounded-t-sm bg-primary/80"
+              className="w-full rounded-t-sm bg-brand-500/80"
               style={{ height: `${Math.max(3, (d.count / max) * 84)}px` }}
             />
           </div>
@@ -261,15 +354,98 @@ const fmtDate = (iso: string | null) =>
 const fmtDateTime = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-function UsersList({ result }: { result: AdminUsersResult | null }) {
+const ACTIVITY_OPTIONS = [
+  { value: 'all', label: 'All activity' },
+  { value: 'active', label: 'Active (30d)' },
+  { value: 'dormant', label: 'Dormant (30d+)' },
+  { value: 'never', label: 'Never signed in' },
+] as const;
+
+type ActivityFilter = (typeof ACTIVITY_OPTIONS)[number]['value'];
+
+function UsersList({ result, nowIso }: { result: AdminUsersResult | null; nowIso: string }) {
+  const [query, setQuery] = useState('');
+  const [provider, setProvider] = useState('all');
+  const [activity, setActivity] = useState<ActivityFilter>('all');
+
   if (result === null) return <p className="mt-2 text-sm text-muted-foreground">Loading users…</p>;
   if (result.status === 'not-admin') return <p className="mt-2 text-sm text-muted-foreground">The admin role is needed to list users.</p>;
   if (result.status === 'error') return <p className="mt-2 text-sm text-rose-700">Couldn’t load users: {result.message}</p>;
   if (result.users.length === 0) return <p className="mt-2 text-sm text-muted-foreground">No accounts yet.</p>;
+
+  const now = new Date(nowIso).getTime();
+  const activityOf = (u: AdminUser): Exclude<ActivityFilter, 'all'> => {
+    if (!u.last_sign_in_at) return 'never';
+    return now - Date.parse(u.last_sign_in_at) > 30 * 86_400_000 ? 'dormant' : 'active';
+  };
+  const providers = [...new Set(result.users.map((u) => u.provider ?? '—'))].sort();
+  const needle = query.trim().toLowerCase();
+  const filtered = result.users.filter(
+    (u) =>
+      (!needle || u.email.toLowerCase().includes(needle)) &&
+      (provider === 'all' || (u.provider ?? '—') === provider) &&
+      (activity === 'all' || activityOf(u) === activity),
+  );
+
+  const exportCsv = () => {
+    try {
+      const blob = new Blob([buildUsersCsv(filtered)], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'smartresume-users.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      // Clipboard download unavailable here; the list itself is still readable.
+    }
+  };
+
+  const selectClass = 'h-10 rounded-lg border border-slate-300 bg-white px-2 text-sm';
+
   return (
     <>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {result.users.length} account{result.users.length === 1 ? '' : 's'} (newest first)
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div>
+          <label htmlFor="user-search" className="sr-only">Search users</label>
+          <Input
+            id="user-search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by email…"
+            className="w-56"
+          />
+        </div>
+        <div>
+          <label htmlFor="user-provider" className="sr-only">Provider</label>
+          <select id="user-provider" value={provider} onChange={(e) => setProvider(e.target.value)} className={selectClass}>
+            <option value="all">All providers</option>
+            {providers.map((p) => (
+              <option key={p} value={p}>{p}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="user-activity" className="sr-only">Activity</label>
+          <select
+            id="user-activity"
+            value={activity}
+            onChange={(e) => setActivity(e.target.value as ActivityFilter)}
+            className={selectClass}
+          >
+            {ACTIVITY_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </select>
+        </div>
+        <Button type="button" variant="outline" size="sm" onClick={exportCsv} disabled={filtered.length === 0}>
+          <Download className="h-4 w-4" /> Export CSV
+        </Button>
+      </div>
+      <p className="mt-2 text-sm text-muted-foreground">
+        {filtered.length} of {result.users.length} account{result.users.length === 1 ? '' : 's'}
+        {filtered.length === result.users.length ? ' (newest first)' : ' matching'}
       </p>
       <div className="mt-3 max-h-96 overflow-y-auto">
         <table className="w-full text-left text-sm">
@@ -282,16 +458,22 @@ function UsersList({ result }: { result: AdminUsersResult | null }) {
             </tr>
           </thead>
           <tbody>
-            {result.users.map((u) => (
-              <tr key={u.email} className="border-b border-slate-50 last:border-0">
-                <td className="max-w-56 truncate py-1.5 pr-3 font-medium">{u.email}</td>
-                <td className="hidden py-1.5 pr-3 sm:table-cell">
-                  {u.provider ? <Badge tone="brand">{u.provider}</Badge> : '—'}
-                </td>
-                <td className="hidden py-1.5 pr-3 text-muted-foreground md:table-cell">{fmtDate(u.created_at)}</td>
-                <td className="py-1.5 text-muted-foreground">{u.last_sign_in_at ? fmtDate(u.last_sign_in_at) : 'Never'}</td>
+            {filtered.length === 0 ? (
+              <tr>
+                <td colSpan={4} className="py-3 text-muted-foreground">No accounts match these filters.</td>
               </tr>
-            ))}
+            ) : (
+              filtered.map((u) => (
+                <tr key={u.email} className="border-b border-slate-50 last:border-0">
+                  <td className="max-w-56 truncate py-1.5 pr-3 font-medium">{u.email}</td>
+                  <td className="hidden py-1.5 pr-3 sm:table-cell">
+                    {u.provider ? <Badge tone="brand">{u.provider}</Badge> : '—'}
+                  </td>
+                  <td className="hidden py-1.5 pr-3 text-muted-foreground md:table-cell">{fmtDate(u.created_at)}</td>
+                  <td className="py-1.5 text-muted-foreground">{u.last_sign_in_at ? fmtDate(u.last_sign_in_at) : 'Never'}</td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
@@ -436,10 +618,12 @@ function NoticesPanel({
 function ReviewsPanel({
   reviews,
   error,
+  promptStats,
   onChanged,
 }: {
   reviews: Review[] | null;
   error: string | null;
+  promptStats?: AdminReviewStats;
   onChanged: () => void;
 }) {
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -464,12 +648,57 @@ function ReviewsPanel({
     return <p className="mt-3 text-sm text-rose-700">Couldn’t load reviews: {error}. Have you run the latest migration?</p>;
   }
   if (reviews === null) return <p className="mt-3 text-sm text-muted-foreground">Loading reviews…</p>;
+  const visible = reviews.filter((r) => !r.hidden);
+  const average = visible.length ? visible.reduce((sum, r) => sum + r.rating, 0) / visible.length : 0;
+  const distribution = [5, 4, 3, 2, 1].map((stars) => ({
+    stars,
+    count: reviews.filter((r) => r.rating === stars).length,
+  }));
+  const distMax = Math.max(1, ...distribution.map((d) => d.count));
+  const summary = (
+    <div className="rounded-xl bg-slate-50 p-4">
+      <p className="text-sm">
+        <strong>{visible.length ? average.toFixed(1) : '—'}</strong> average from {visible.length} public
+        review{visible.length === 1 ? '' : 's'}
+        {' · '}
+        {reviews.length} total
+        {reviews.length - visible.length > 0 && ` · ${reviews.length - visible.length} hidden`}
+      </p>
+      <div className="mt-3 space-y-1">
+        {distribution.map(({ stars, count }) => (
+          <div key={stars} className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span className="w-7 shrink-0">{stars}★</span>
+            <div className="h-2 flex-1 overflow-hidden rounded bg-slate-200">
+              <div className="h-full rounded bg-amber-400" style={{ width: `${(count / distMax) * 100}%` }} />
+            </div>
+            <span className="w-8 shrink-0 text-right tabular-nums">{count}</span>
+          </div>
+        ))}
+      </div>
+      {promptStats && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          {promptStats.prompted > 0
+            ? `Post-download prompt: ${promptStats.prompted_and_reviewed} of ${promptStats.prompted} prompted users have reviewed (${Math.round((promptStats.prompted_and_reviewed / promptStats.prompted) * 100)}%).`
+            : 'No post-download review prompts recorded yet.'}
+        </p>
+      )}
+    </div>
+  );
+
   if (reviews.length === 0) {
-    return <p className="mt-3 text-sm text-muted-foreground">No reviews yet — they appear here once users rate the app from the homepage.</p>;
+    return (
+      <div className="mt-3 space-y-3">
+        {summary}
+        <p className="text-sm text-muted-foreground">
+          No reviews yet — they appear here once users rate the app (homepage or the post-download prompt).
+        </p>
+      </div>
+    );
   }
 
   return (
-    <div className="mt-3">
+    <div className="mt-3 space-y-3">
+      {summary}
       {feedback && (
         <div className="mb-3">
           <Callout tone="error">{feedback}</Callout>
