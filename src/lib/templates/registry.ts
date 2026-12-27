@@ -35,7 +35,7 @@ export interface TemplateStyle {
 }
 
 /** The three template families shown as filters in the gallery. */
-export const TEMPLATE_CATEGORIES = ['Corporate & Classic', 'Modern & Creative', 'Minimal & Technical'] as const;
+export const TEMPLATE_CATEGORIES = ['Clean & Modern', 'Classic & Serif', 'Soft & Friendly', 'Bold & Creative', 'Quiet & Minimal', 'Technical & Dense'] as const;
 export type TemplateCategory = (typeof TEMPLATE_CATEGORIES)[number];
 
 export interface TemplateDefinition {
@@ -57,7 +57,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   modern: {
     id: 'modern',
     name: 'Modern Professional',
-    category: 'Modern & Creative',
+    category: 'Clean & Modern',
     premium: true,
     tagline: 'Clean, confident, widely suitable',
     description: 'Left-aligned header, accent section titles with fine rules and right-aligned dates.',
@@ -85,7 +85,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   minimalist: {
     id: 'minimalist',
     name: 'Minimalist',
-    category: 'Minimal & Technical',
+    category: 'Quiet & Minimal',
     premium: true,
     tagline: 'Quiet typography, plenty of space',
     description: 'No rules or colour blocks — just hierarchy, letter-spaced headings and white space.',
@@ -113,7 +113,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   executive: {
     id: 'executive',
     name: 'Corporate Executive',
-    category: 'Corporate & Classic',
+    category: 'Classic & Serif',
     premium: true,
     tagline: 'Formal serif for leadership roles',
     description: 'Centered header, small-capital headings framed by rules, employer-first entries.',
@@ -141,7 +141,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   graduate: {
     id: 'graduate',
     name: 'Graduate / Entry-Level',
-    category: 'Minimal & Technical',
+    category: 'Soft & Friendly',
     premium: true,
     tagline: 'Education and projects up front',
     description: 'Leads with education and projects — ideal when your experience is still growing.',
@@ -169,7 +169,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   creative: {
     id: 'creative',
     name: 'Creative Professional',
-    category: 'Modern & Creative',
+    category: 'Bold & Creative',
     premium: true,
     tagline: 'A bold colour header with tidy content',
     description: 'Accent header band and side markers give personality without breaking parsing.',
@@ -197,7 +197,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   technical: {
     id: 'technical',
     name: 'Technical / Developer',
-    category: 'Minimal & Technical',
+    category: 'Technical & Dense',
     premium: true,
     tagline: 'Skills first, projects with their stacks',
     description: 'Monospace headings, categorised skills near the top and project tech stacks.',
@@ -226,7 +226,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   academic: {
     id: 'academic',
     name: 'Academic',
-    category: 'Corporate & Classic',
+    category: 'Classic & Serif',
     premium: true,
     tagline: 'For research, teaching and publications',
     description: 'Classic serif CV layout with education and publications leading.',
@@ -254,7 +254,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   international: {
     id: 'international',
     name: 'International / Remote',
-    category: 'Modern & Creative',
+    category: 'Clean & Modern',
     premium: true,
     tagline: 'Time zone, availability and languages visible',
     description: 'Highlights work authorisation, time zone and remote availability for global employers.',
@@ -282,7 +282,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   classic: {
     id: 'classic',
     name: 'Classic Corporate',
-    category: 'Corporate & Classic',
+    category: 'Classic & Serif',
     premium: true,
     tagline: 'Harvard / Wall Street style',
     description: 'Centered serif header, crisp horizontal rules under uppercase headings, organization-first layout built to fit experience cleanly.',
@@ -310,7 +310,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   compact: {
     id: 'compact',
     name: 'Compact One-Page',
-    category: 'Minimal & Technical',
+    category: 'Technical & Dense',
     premium: true,
     tagline: 'Fits more without crowding',
     description: 'Tight margins and crisp sans-serif hierarchy designed to keep strong experience on a single page.',
@@ -338,7 +338,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   public: {
     id: 'public',
     name: 'Healthcare & Public Sector',
-    category: 'Corporate & Classic',
+    category: 'Clean & Modern',
     premium: true,
     tagline: 'Credentials and licenses up front',
     description: 'Places certifications and licenses near the top with calm teal accents and generous line spacing.',
@@ -366,7 +366,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   ledger: {
     id: 'ledger',
     name: 'Bold Ledger',
-    category: 'Modern & Creative',
+    category: 'Bold & Creative',
     premium: true,
     tagline: 'High contrast with side-bar headings',
     description: 'Left-aligned header with a clean rule, high-contrast dark headings with accent side bars and inline skills.',
@@ -394,7 +394,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   translator: {
     id: 'translator',
     name: 'Translator & Interpreter',
-    category: 'Corporate & Classic',
+    category: 'Clean & Modern',
     premium: true,
     tagline: 'Language pairs and CAT tools up front',
     description: 'Highlights working languages, specialisation domains, CAT tools, and credentials for agencies and in-house roles.',
@@ -422,7 +422,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   editorial: {
     id: 'editorial',
     name: 'Literary & Editorial Translator',
-    category: 'Corporate & Classic',
+    category: 'Classic & Serif',
     premium: true,
     tagline: 'Refined serif for published translations',
     description: 'Classic serif layout spotlighting language pairs, translated works, publications, and editorial experience.',
@@ -450,7 +450,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   bold: {
     id: 'bold',
     name: 'Bold Band',
-    category: 'Modern & Creative',
+    category: 'Bold & Creative',
     premium: true,
     tagline: 'Colour-block header that commands attention',
     description: 'A deep amber header band with side-bar section headings — confident colour, tidy single-column text.',
@@ -478,7 +478,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   elegant: {
     id: 'elegant',
     name: 'Elegant Serif',
-    category: 'Corporate & Classic',
+    category: 'Soft & Friendly',
     premium: true,
     tagline: 'Refined serif with generous spacing',
     description: 'Merriweather serif, centred header and rules framing uppercase headings for a calm, literary feel.',
@@ -506,7 +506,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   fresh: {
     id: 'fresh',
     name: 'Fresh Start',
-    category: 'Modern & Creative',
+    category: 'Soft & Friendly',
     premium: true,
     tagline: 'Skills and projects take the lead',
     description: 'Built for career changers: skills and project evidence sit near the top, under calm tracked headings.',
@@ -534,7 +534,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   campus: {
     id: 'campus',
     name: 'Campus & NYSC',
-    category: 'Corporate & Classic',
+    category: 'Clean & Modern',
     premium: true,
     tagline: 'Education first, evidence of service',
     description: 'Centred header with education and service roles up front — made for finalists, corps members and interns.',
@@ -562,7 +562,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   warm: {
     id: 'warm',
     name: 'Warm & Friendly',
-    category: 'Modern & Creative',
+    category: 'Soft & Friendly',
     premium: true,
     tagline: 'Approachable for people-facing roles',
     description: 'Soft orange accents, tracked headings and roomy spacing that feel welcoming rather than corporate.',
@@ -590,7 +590,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   swiss: {
     id: 'swiss',
     name: 'Swiss Clean',
-    category: 'Minimal & Technical',
+    category: 'Quiet & Minimal',
     premium: true,
     tagline: 'Precise grid, red accent, lots of air',
     description: 'Wide-tracked uppercase headings, dash bullets and a single red accent for a sharp, systematic look.',
@@ -618,7 +618,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   meridian: {
     id: 'meridian',
     name: 'Meridian',
-    category: 'Corporate & Classic',
+    category: 'Clean & Modern',
     premium: true,
     tagline: 'Centered deep-teal band, calm and corporate',
     description: 'A deep-teal band header with your name centered over it, followed by quiet tracked headings — corporate without stiffness.',
@@ -646,7 +646,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   slate: {
     id: 'slate',
     name: 'Slate Professional',
-    category: 'Minimal & Technical',
+    category: 'Technical & Dense',
     premium: true,
     tagline: 'Dense, senior, board-ready',
     description: 'Compact slate-grey layout with organisation-first entries and italic subtitles — built for experienced hires whose CV carries weight early.',
@@ -674,7 +674,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   aurora: {
     id: 'aurora',
     name: 'Aurora',
-    category: 'Modern & Creative',
+    category: 'Bold & Creative',
     premium: true,
     tagline: 'Bright pink accent, friendly energy',
     description: 'A vivid pink accent and larger side-bar headings that feel modern and personable while staying single-column.',
@@ -702,7 +702,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   heritage: {
     id: 'heritage',
     name: 'Heritage Serif',
-    category: 'Corporate & Classic',
+    category: 'Classic & Serif',
     premium: true,
     tagline: 'Warm gold-brown, traditional serif',
     description: 'A classic serif with centered section rules and organisation-first entries — respectful and established for education, law and consulting.',
@@ -730,7 +730,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   terminal: {
     id: 'terminal',
     name: 'Terminal Mono',
-    category: 'Minimal & Technical',
+    category: 'Technical & Dense',
     premium: true,
     tagline: 'Monospace headings, hacker-clean',
     description: 'Coding-style monospace section headings with lime accents and tight spacing — instantly legible to technical reviewers.',
@@ -759,7 +759,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   coastal: {
     id: 'coastal',
     name: 'Coastal',
-    category: 'Modern & Creative',
+    category: 'Soft & Friendly',
     premium: true,
     tagline: 'Airy sky-blue for people-first roles',
     description: 'Generous spacing, sky-blue accents and italic role subtitles — calm and readable for service, remote and international applications.',
@@ -787,7 +787,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   onyx: {
     id: 'onyx',
     name: 'Onyx',
-    category: 'Minimal & Technical',
+    category: 'Quiet & Minimal',
     premium: true,
     tagline: 'Monochrome black, boardroom sharp',
     description: 'A near-black monochrome layout with filled heading bars and organisation-first entries — severity that reads senior in any industry.',
@@ -806,7 +806,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   pearl: {
     id: 'pearl',
     name: 'Pearl',
-    category: 'Minimal & Technical',
+    category: 'Quiet & Minimal',
     premium: true,
     tagline: 'Soft silver minimalism, airy and calm',
     description: 'Generous white space, silver-grey accents and whisper-quiet tracked headings — premium minimalism for design and consulting portfolios.',
@@ -825,7 +825,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   sapphire: {
     id: 'sapphire',
     name: 'Sapphire',
-    category: 'Corporate & Classic',
+    category: 'Clean & Modern',
     premium: true,
     tagline: 'Deep navy band, polished corporate',
     description: 'A deep-navy band header with centred name, then ruled accent headings in a blue that boards and banks already trust.',
@@ -844,7 +844,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   velvet: {
     id: 'velvet',
     name: 'Velvet',
-    category: 'Modern & Creative',
+    category: 'Classic & Serif',
     premium: true,
     tagline: 'Burgundy serif, creative gravitas',
     description: 'Rich burgundy accents, a garamond display face for headings and italic role subtitles — editorial polish for senior creative and academic roles.',
@@ -864,7 +864,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   carbon: {
     id: 'carbon',
     name: 'Carbon',
-    category: 'Minimal & Technical',
+    category: 'Technical & Dense',
     premium: true,
     tagline: 'Graphite mono headings, dense tech',
     description: 'Tight graphite layout with monospace section headings and `>` bullets — engineering-grade density that still parses perfectly.',
@@ -884,7 +884,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   ivory: {
     id: 'ivory',
     name: 'Ivory',
-    category: 'Corporate & Classic',
+    category: 'Classic & Serif',
     premium: true,
     tagline: 'Warm amber classic, centred serif',
     description: 'A warm amber accent over a centred Merriweather header, framed by classic section rules — established and reassuring for education and public sector.',
@@ -903,7 +903,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   monarch: {
     id: 'monarch',
     name: 'Monarch',
-    category: 'Modern & Creative',
+    category: 'Classic & Serif',
     premium: true,
     tagline: 'Royal purple, elegant editorial',
     description: 'A regal purple accent with side-bar headings and italic subtitles over Noto Serif — distinctive without ever becoming decorative.',
@@ -922,7 +922,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   sable: {
     id: 'sable',
     name: 'Sable',
-    category: 'Modern & Creative',
+    category: 'Soft & Friendly',
     premium: true,
     tagline: 'Warm taupe, understated editorial',
     description: 'Earthy taupe accents, tracked ink headings and a calm editorial rhythm — premium restraint for operations, HR and business roles.',
@@ -941,7 +941,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   glacier: {
     id: 'glacier',
     name: 'Glacier',
-    category: 'Modern & Creative',
+    category: 'Soft & Friendly',
     premium: true,
     tagline: 'Icy calm for remote & tech roles',
     description: 'Cool glacier-blue accents with short-rule headings and airy spacing — fresh and international for remote-first applications.',
@@ -960,7 +960,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   obsidian: {
     id: 'obsidian',
     name: 'Obsidian',
-    category: 'Minimal & Technical',
+    category: 'Quiet & Minimal',
     premium: true,
     tagline: 'Pure monochrome, wide-tracked type',
     description: 'Black-on-white restraint with wide letter-spaced headings and dash bullets — the gallery piece of the premium set.',
@@ -979,7 +979,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   vertex: {
     id: 'vertex',
     name: 'Vertex',
-    category: 'Minimal & Technical',
+    category: 'Technical & Dense',
     premium: true,
     tagline: 'Filled teal headings, geometric tech',
     description: 'Filled teal heading bars over a dense geometric sans — a precision instrument for product and engineering applications.',
@@ -998,7 +998,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   gilded: {
     id: 'gilded',
     name: 'Gilded',
-    category: 'Corporate & Classic',
+    category: 'Classic & Serif',
     premium: true,
     tagline: 'Gold-accent garamond, quiet luxury',
     description: 'EB Garamond throughout with a restrained gold accent and centred rules — the luxury finish for law, finance and academia.',
@@ -1017,7 +1017,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   harbor: {
     id: 'harbor',
     name: 'Harbor',
-    category: 'Corporate & Classic',
+    category: 'Clean & Modern',
     premium: true,
     tagline: 'Deep-sea navy, maritime corporate',
     description: 'A deep-sea navy band header with tracked accent headings and employer-first entries — steady and institutional for logistics, energy and finance.',
@@ -1036,7 +1036,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   regent: {
     id: 'regent',
     name: 'Regent',
-    category: 'Corporate & Classic',
+    category: 'Classic & Serif',
     premium: true,
     tagline: 'Regal green serif for law & finance',
     description: 'Deep racing-green accents, Merriweather display headings over a source serif body — the power-dressing template of the premium set.',
@@ -1056,7 +1056,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   crest: {
     id: 'crest',
     name: 'Crest',
-    category: 'Corporate & Classic',
+    category: 'Classic & Serif',
     premium: true,
     tagline: 'Heraldic bronze on serif gravitas',
     description: 'Bronze accents and centred small-cap headings over a serif body — the coat-of-arms look for law, finance and the boardroom.',
@@ -1076,7 +1076,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   viceroy: {
     id: 'viceroy',
     name: 'Viceroy',
-    category: 'Corporate & Classic',
+    category: 'Classic & Serif',
     premium: true,
     tagline: 'Regal plum, quiet authority',
     description: 'Deep plum accents with serif headings and a measured rhythm — executive presence without shouting.',
@@ -1097,7 +1097,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   sovereign: {
     id: 'sovereign',
     name: 'Sovereign',
-    category: 'Corporate & Classic',
+    category: 'Classic & Serif',
     premium: true,
     tagline: 'Crown-jewel burgundy, centred caps',
     description: 'Burgundy and tracked capitals with elegant rules — made for people who sign, not apply.',
@@ -1117,7 +1117,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   bastion: {
     id: 'bastion',
     name: 'Bastion',
-    category: 'Corporate & Classic',
+    category: 'Classic & Serif',
     premium: true,
     tagline: 'Fortress slate, engineered calm',
     description: 'Stone-slate accents, sturdy serif headings and generous margins — dependable as the institutions it suits.',
@@ -1137,7 +1137,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   pinnacle: {
     id: 'pinnacle',
     name: 'Pinnacle',
-    category: 'Corporate & Classic',
+    category: 'Clean & Modern',
     premium: true,
     tagline: 'Summit clarity for senior roles',
     description: 'High-contrast ink-navy design with a tall, confident name — reads senior from the first line.',
@@ -1157,7 +1157,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   cornerstone: {
     id: 'cornerstone',
     name: 'Cornerstone',
-    category: 'Corporate & Classic',
+    category: 'Quiet & Minimal',
     premium: true,
     tagline: 'The reliable foundation look',
     description: 'Warm charcoal with a filled accent band — the template that never misses a parse and never misses a beat.',
@@ -1177,7 +1177,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   embassy: {
     id: 'embassy',
     name: 'Embassy',
-    category: 'Corporate & Classic',
+    category: 'Classic & Serif',
     premium: true,
     tagline: 'Diplomatic poise, navy and gold-flecked',
     description: 'Navy accents, centred serif name and calm spacing — protocol-perfect for international careers.',
@@ -1197,7 +1197,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   tribunal: {
     id: 'tribunal',
     name: 'Tribunal',
-    category: 'Corporate & Classic',
+    category: 'Classic & Serif',
     premium: true,
     tagline: 'Judicial restraint in ink and oxblood',
     description: 'Oxblood accent with tracked headings and short rules — sober, exact, and quietly formidable.',
@@ -1217,7 +1217,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   atlas: {
     id: 'atlas',
     name: 'Atlas',
-    category: 'Corporate & Classic',
+    category: 'Clean & Modern',
     premium: true,
     tagline: 'Broad-shouldered and world-ready',
     description: 'Explorer teal over a sturdy sans — built for careers measured in countries, not offices.',
@@ -1237,7 +1237,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   forum: {
     id: 'forum',
     name: 'Forum',
-    category: 'Corporate & Classic',
+    category: 'Quiet & Minimal',
     premium: true,
     tagline: 'Civic marble and column rules',
     description: 'Cool marble greys with classical centred-rules — a public-square presence for policy and academia-adjacent work.',
@@ -1257,7 +1257,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   citadel: {
     id: 'citadel',
     name: 'Citadel',
-    category: 'Corporate & Classic',
+    category: 'Technical & Dense',
     premium: true,
     tagline: 'Stone-solid, security-grade composure',
     description: 'Deep sage accents and a ruled header — trusted by people whose work carries clearances and consequences.',
@@ -1277,7 +1277,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   regency: {
     id: 'regency',
     name: 'Regency',
-    category: 'Corporate & Classic',
+    category: 'Soft & Friendly',
     premium: true,
     tagline: 'Bridgerton restraint, modern rigour',
     description: 'Dusty rose-brown accents with garamond heading elegance — refinement that still parses perfectly.',
@@ -1297,7 +1297,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   senate: {
     id: 'senate',
     name: 'Senate',
-    category: 'Corporate & Classic',
+    category: 'Clean & Modern',
     premium: true,
     tagline: 'Debate-ready, navy and orderly',
     description: 'Senatorial navy with a short-rule accent and even margins — made for statements, briefs and big rooms.',
@@ -1317,7 +1317,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   marble: {
     id: 'marble',
     name: 'Marble',
-    category: 'Corporate & Classic',
+    category: 'Quiet & Minimal',
     premium: true,
     tagline: 'Cool stone, classical proportions',
     description: 'Pale-stone accents with wide margins and whisper headings — quiet luxury for architecture and law.',
@@ -1338,7 +1338,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   bronze: {
     id: 'bronze',
     name: 'Bronze',
-    category: 'Corporate & Classic',
+    category: 'Classic & Serif',
     premium: true,
     tagline: 'Cast-metal warmth, executive weight',
     description: 'Bronze accents over a serif name with centred rules — medal-grade polish for leadership CVs.',
@@ -1358,7 +1358,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   copper: {
     id: 'copper',
     name: 'Copper',
-    category: 'Corporate & Classic',
+    category: 'Bold & Creative',
     premium: true,
     tagline: 'Warm metal, boardroom glow',
     description: 'Copper-brown accents with a filled heading band — entrepreneurial energy in a corporate frame.',
@@ -1378,7 +1378,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   pewter: {
     id: 'pewter',
     name: 'Pewter',
-    category: 'Corporate & Classic',
+    category: 'Quiet & Minimal',
     premium: true,
     tagline: 'Industrial polish, muted precision',
     description: 'Pewter greys and measured tracking — the look of engineers who also run P&Ls.',
@@ -1398,7 +1398,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   mahogany: {
     id: 'mahogany',
     name: 'Mahogany',
-    category: 'Corporate & Classic',
+    category: 'Classic & Serif',
     premium: true,
     tagline: 'Rich wood tones, old-library calm',
     description: 'Mahogany accents with a serif body and long measure — gravitas for finance, law and heritage brands.',
@@ -1418,7 +1418,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   walnut: {
     id: 'walnut',
     name: 'Walnut',
-    category: 'Corporate & Classic',
+    category: 'Soft & Friendly',
     premium: true,
     tagline: 'Quiet timber warmth, modern boardroom',
     description: 'Walnut browns with clean sans headings — Scandinavian furniture meets the quarterly review.',
@@ -1438,7 +1438,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   sterling: {
     id: 'sterling',
     name: 'Sterling',
-    category: 'Corporate & Classic',
+    category: 'Classic & Serif',
     premium: true,
     tagline: 'Silver-standard restraint, bank-grade trust',
     description: 'Bright silver-blue accents with crisp rules — private-banking polish for finance and advisory roles.',
@@ -1459,7 +1459,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   prism: {
     id: 'prism',
     name: 'Prism',
-    category: 'Modern & Creative',
+    category: 'Bold & Creative',
     premium: true,
     tagline: 'Spectrum edge, gallery clean',
     description: 'Spectral violet accents with a side-bar punch — the portfolio look that still parses like a form.',
@@ -1479,7 +1479,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   ember: {
     id: 'ember',
     name: 'Ember',
-    category: 'Modern & Creative',
+    category: 'Bold & Creative',
     premium: true,
     tagline: 'Fire-glow warmth, creator energy',
     description: 'Ember orange with a banded header and bold name — crafted for people who ship and launch.',
@@ -1499,7 +1499,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   lagoon: {
     id: 'lagoon',
     name: 'Lagoon',
-    category: 'Modern & Creative',
+    category: 'Soft & Friendly',
     premium: true,
     tagline: 'Tropical calm, remote-work ready',
     description: 'Lagoon teal with airy spacing and a friendly name — global talent, resort calm.',
@@ -1519,7 +1519,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   solstice: {
     id: 'solstice',
     name: 'Solstice',
-    category: 'Modern & Creative',
+    category: 'Soft & Friendly',
     premium: true,
     tagline: 'Long-day light, optimistic serif',
     description: 'Golden-hour amber with a garamond display name — warmth with editorial manners.',
@@ -1539,7 +1539,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   eclipse: {
     id: 'eclipse',
     name: 'Eclipse',
-    category: 'Modern & Creative',
+    category: 'Bold & Creative',
     premium: true,
     tagline: 'Dark-side drama, spotlight name',
     description: 'Near-black accents with a huge tracked name — after-dark confidence for modern brands.',
@@ -1559,7 +1559,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   zenith: {
     id: 'zenith',
     name: 'Zenith',
-    category: 'Modern & Creative',
+    category: 'Clean & Modern',
     premium: true,
     tagline: 'Highest point, crisp and bright',
     description: 'Apex-blue accents with sky-high name tracking — ambition, formatted cleanly.',
@@ -1579,7 +1579,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   apex: {
     id: 'apex',
     name: 'Apex',
-    category: 'Modern & Creative',
+    category: 'Bold & Creative',
     premium: true,
     tagline: 'Peak performance, minimal theatre',
     description: 'Summit teal with a side-bar and tight leading — the sprinter’s CV, nothing wasted.',
@@ -1599,7 +1599,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   flux: {
     id: 'flux',
     name: 'Flux',
-    category: 'Modern & Creative',
+    category: 'Clean & Modern',
     premium: true,
     tagline: 'Constant motion, steady structure',
     description: 'Electric indigo with flowing tracked headings — built for product people in permanent beta.',
@@ -1619,7 +1619,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   chroma: {
     id: 'chroma',
     name: 'Chroma',
-    category: 'Modern & Creative',
+    category: 'Bold & Creative',
     premium: true,
     tagline: 'Full-spectrum confidence, disciplined',
     description: 'Magenta-chroma accents with a serif name — vivid, but every pixel earns its place.',
@@ -1639,7 +1639,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   aura: {
     id: 'aura',
     name: 'Aura',
-    category: 'Modern & Creative',
+    category: 'Soft & Friendly',
     premium: true,
     tagline: 'Soft glow, wellness calm',
     description: 'Aura violet with gentle spacing and rounded warmth — healing-brand energy, corporate-safe.',
@@ -1659,7 +1659,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   lumen: {
     id: 'lumen',
     name: 'Lumen',
-    category: 'Modern & Creative',
+    category: 'Technical & Dense',
     premium: true,
     tagline: 'Bright, scientific, quietly brilliant',
     description: 'Lumen amber-brown with mono-tinged headings — lab-grade clarity for research-adjacent roles.',
@@ -1680,7 +1680,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   mosaic: {
     id: 'mosaic',
     name: 'Mosaic',
-    category: 'Modern & Creative',
+    category: 'Bold & Creative',
     premium: true,
     tagline: 'Many pieces, one picture',
     description: 'Multi-hue warmth anchored in terracotta — for portfolio careers assembled piece by piece.',
@@ -1700,7 +1700,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   vivid: {
     id: 'vivid',
     name: 'Vivid',
-    category: 'Modern & Creative',
+    category: 'Bold & Creative',
     premium: true,
     tagline: 'Saturation with a strategy',
     description: 'Vivid coral-red with uppercase punch — campaign energy that still respects the ATS.',
@@ -1720,7 +1720,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   nova: {
     id: 'nova',
     name: 'Nova',
-    category: 'Modern & Creative',
+    category: 'Bold & Creative',
     premium: true,
     tagline: 'Stellar burst, startup bright',
     description: 'Nova violet with an explosive-but-tidy header — launch energy, formatted for grown-ups.',
@@ -1740,7 +1740,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   orbit: {
     id: 'orbit',
     name: 'Orbit',
-    category: 'Modern & Creative',
+    category: 'Clean & Modern',
     premium: true,
     tagline: 'Circular thinking, linear result',
     description: 'Orbital cyan with centered-rules poise — for systems thinkers in fast-moving orgs.',
@@ -1760,7 +1760,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   halo: {
     id: 'halo',
     name: 'Halo',
-    category: 'Modern & Creative',
+    category: 'Soft & Friendly',
     premium: true,
     tagline: 'Soft light, premium calm',
     description: 'Halo gold-brown with a wide, airy track — beauty-industry elegance with boardroom options.',
@@ -1780,7 +1780,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   flare: {
     id: 'flare',
     name: 'Flare',
-    category: 'Modern & Creative',
+    category: 'Bold & Creative',
     premium: true,
     tagline: 'Signal fire, unmissable',
     description: 'Flare scarlet with a banded left header — reads first in any pile, parses like a dream.',
@@ -1800,7 +1800,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   bloom: {
     id: 'bloom',
     name: 'Bloom',
-    category: 'Modern & Creative',
+    category: 'Soft & Friendly',
     premium: true,
     tagline: 'Fresh growth, gentle structure',
     description: 'Bloom pink with serif softness — for educators, health and mission-driven brands.',
@@ -1821,7 +1821,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   drift: {
     id: 'drift',
     name: 'Drift',
-    category: 'Modern & Creative',
+    category: 'Soft & Friendly',
     premium: true,
     tagline: 'Coastal movement, remote ease',
     description: 'Driftwood blue-grey with flowing tracked headings — location-independent and unruffled.',
@@ -1841,7 +1841,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   pulse: {
     id: 'pulse',
     name: 'Pulse',
-    category: 'Modern & Creative',
+    category: 'Technical & Dense',
     premium: true,
     tagline: 'Heartbeat energy, monitor-clean',
     description: 'Pulse teal-green with a monitor-crisp mono accent — healthtech vitality, clinician trust.',
@@ -1862,7 +1862,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   pixel: {
     id: 'pixel',
     name: 'Pixel',
-    category: 'Minimal & Technical',
+    category: 'Technical & Dense',
     premium: true,
     tagline: 'Bit-perfect minimalism',
     description: 'Pixel-sharp greys with mono-rule headings — design-engineering discipline on the page.',
@@ -1883,7 +1883,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   vector: {
     id: 'vector',
     name: 'Vector',
-    category: 'Minimal & Technical',
+    category: 'Clean & Modern',
     premium: true,
     tagline: 'Infinitely scalable, grid-true',
     description: 'Vector violet-grey with tracked precision — graphics-grade order for technical storytellers.',
@@ -1903,7 +1903,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   binary: {
     id: 'binary',
     name: 'Binary',
-    category: 'Minimal & Technical',
+    category: 'Technical & Dense',
     premium: true,
     tagline: 'On-message, off-noise',
     description: 'Binary black-and-white with a single accent spark — nothing on the page it doesn’t need.',
@@ -1924,7 +1924,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   circuit: {
     id: 'circuit',
     name: 'Circuit',
-    category: 'Minimal & Technical',
+    category: 'Bold & Creative',
     premium: true,
     tagline: 'Traced pathways, clean signals',
     description: 'Circuit copper-green with side-bar headings — hardware thinking, firmware neatness.',
@@ -1944,7 +1944,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   matrix: {
     id: 'matrix',
     name: 'Matrix',
-    category: 'Minimal & Technical',
+    category: 'Technical & Dense',
     premium: true,
     tagline: 'Structured chaos, resolved',
     description: 'Matrix green with dash bullets and mono rules — security-grade order for threat-grade people.',
@@ -1965,7 +1965,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   kernel: {
     id: 'kernel',
     name: 'Kernel',
-    category: 'Minimal & Technical',
+    category: 'Technical & Dense',
     premium: true,
     tagline: 'Core-first, no bloat',
     description: 'Kernel navy with a tight leading and short rules — systems software, stripped to the core.',
@@ -1985,7 +1985,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   syntax: {
     id: 'syntax',
     name: 'Syntax',
-    category: 'Minimal & Technical',
+    category: 'Technical & Dense',
     premium: true,
     tagline: 'Well-formed, lint-clean design',
     description: 'Syntax indigo with grammatical tracked headings — code-review neatness for code authors.',
@@ -2006,7 +2006,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   logic: {
     id: 'logic',
     name: 'Logic',
-    category: 'Minimal & Technical',
+    category: 'Technical & Dense',
     premium: true,
     tagline: 'If this, then hired',
     description: 'Logic slate-blue with filled heading chips — boolean clarity for analytical minds.',
@@ -2026,7 +2026,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   cobalt: {
     id: 'cobalt',
     name: 'Cobalt',
-    category: 'Minimal & Technical',
+    category: 'Clean & Modern',
     premium: true,
     tagline: 'Deep-blue engineering grade',
     description: 'Cobalt accents with disciplined spacing — heavy-industry precision, software delivery.',
@@ -2046,7 +2046,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   quartz: {
     id: 'quartz',
     name: 'Quartz',
-    category: 'Minimal & Technical',
+    category: 'Quiet & Minimal',
     premium: true,
     tagline: 'Crystal clarity, light footprint',
     description: 'Quartz grey-violet with airy tracked headings — mineral calm for product and research roles.',
@@ -2066,7 +2066,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   granite: {
     id: 'granite',
     name: 'Granite',
-    category: 'Minimal & Technical',
+    category: 'Quiet & Minimal',
     premium: true,
     tagline: 'Bedrock reliability, quarried calm',
     description: 'Granite charcoal with a banded header — civil-engineering CVs with load-bearing structure.',
@@ -2086,7 +2086,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   basalt: {
     id: 'basalt',
     name: 'Basalt',
-    category: 'Minimal & Technical',
+    category: 'Technical & Dense',
     premium: true,
     tagline: 'Volcanic dark, engineered light',
     description: 'Basalt near-black with a teal fault-line accent — geological gravitas, modern stack.',
@@ -2107,7 +2107,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   shale: {
     id: 'shale',
     name: 'Shale',
-    category: 'Minimal & Technical',
+    category: 'Bold & Creative',
     premium: true,
     tagline: 'Layered experience, sedimentary order',
     description: 'Shale mauve-grey with short rules — strata of skills, cleanly exposed.',
@@ -2127,7 +2127,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   flint: {
     id: 'flint',
     name: 'Flint',
-    category: 'Minimal & Technical',
+    category: 'Technical & Dense',
     premium: true,
     tagline: 'Spark-striking brevity',
     description: 'Flint steel-blue with dash bullets — sharp, sparing, and impossible to misread.',
@@ -2147,7 +2147,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   jet: {
     id: 'jet',
     name: 'Jet',
-    category: 'Minimal & Technical',
+    category: 'Quiet & Minimal',
     premium: true,
     tagline: 'Gloss-black velocity',
     description: 'Jet black with a violet glint — jetlag-proof formatting for globally distributed engineers.',
@@ -2167,7 +2167,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   graphite: {
     id: 'graphite',
     name: 'Graphite',
-    category: 'Minimal & Technical',
+    category: 'Quiet & Minimal',
     premium: true,
     tagline: 'Pencil-to-production polish',
     description: 'Graphite greys with a graphite-bar side accent — designers who also ship production CSS.',
@@ -2187,7 +2187,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   zinc: {
     id: 'zinc',
     name: 'Zinc',
-    category: 'Minimal & Technical',
+    category: 'Technical & Dense',
     premium: true,
     tagline: 'Galvanised, rust-proof, precise',
     description: 'Zinc blue-grey with mono-rule discipline — DevOps-grade resilience in template form.',
@@ -2208,7 +2208,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   cipher: {
     id: 'cipher',
     name: 'Cipher',
-    category: 'Minimal & Technical',
+    category: 'Technical & Dense',
     premium: true,
     tagline: 'Encoded excellence, plain-text safe',
     description: 'Cipher deep-green with filled chips — cryptography-grade presentation, parser-friendly underneath.',
@@ -2228,7 +2228,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   delta: {
     id: 'delta',
     name: 'Delta',
-    category: 'Minimal & Technical',
+    category: 'Clean & Modern',
     premium: true,
     tagline: 'Change, measured precisely',
     description: 'Delta update-blue with change-log neatness — for engineers who version everything.',
@@ -2248,7 +2248,7 @@ export const TEMPLATES: Record<TemplateId, TemplateDefinition> = {
   axiom: {
     id: 'axiom',
     name: 'Axiom',
-    category: 'Minimal & Technical',
+    category: 'Classic & Serif',
     premium: true,
     tagline: 'Self-evidently well structured',
     description: 'Axiom ink-blue with centred-rules formality — mathematical proof, CV edition.',
