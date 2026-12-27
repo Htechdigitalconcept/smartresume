@@ -44,7 +44,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const jobs = useStored(['jobs'], listJobs);
   const due = dueFollowUps(jobs.data ?? []).length;
   return (
-    <nav aria-label="Main" className="space-y-1">
+    <div className="space-y-1">
       {NAV.map((item) => (
         <NavLink
           key={item.to}
@@ -72,7 +72,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
           )}
         </NavLink>
       ))}
-    </nav>
+    </div>
   );
 }
 
@@ -260,8 +260,8 @@ export function AppShell() {
       </a>
       {loading && <div className="fixed inset-x-0 top-0 z-50 h-0.5 animate-pulse bg-brand-500" aria-hidden />}
 
-      <aside className="hidden w-60 shrink-0 flex-col justify-between border-r border-slate-200 bg-white p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh">
-        <div className="space-y-6">
+      <aside className="hidden w-60 shrink-0 flex-col border-r border-slate-200 bg-white p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-hidden">
+        <div className="flex min-h-0 flex-1 flex-col gap-6">
           <div className="flex items-center justify-between px-1">
             <Logo />
             <ShareButton />
@@ -269,9 +269,15 @@ export function AppShell() {
           <div className="px-1">
             <SignInButton className="w-full" />
           </div>
-          <Navigation />
+          {/* The nav scrolls on its own when the list is taller than the
+              viewport (short screens) — otherwise the last items are cut off. */}
+          <nav aria-label="Main" className="-mr-1 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin]">
+            <Navigation />
+          </nav>
         </div>
-        <AssistantStatus />
+        <div className="shrink-0 pt-4">
+          <AssistantStatus />
+        </div>
       </aside>
 
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white pt-[max(0.625rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-2.5 pl-[max(1rem,env(safe-area-inset-left))] sm:bg-white/95 sm:backdrop-blur lg:hidden">
@@ -286,7 +292,9 @@ export function AppShell() {
       </header>
       <Dialog open={menuOpen} onOpenChange={setMenuOpen} title="Menu" variant="sheet" className="max-w-xs">
         <div className="space-y-6">
-          <Navigation onNavigate={() => setMenuOpen(false)} />
+          <nav aria-label="Main">
+            <Navigation onNavigate={() => setMenuOpen(false)} />
+          </nav>
           <AssistantStatus />
         </div>
       </Dialog>
