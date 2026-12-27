@@ -141,6 +141,7 @@ describe('premium gate on the templates page', () => {
 
   it('does not open the creator for a premium template while signed out', async () => {
     render(withProviders(createElement(TemplatesPage), '/templates'));
+    fireEvent.click(await screen.findByRole('button', { name: /All templates/ }));
     const button = await screen.findByRole('heading', { name: 'Onyx' });
     expect(button).toBeTruthy();
     fireEvent.click(useTemplateButtonFor('Onyx')!);
@@ -150,6 +151,7 @@ describe('premium gate on the templates page', () => {
   it('opens the creator for a premium template once signed in', async () => {
     syncState.email = 'ada@example.com';
     render(withProviders(createElement(TemplatesPage), '/templates'));
+    fireEvent.click(await screen.findByRole('button', { name: /All templates/ }));
     expect(await screen.findByRole('heading', { name: 'Onyx' })).toBeTruthy();
     fireEvent.click(useTemplateButtonFor('Onyx')!);
     expect(await screen.findByRole('dialog')).toBeTruthy();

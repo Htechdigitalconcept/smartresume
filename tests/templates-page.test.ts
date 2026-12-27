@@ -3,11 +3,18 @@ import 'fake-indexeddb/auto';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { render } from '@testing-library/react';
 import { createElement } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MemoryRouter } from 'react-router';
 import { TemplatesPage } from '@/features/templates/templates-page';
+import { createResume } from '@/lib/model/factory';
+import { wipeAllData } from '@/lib/storage/backup';
+import { saveResume } from '@/lib/storage/repo';
+import { RECOMMENDATION_LIMIT } from '@/lib/templates/recommend';
 import { TEMPLATE_LIST } from '@/lib/templates/registry';
 
+beforeEach(async () => {
+  await wipeAllData();
+});
 afterEach(() => cleanup());
 
 const renderPage = () =>
@@ -16,14 +23,26 @@ const renderPage = () =>
 const startButtons = () => screen.getAllByRole('button', { name: 'Use this template' });
 
 describe('template gallery categories', () => {
-  it('lists every template by default', () => {
+  it('opens on a shortlist instead of dumping every template', async () => {
     renderPage();
-    expect(startButtons()).toHaveLength(TEMPLATE_LIST.length);
-    expect(screen.getByText(new RegExp(`All ${TEMPLATE_LIST.length} templates`))).toBeTruthy();
+    const buttons = await screen.findAllByRole('button', { name: 'Use this template' });
+    expect(buttons).toHaveLength(RECOMMENDATION_LIMIT);
+    expect(screen.getByText(/single-column templates with real, selectable text/)).toBeTruthy();
+    expect(screen.getByText('Start with a shortlist')).toBeTruthy();
+    expect(screen.getByText(new RegExp(`Showing ${RECOMMENDATION_LIMIT} of ${TEMPLATE_LIST.length} templates`))).toBeTruthy();
   });
 
-  it('filters to the templates of the chosen category', () => {
+  it('shows the full library only after See all is selected', async () => {
     renderPage();
+    await screen.findByText('Start with a shortlist');
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`See all ${TEMPLATE_LIST.length} templates`) }));
+    expect(startButtons()).toHaveLength(TEMPLATE_LIST.length);
+    expect(screen.getByText('All templates', { selector: 'h2' })).toBeTruthy();
+  });
+
+  it('filters to the templates of the chosen category', async () => {
+    renderPage();
+    await screen.findByText('Start with a shortlist');
     fireEvent.click(screen.getByRole('button', { name: /Quiet & Minimal/ }));
     const expected = TEMPLATE_LIST.filter((t) => t.category === 'Quiet & Minimal').length;
     expect(expected).toBe(13);
@@ -32,11 +51,25 @@ describe('template gallery categories', () => {
     expect(screen.queryByText(/Academic Serif/)).toBeNull();
   });
 
-  it('switches back to every template with the All filter', () => {
+  it('switches back to every template with the All filter', async () => {
     renderPage();
+    await screen.findByText('Start with a shortlist');
     fireEvent.click(screen.getByRole('button', { name: /Classic & Serif/ }));
     expect(startButtons()).toHaveLength(20);
     fireEvent.click(screen.getByRole('button', { name: /All templates/ }));
     expect(startButtons()).toHaveLength(TEMPLATE_LIST.length);
+  });
+
+  it('adapts the shortlist to the templates in the user resumes', async () => {
+    const resume = createResume({ name: 'Developer CV' });
+    resume.design.templateId = 'binary';
+    await saveResume(resume);
+    renderPage();
+    expect(await screen.findByText('Recommended for you')).toBeTruthy();
+    expect(screen.getByText(/you lean on Technical & Dense designs/)).toBeTruthy();
+    expect(screen.getAllByText('In your resumes')).toHaveLength(1);
+    const cardHeadings = screen.getAllByRole('heading', { level: 3 });
+    expect(cardHeadings[0].textContent).toBe('Binary');
+    expect(startButtons()).toHaveLength(RECOMMENDATION_LIMIT);
   });
 });
