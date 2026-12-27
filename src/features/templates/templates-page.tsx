@@ -12,7 +12,7 @@ import { TEMPLATE_CATEGORIES, TEMPLATE_LIST, type TemplateCategory, type Templat
 import { cn } from '@/lib/utils';
 import { NewResumeDialog } from '../dashboard/new-resume';
 
-type View = 'For you' | TemplateCategory | 'All';
+type View = 'For you' | 'Free' | TemplateCategory | 'All';
 
 export function TemplatesPage() {
   useDocumentTitle('Templates');
@@ -36,37 +36,44 @@ export function TemplatesPage() {
   const counts = useMemo(() => {
     const map = new Map<string, number>([
       ['For you', recommendations.templates.length],
+      ['Free', starterCount],
       ['All', TEMPLATE_LIST.length],
     ]);
     for (const category of TEMPLATE_CATEGORIES) {
       map.set(category, TEMPLATE_LIST.filter((t) => t.category === category).length);
     }
     return map;
-  }, [recommendations]);
+  }, [recommendations, starterCount]);
 
   const visible =
     view === 'For you'
       ? recommendations.templates
-      : view === 'All'
-        ? TEMPLATE_LIST
-        : TEMPLATE_LIST.filter((t) => t.category === view);
+      : view === 'Free'
+        ? TEMPLATE_LIST.filter((t) => !t.premium)
+        : view === 'All'
+          ? TEMPLATE_LIST
+          : TEMPLATE_LIST.filter((t) => t.category === view);
 
   const heading =
     view === 'For you'
       ? recommendations.personalized
         ? 'Recommended for you'
         : 'Start with a shortlist'
-      : view === 'All'
-        ? 'All templates'
-        : view;
+      : view === 'Free'
+        ? 'Free templates'
+        : view === 'All'
+          ? 'All templates'
+          : view;
   const subheading =
     view === 'For you'
       ? recommendations.personalized
         ? `Based on the templates in your resumes${recommendations.topCategory ? ` — you lean on ${recommendations.topCategory} designs` : ''}. Pick a family above, or see the whole library.`
         : 'Our strongest starting points — two from each family. Once you build with a template, this list adapts to you.'
-      : view === 'All'
-        ? `Every one of the ${TEMPLATE_LIST.length} Premium designs, in one place.`
-        : `${counts.get(view)} templates in this family.`;
+      : view === 'Free'
+        ? 'Starter designs anyone can use — no account or sign-in needed.'
+        : view === 'All'
+          ? `Every one of the ${TEMPLATE_LIST.length} templates in one place — ${starterCount} starters are free, the rest carry the gold sparkle badge.`
+          : `${counts.get(view)} templates in this family.`;
 
   const seeAll = () => {
     setView('All');
@@ -85,7 +92,7 @@ export function TemplatesPage() {
       />
       <div ref={topRef}>
         <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="Template category">
-          {(['For you', ...TEMPLATE_CATEGORIES, 'All'] as View[]).map((option) => (
+          {(['For you', 'Free', ...TEMPLATE_CATEGORIES, 'All'] as View[]).map((option) => (
             <button
               key={option}
               type="button"
@@ -96,7 +103,7 @@ export function TemplatesPage() {
                 view === option ? 'bg-brand-600 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:border-brand-300 hover:text-brand-700',
               )}
             >
-              {option === 'All' ? 'All templates' : option} <span className="opacity-70">({counts.get(option)})</span>
+              {option === 'All' ? 'All templates' : option === 'Free' ? 'Free only' : option} <span className="opacity-70">({counts.get(option)})</span>
             </button>
           ))}
         </div>
