@@ -24,9 +24,9 @@ describe('template gallery categories', () => {
 
   it('filters to the templates of the chosen category', () => {
     renderPage();
-    fireEvent.click(screen.getByRole('button', { name: /Minimal & Technical/ }));
-    const expected = TEMPLATE_LIST.filter((t) => t.category === 'Minimal & Technical').length;
-    expect(expected).toBe(32);
+    fireEvent.click(screen.getByRole('button', { name: /Quiet & Minimal/ }));
+    const expected = TEMPLATE_LIST.filter((t) => t.category === 'Quiet & Minimal').length;
+    expect(expected).toBe(13);
     expect(startButtons()).toHaveLength(expected);
     expect(screen.queryByText(/Onyx/)).toBeTruthy();
     expect(screen.queryByText(/Academic Serif/)).toBeNull();
@@ -34,8 +34,8 @@ describe('template gallery categories', () => {
 
   it('switches back to every template with the All filter', () => {
     renderPage();
-    fireEvent.click(screen.getByRole('button', { name: /Corporate & Classic/ }));
-    expect(startButtons()).toHaveLength(35);
+    fireEvent.click(screen.getByRole('button', { name: /Classic & Serif/ }));
+    expect(startButtons()).toHaveLength(20);
     fireEvent.click(screen.getByRole('button', { name: /All templates/ }));
     expect(startButtons()).toHaveLength(TEMPLATE_LIST.length);
   });

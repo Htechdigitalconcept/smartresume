@@ -32,17 +32,20 @@ describe('template registry', () => {
     expect(new Set(keys).size).toBe(TEMPLATE_LIST.length);
   });
 
-  it('every template sits in exactly one of the three categories', () => {
-    expect(TEMPLATE_CATEGORIES).toHaveLength(3);
+  it('every template sits in exactly one known category', () => {
+    expect(TEMPLATE_CATEGORIES).toHaveLength(6);
     const counts = new Map<string, number>();
     for (const template of TEMPLATE_LIST) {
       expect(TEMPLATE_CATEGORIES).toContain(template.category);
       counts.set(template.category, (counts.get(template.category) ?? 0) + 1);
     }
     expect(Object.fromEntries(counts)).toEqual({
-      'Corporate & Classic': 35,
-      'Modern & Creative': 33,
-      'Minimal & Technical': 32,
+      'Classic & Serif': 20,
+      'Clean & Modern': 17,
+      'Bold & Creative': 16,
+      'Soft & Friendly': 15,
+      'Quiet & Minimal': 13,
+      'Technical & Dense': 19,
     });
   });
 

@@ -17,7 +17,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Badge, Card, CardBody } from '@/components/ui/card';
-import { TEMPLATE_LIST } from '@/lib/templates/registry';
+import { TEMPLATE_CATEGORIES, TEMPLATE_LIST } from '@/lib/templates/registry';
 import { EXAMPLES } from '@/lib/examples/library';
 import { templateImage } from '@/lib/templates/images';
 import { cn } from '@/lib/utils';
@@ -276,7 +276,7 @@ export function LandingPage({
 
       <section aria-labelledby="landing-templates">
         <Reveal>
-        <SectionHeading id="landing-templates" eyebrow={`${TEMPLATE_LIST.length} templates · 3 categories · ATS-safe`} title="Beautiful to humans. Plain to parsers." />
+        <SectionHeading id="landing-templates" eyebrow={`${TEMPLATE_LIST.length} templates · ${TEMPLATE_CATEGORIES.length} categories · ATS-safe`} title="Beautiful to humans. Plain to parsers." />
         <p className="mb-6 max-w-2xl text-sm leading-relaxed text-slate-600">
           Single-column layouts, standard headings and honest hierarchy — switch designs freely without scrambling your content or breaking how software reads it.
         </p>
