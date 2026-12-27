@@ -24,12 +24,14 @@ export interface SyncState {
   createdAt: string | null;
   /** When the member finished the new-user onboarding (ISO), from account metadata. */
   onboardedAt: string | null;
+  /** When the one-time post-download review prompt was shown to this account (ISO), from account metadata. */
+  reviewPromptedAt: string | null;
   status: 'idle' | 'syncing' | 'error' | 'other-account';
   lastSyncedAt: string;
   message: string;
 }
 
-let state: SyncState = { enabled: Boolean(syncConfig), ready: false, email: null, name: null, avatarUrl: null, createdAt: null, onboardedAt: null, status: 'idle', lastSyncedAt: '', message: '' };
+let state: SyncState = { enabled: Boolean(syncConfig), ready: false, email: null, name: null, avatarUrl: null, createdAt: null, onboardedAt: null, reviewPromptedAt: null, status: 'idle', lastSyncedAt: '', message: '' };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<SyncState>) => {
   state = { ...state, ...patch };
@@ -152,6 +154,8 @@ export async function startSync() {
       const profileCreatedAt = user && typeof user.created_at === 'string' ? user.created_at : null;
       const profileOnboardedAt =
         typeof meta.onboarded_at === 'string' && meta.onboarded_at.length > 0 ? meta.onboarded_at : null;
+      const profileReviewPromptedAt =
+        typeof meta.review_prompted_at === 'string' && meta.review_prompted_at.length > 0 ? meta.review_prompted_at : null;
       set({
         ready: true,
         email: user?.email ?? null,
@@ -159,6 +163,7 @@ export async function startSync() {
         avatarUrl: user ? profileAvatar : null,
         createdAt: user ? profileCreatedAt : null,
         onboardedAt: user ? profileOnboardedAt : null,
+        reviewPromptedAt: user ? profileReviewPromptedAt : null,
         ...(changed && !user ? { status: 'idle', message: '' } : {}),
       });
       // Supabase holds a lock during this callback, so sync on the next tick.
@@ -223,6 +228,14 @@ export async function markOnboarded(): Promise<void> {
   if (!syncConfig) return;
   const { supabase } = await load();
   const { error } = await supabase().auth.updateUser({ data: { onboarded_at: nowIso() } });
+  if (error) throw error;
+}
+
+/** Records (in account metadata, so it holds on every device) that the one-time review prompt was shown. */
+export async function markReviewPrompted(): Promise<void> {
+  if (!syncConfig) return;
+  const { supabase } = await load();
+  const { error } = await supabase().auth.updateUser({ data: { review_prompted_at: nowIso() } });
   if (error) throw error;
 }
 
