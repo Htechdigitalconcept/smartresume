@@ -1,6 +1,9 @@
 import {
   BriefcaseBusiness,
   Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Cloud,
   FilePlus2,
   FileText,
@@ -22,6 +25,9 @@ import { Badge, Card, CardBody, CardHeader, PageHeader } from '@/components/ui/c
 import { useStored } from '@/hooks/use-stored';
 import { useSync } from '@/hooks/use-sync';
 import { markOnboarded, syncNow } from '@/lib/sync/controller';
+import { EXAMPLES } from '@/lib/examples/library';
+import { TEMPLATE_LIST } from '@/lib/templates/registry';
+import { templateImage } from '@/lib/templates/images';
 import { listJobs, listLetters, listResumes } from '@/lib/storage/repo';
 import { timeAgo } from '@/lib/utils';
 
@@ -124,6 +130,11 @@ export function WelcomeDashboard({ onCreate, onSample }: { onCreate: () => void;
     // hides it on this device.
     void markOnboarded().catch(() => undefined);
   };
+  // The tour itself: three tappable steps, then a little celebration.
+  const [tourStep, setTourStep] = useState(0);
+  const [tourDone, setTourDone] = useState(false);
+  const [pickedTemplate, setPickedTemplate] = useState<string | null>(null);
+  const tourTemplates = TEMPLATE_LIST.filter((t) => !t.premium).slice(0, 3);
   const syncLine =
     sync.status === 'syncing'
       ? 'Syncing your work…'
@@ -138,50 +149,194 @@ export function WelcomeDashboard({ onCreate, onSample }: { onCreate: () => void;
       {showOnboarding && (
         <section
           aria-labelledby="welcome-heading"
-          className="relative rounded-xl border border-brand-200 bg-gradient-to-br from-brand-50 to-white px-4 py-4 shadow-card sm:px-5"
+          className="relative overflow-hidden rounded-xl border border-brand-200 bg-gradient-to-br from-brand-50 via-white to-amber-50 px-4 py-4 shadow-card sm:px-5"
         >
           <Button variant="ghost" size="icon-sm" className="absolute right-2 top-2" aria-label="Dismiss welcome message" onClick={finishOnboarding}>
             <X />
           </Button>
-          <h2 id="welcome-heading" className="flex items-center gap-2 pr-8 text-base font-bold text-slate-900">
-            <Sparkles className="size-5 shrink-0 text-brand-600" aria-hidden />
-            Welcome to SmartResume{firstName ? `, ${firstName}` : ''}!
-          </h2>
-          <p className="mt-1 max-w-xl text-sm text-slate-600">
-            Your free account is ready — everything backs up to the cloud, and Premium templates and Test Sprint
-            are unlocked with it. Let’s get your first application out in three quick steps:
-          </p>
-          <ol className="mt-3 space-y-2">
-            <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">1</span>
-              <span className="min-w-40 flex-1 text-sm text-slate-700">Create your first CV from a template</span>
-              <Button size="sm" onClick={onCreate}>
-                <FilePlus2 /> Create CV
-              </Button>
-            </li>
-            <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">2</span>
-              <span className="min-w-40 flex-1 text-sm text-slate-700">Or import the CV you already have</span>
-              <Button asChild size="sm" variant="secondary">
-                <Link to="/import">
-                  <FileUp /> Import CV
-                </Link>
-              </Button>
-            </li>
-            <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">3</span>
-              <span className="min-w-40 flex-1 text-sm text-slate-700">Borrow the structure of 50 complete examples</span>
-              <Button asChild size="sm" variant="secondary">
-                <Link to="/examples">See examples</Link>
-              </Button>
-            </li>
-          </ol>
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <Button variant="ghost" size="sm" onClick={finishOnboarding}>
-              Done — hide this tour
-            </Button>
-            <span className="text-xs text-slate-400">This little tour shows once, just for new accounts.</span>
+
+          <div className="flex items-start gap-3 pr-8">
+            <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-card">
+              <Sparkles className="size-5" />
+            </span>
+            <div className="min-w-0">
+              <h2 id="welcome-heading" className="text-base font-bold text-slate-900 sm:text-lg">
+                Welcome to SmartResume{firstName ? `, ${firstName}` : ''}!
+              </h2>
+              <p className="mt-0.5 max-w-xl text-sm text-slate-600">
+                Your free account is ready — cloud backup is on, and Premium templates + Test Sprint are unlocked.
+                A 60-second tour, then it’s yours:
+              </p>
+            </div>
           </div>
+
+          <div className="mt-3 flex items-center gap-3">
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-brand-100" role="progressbar" aria-valuemin={0} aria-valuemax={3} aria-valuenow={tourDone ? 3 : tourStep + 1} aria-label="Tour progress">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-brand-500 to-amber-500 transition-all duration-500 ease-out"
+                style={{ width: `${tourDone ? 100 : ((tourStep + 1) / 3) * 100}%` }}
+              />
+            </div>
+            <span className="shrink-0 text-xs font-semibold text-brand-700">
+              {tourDone ? 'All done!' : `Step ${tourStep + 1} of 3`}
+            </span>
+          </div>
+
+          {tourDone ? (
+            <div key="done" className="animate-hero-pop relative mt-4 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-6 text-center">
+              <Sparkles aria-hidden className="absolute left-[12%] top-3 size-4 animate-pulse text-amber-400" />
+              <Sparkles aria-hidden className="absolute right-[14%] top-5 size-5 animate-pulse text-brand-400 [animation-delay:300ms]" />
+              <CheckCircle2 aria-hidden className="mx-auto size-10 text-emerald-600" />
+              <p className="mt-2 text-base font-bold text-slate-900">
+                You’re all set{firstName ? `, ${firstName}` : ''}!
+              </p>
+              <p className="mx-auto mt-1 max-w-md text-sm text-slate-600">
+                Your dashboard is ready — create, import or kick some tyres in Test Sprint whenever you like.
+                This tour won’t show again.
+              </p>
+              <Button className="mt-4" onClick={finishOnboarding}>
+                Let’s go
+              </Button>
+            </div>
+          ) : (
+            <>
+              <div key={tourStep} className="animate-slide-in mt-4 min-h-36" aria-live="polite">
+                {tourStep === 0 && (
+                  <div>
+                    <p className="font-semibold text-slate-900">
+                      1. Pick a starting look <span className="font-normal text-slate-500">(go on — tap one!)</span>
+                    </p>
+                    <p className="mt-1 text-sm text-slate-600">
+                      40 ATS-safe templates, switchable any time without touching your words. Premium designs are
+                      unlocked on your account too.
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-3">
+                      {tourTemplates.map((template) => (
+                        <button
+                          key={template.id}
+                          type="button"
+                          onClick={() => setPickedTemplate(template.id)}
+                          aria-pressed={pickedTemplate === template.id}
+                          aria-label={`Pick the ${template.name} template`}
+                          className={
+                            pickedTemplate === template.id
+                              ? 'relative w-28 overflow-hidden rounded-lg text-left shadow-pop ring-2 ring-brand-600 ring-offset-2 transition-transform hover:-translate-y-0.5'
+                              : 'relative w-28 overflow-hidden rounded-lg text-left opacity-85 shadow-card transition hover:-translate-y-0.5 hover:opacity-100'
+                          }
+                        >
+                          <img src={templateImage(template.id)} alt="" className="h-20 w-full object-cover object-top" loading="lazy" />
+                          <span className="block truncate bg-white px-2 py-1 text-[11px] font-medium text-slate-700">{template.name}</span>
+                          {pickedTemplate === template.id && (
+                            <span aria-hidden className="absolute right-1 top-1 flex size-5 items-center justify-center rounded-full bg-brand-600 text-white">
+                              <Check className="size-3" />
+                            </span>
+                          )}
+                        </button>
+                      ))}
+                      <div className="flex w-40 flex-col justify-center gap-1.5">
+                        <Button size="sm" onClick={onCreate}>
+                          <FilePlus2 /> Create my CV
+                        </Button>
+                        <span className="text-xs text-slate-400">
+                          {pickedTemplate
+                            ? `${tourTemplates.find((t) => t.id === pickedTemplate)?.name} it is — great taste.`
+                            : 'No rush — you can change designs later.'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {tourStep === 1 && (
+                  <div>
+                    <p className="font-semibold text-slate-900">2. Already have a CV? Bring it with you</p>
+                    <p className="mt-1 text-sm text-slate-600">
+                      Drop in a PDF, Word file, photo or LinkedIn export — it’s read on your device, then you can
+                      check and tailor it like any other resume.
+                    </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-3">
+                      <div
+                        aria-hidden
+                        className="flex items-center gap-2 rounded-xl border-2 border-dashed border-brand-300 bg-white/70 px-4 py-3 text-sm font-medium text-brand-700"
+                      >
+                        <FileUp className="size-5 animate-bounce" /> Drop your CV here
+                      </div>
+                      <Button asChild size="sm" variant="secondary">
+                        <Link to="/import">Import my CV</Link>
+                      </Button>
+                      <div className="flex gap-1.5">
+                        {['PDF', 'Word', 'Photo', 'LinkedIn'].map((kind) => (
+                          <Badge key={kind} tone="neutral">{kind}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {tourStep === 2 && (
+                  <div>
+                    <p className="font-semibold text-slate-900">3. Steal the structure, own the story</p>
+                    <p className="mt-1 text-sm text-slate-600">
+                      50 complete examples show exactly what great looks like — borrow the pattern, then rebuild it
+                      with your facts. And your first Test Sprint question is free, no sign-in needed.
+                    </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                      {EXAMPLES.slice(0, 6).map((example) => (
+                        <Badge key={example.id} tone="brand">{example.role}</Badge>
+                      ))}
+                      <span className="text-xs text-slate-400">+44 more</span>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Button asChild size="sm">
+                        <Link to="/examples">Browse 50 examples</Link>
+                      </Button>
+                      <Button asChild size="sm" variant="secondary">
+                        <Link to="/test-sprint">
+                          <GraduationCap /> Try a free Test Sprint question
+                        </Link>
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-2 flex items-center justify-between gap-3">
+                {tourStep === 0 ? (
+                  <span aria-hidden className="w-20" />
+                ) : (
+                  <Button variant="ghost" size="sm" onClick={() => setTourStep(tourStep - 1)}>
+                    <ChevronLeft /> Back
+                  </Button>
+                )}
+                <div className="flex items-center gap-1.5" role="tablist" aria-label="Tour steps">
+                  {['Pick a template', 'Import your CV', 'See examples'].map((label, i) => (
+                    <button
+                      key={label}
+                      type="button"
+                      role="tab"
+                      aria-selected={tourStep === i}
+                      aria-label={`Step ${i + 1}: ${label}`}
+                      onClick={() => setTourStep(i)}
+                      className={
+                        tourStep === i
+                          ? 'h-2 w-6 rounded-full bg-brand-600 transition-all'
+                          : 'h-2 w-2 rounded-full bg-brand-200 transition-all hover:bg-brand-300'
+                      }
+                    />
+                  ))}
+                </div>
+                {tourStep < 2 ? (
+                  <Button size="sm" onClick={() => setTourStep((s) => s + 1)}>
+                    Next <ChevronRight />
+                  </Button>
+                ) : (
+                  <Button size="sm" onClick={() => setTourDone(true)}>
+                    Finish tour <Check className="size-4" />
+                  </Button>
+                )}
+              </div>
+            </>
+          )}
         </section>
       )}
       <PageHeader

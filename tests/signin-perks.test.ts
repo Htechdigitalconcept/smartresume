@@ -338,8 +338,18 @@ describe('new-member welcome', () => {
     syncState.createdAt = new Date().toISOString();
     renderHome();
     expect(await screen.findByText(/Welcome to SmartResume, Ada!/, undefined, { timeout: 8000 })).toBeTruthy();
-    expect(screen.getByText(/three quick steps/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss welcome message' }));
+    expect(screen.getByText(/Step 1 of 3/)).toBeTruthy();
+    // Step 1 is interactive: picking a template reacts.
+    fireEvent.click(screen.getByRole('button', { name: 'Pick the Modern Professional template' }));
+    expect(await screen.findByText(/great taste/)).toBeTruthy();
+    // Walk the tour to the finish.
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText(/Already have a CV\? Bring it with you/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText(/Steal the structure, own the story/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Finish tour/ }));
+    expect(await screen.findByText(/all set/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Let.s go/ }));
     expect(screen.queryByText(/Welcome to SmartResume, Ada!/)).toBeNull();
     expect(localStorage.getItem('smartresume:welcome-seen:ada@example.com')).toBe('1');
     expect(authFns.markOnboarded).toHaveBeenCalledTimes(1);
