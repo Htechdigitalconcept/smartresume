@@ -69,7 +69,7 @@ export async function startMockSupabase() {
 
   async function userFor(email) {
     if (!users.has(email)) {
-      const user = { id: randomUUID(), email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {} };
+      const user = { id: randomUUID(), email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() };
       await db.query('insert into auth.users (id) values ($1)', [user.id]);
       users.set(email, user);
     }
@@ -158,7 +158,7 @@ export async function startMockSupabase() {
   const server = createServer(async (req, res) => {
     const headers = {
       'access-control-allow-origin': '*',
-      'access-control-allow-methods': 'GET, POST, PATCH, DELETE, HEAD, OPTIONS',
+      'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS',
       'access-control-allow-headers': req.headers['access-control-request-headers'] ?? '*',
     };
     if (req.method === 'OPTIONS') return res.writeHead(204, headers).end();
