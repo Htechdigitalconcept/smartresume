@@ -76,13 +76,13 @@ describe('bullet library UI', () => {
     expect(strong).toBeTruthy();
     fireEvent.change(search, { target: { value: strong!.text } });
     await waitFor(() => expect(screen.getByText(/Showing 1 of 228 bullet examples/)).toBeTruthy());
-    expect(screen.getAllByText('Premium')).toHaveLength(1);
+    expect(screen.getAllByRole('img', { name: 'Premium' })).toHaveLength(1);
 
     const weaker = LIBRARY.find((e) => assessBullet(e.text).level !== 'strong');
     if (weaker) {
       fireEvent.change(search, { target: { value: weaker.text } });
       await waitFor(() => expect(screen.getByText(/Showing 1 of 228 bullet examples/)).toBeTruthy());
-      expect(screen.queryByText('Premium')).toBeNull();
+      expect(screen.queryByRole('img', { name: 'Premium' })).toBeNull();
     }
   });
 });
@@ -122,8 +122,8 @@ describe('bullet bank premium tagging', () => {
     );
     expect(await screen.findByText(/Reduced report preparation/)).toBeTruthy();
     expect(screen.getByText(/Responsible for filing/)).toBeTruthy();
-    // Only the strong bullet carries the Premium tag.
-    expect(screen.getAllByText('Premium')).toHaveLength(1);
+    // Only the strong bullet carries the Premium badge (icon-only pill).
+    expect(screen.getAllByRole('img', { name: 'Premium' })).toHaveLength(1);
 
     // The Premium filter chip narrows the bank to strong bullets only.
     fireEvent.click(screen.getByRole('button', { name: /Premium \(1\)/ }));

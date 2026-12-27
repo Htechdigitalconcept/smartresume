@@ -24,7 +24,7 @@ import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { ResumeThumbnail } from '@/components/resume/preview';
 import { Button } from '@/components/ui/button';
-import { Badge, Callout, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner } from '@/components/ui/card';
+import { Callout, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner, PremiumBadge } from '@/components/ui/card';
 import { useConfirm, usePrompt } from '@/components/ui/confirm';
 import { useAuthDialog } from '@/features/auth/auth-dialog';
 import { Dropdown, MenuItem, MenuSeparator } from '@/components/ui/overlay';
@@ -52,9 +52,7 @@ function QuickAction({ to, icon: Icon, title, children, premium = false }: { to:
         <span className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-slate-900">
           {title}
           {premium && (
-            <Badge tone="amber">
-              <Sparkles className="size-3" aria-hidden /> Premium
-            </Badge>
+            <PremiumBadge />
           )}
         </span>
         <span className="block text-xs text-slate-500">{children}</span>

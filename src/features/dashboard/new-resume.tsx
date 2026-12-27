@@ -1,9 +1,9 @@
-import { Mic, Plus, Sparkles, type LucideIcon } from 'lucide-react';
+import { Mic, Plus, type LucideIcon } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Badge, EmptyState } from '@/components/ui/card';
+import { EmptyState, PremiumBadge } from '@/components/ui/card';
 import { Field, Select, TextField } from '@/components/ui/form';
 import { Dialog } from '@/components/ui/overlay';
 import { createResume, DEFAULT_SECTION_ORDER } from '@/lib/model/factory';
@@ -120,9 +120,7 @@ function NewResumeForm({ template }: { template: TemplateId }) {
         <div className="min-w-48 flex-1">
           <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-900">
             Prefer to talk it through?
-            <Badge tone="amber">
-              <Sparkles className="h-3 w-3" aria-hidden /> Premium
-            </Badge>
+            <PremiumBadge />
           </p>
           <p className="text-[13px] text-slate-600">Answer a few questions by voice or typing — we’ll draft your first CV for you to review.</p>
         </div>

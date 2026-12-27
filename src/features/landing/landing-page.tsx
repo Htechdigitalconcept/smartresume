@@ -16,7 +16,7 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { Badge, Card, CardBody } from '@/components/ui/card';
+import { Badge, Card, CardBody, PremiumBadge } from '@/components/ui/card';
 import { TEMPLATE_CATEGORIES, TEMPLATE_LIST } from '@/lib/templates/registry';
 import { EXAMPLES } from '@/lib/examples/library';
 import { templateImage } from '@/lib/templates/images';
@@ -299,9 +299,7 @@ export function LandingPage({
                 <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                   <Badge tone="brand">{template.category}</Badge>
                   {template.premium && (
-                    <Badge tone="amber">
-                      <Sparkles className="size-3" aria-hidden /> Premium
-                    </Badge>
+                    <PremiumBadge />
                   )}
                 </div>
                 <Link

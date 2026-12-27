@@ -16,7 +16,6 @@ import {
   Settings,
   Share2,
   ShieldCheck,
-  Sparkles,
   Target,
   Users,
   type LucideIcon,
@@ -24,7 +23,7 @@ import {
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { Badge, Callout, Card, CardBody, CardHeader, EmptyState, PageHeader } from '@/components/ui/card';
+import { Callout, Card, CardBody, CardHeader, EmptyState, PageHeader, PremiumBadge } from '@/components/ui/card';
 import { Input } from '@/components/ui/form';
 import { useDocumentTitle } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
@@ -137,9 +136,7 @@ export function GuidePage() {
               <ul className="mt-2 space-y-2">
                 {PREMIUM_FEATURES.map((feature) => (
                   <li key={feature} className="flex items-start gap-2 text-sm leading-relaxed text-slate-600">
-                    <Badge tone="amber" className="mt-0.5 shrink-0">
-                      <Sparkles className="size-3" aria-hidden /> Premium
-                    </Badge>
+                    <PremiumBadge className="mt-0.5 shrink-0" />
                     <span>{feature}</span>
                   </li>
                 ))}

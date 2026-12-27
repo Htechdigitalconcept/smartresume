@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useNavigation } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/card';
+import { Badge, PremiumBadge } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/overlay';
 import { AuthDialogProvider, useAuthDialog } from '@/features/auth/auth-dialog';
 import { NoticeBanner } from '@/features/notices/notice-banner';
@@ -66,9 +66,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
             </Badge>
           )}
           {item.to === '/test-sprint' && (
-            <Badge tone="amber" className="ml-auto">
-              <Sparkles className="size-3" aria-hidden /> Premium
-            </Badge>
+            <PremiumBadge className="ml-auto" />
           )}
         </NavLink>
       ))}

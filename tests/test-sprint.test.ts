@@ -246,7 +246,7 @@ describe('Test Sprint page', () => {
   it('shows Premium tags, lets signed-out visitors try the sample, and keeps papers locked', async () => {
     renderPage();
     expect(await screen.findByRole('heading', { name: /Test Sprint/ })).toBeTruthy();
-    expect(screen.getAllByText('Premium').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('img', { name: 'Premium' }).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/Choose your career/).length).toBeGreaterThanOrEqual(1);
 
     fireEvent.click(screen.getByRole('button', { name: '₦270,000' }));

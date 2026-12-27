@@ -54,8 +54,8 @@ describe('guide page', () => {
     expect(screen.getByText(/Full Test Sprint papers/)).toBeTruthy();
     expect(screen.getByText(/Strong bullets tagged Premium/)).toBeTruthy();
     // Exactly one gold Premium badge per Premium item — free items carry none.
-    // (Badge renders a <span>; the column heading is an <h3> and does not count.)
-    expect(screen.getAllByText('Premium').filter((el) => el.tagName === 'SPAN')).toHaveLength(4);
+    // Badges are icon-only pills exposed as role="img" named "Premium"; the column heading does not count.
+    expect(screen.getAllByRole('img', { name: 'Premium' })).toHaveLength(4);
   });
 
   it('opens the first section by default and keeps the rest collapsed', () => {

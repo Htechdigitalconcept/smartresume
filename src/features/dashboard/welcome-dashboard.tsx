@@ -21,7 +21,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/overlay';
-import { Badge, Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
+import { Badge, Card, CardBody, CardHeader, PageHeader, PremiumBadge } from '@/components/ui/card';
 import { useStored } from '@/hooks/use-stored';
 import { useSync } from '@/hooks/use-sync';
 import { markOnboarded, syncNow } from '@/lib/sync/controller';
@@ -77,9 +77,7 @@ function QuickAction({ to, icon: Icon, title, children, premium = false }: { to:
         <span className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-slate-900">
           {title}
           {premium && (
-            <Badge tone="amber">
-              <Sparkles className="size-3" aria-hidden /> Premium
-            </Badge>
+            <PremiumBadge />
           )}
         </span>
         <span className="block text-xs text-slate-500">{children}</span>

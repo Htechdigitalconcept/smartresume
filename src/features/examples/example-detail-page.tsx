@@ -1,10 +1,10 @@
-import { ArrowRight, BookOpenText, Check, ChevronRight, Copy, FileEdit, LayoutTemplate, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpenText, Check, ChevronRight, Copy, FileEdit, LayoutTemplate } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { ResumePreview } from '@/components/resume/preview';
 import { Button } from '@/components/ui/button';
-import { Badge, Callout, Card, CardBody, CardHeader, EmptyState, PageHeader } from '@/components/ui/card';
+import { Badge, Callout, Card, CardBody, CardHeader, EmptyState, PageHeader, PremiumBadge } from '@/components/ui/card';
 import { buildExampleResume, EXAMPLES, type ExampleResume } from '@/lib/examples/library';
 import {
   exampleDescription,
@@ -168,9 +168,7 @@ function ExampleDetailContent({ example }: { example: ExampleResume }) {
                 description={template?.bestFor}
                 action={
                   template?.premium ? (
-                    <Badge tone="amber">
-                      <Sparkles className="size-3" aria-hidden /> Premium
-                    </Badge>
+                    <PremiumBadge />
                   ) : undefined
                 }
               />

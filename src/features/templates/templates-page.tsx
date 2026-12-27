@@ -1,7 +1,6 @@
-import { Sparkles } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Badge, Card, PageHeader } from '@/components/ui/card';
+import { Badge, Card, PageHeader, PremiumBadge } from '@/components/ui/card';
 import { useDocumentTitle } from '@/hooks/use-media-query';
 import { usePremiumGate } from '@/hooks/use-premium-gate';
 import { useStored } from '@/hooks/use-stored';
@@ -80,7 +79,7 @@ export function TemplatesPage() {
     <>
       <PageHeader
         title="Templates"
-        description={`${TEMPLATE_LIST.length} single-column templates with real, selectable text — the safest structure for applicant tracking systems. Switch any time without retyping. Every design is Premium (gold badge) — free with a free sign-in while Premium launches.`}
+        description={`${TEMPLATE_LIST.length} single-column templates with real, selectable text — the safest structure for applicant tracking systems. Switch any time without retyping. Every design is Premium (gold sparkle badge) — free with a free sign-in while Premium launches.`}
       />
       <div ref={topRef}>
         <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="Template category">
@@ -156,9 +155,7 @@ function TemplateCard({
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-sm font-semibold">{template.name}</h3>
           {template.premium && (
-            <Badge tone="amber">
-              <Sparkles className="size-3" aria-hidden /> Premium
-            </Badge>
+            <PremiumBadge />
           )}
           {showUsedBadge && <Badge tone="brand">In your resumes</Badge>}
         </div>

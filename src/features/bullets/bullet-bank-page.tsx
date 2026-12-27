@@ -2,7 +2,7 @@ import { Bookmark, Copy, LibraryBig, Plus, Search, Sparkles, Trash2 } from 'luci
 import { useMemo, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Badge, Callout, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner } from '@/components/ui/card';
+import { Badge, Callout, Card, CardBody, CardHeader, EmptyState, PageHeader, Spinner, PremiumBadge } from '@/components/ui/card';
 import { Field, Input, Textarea } from '@/components/ui/form';
 import { useDocumentTitle } from '@/hooks/use-media-query';
 import { useStored } from '@/hooks/use-stored';
@@ -179,9 +179,7 @@ export function BulletBankPage() {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-slate-800">{s.text}</p>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                      <Badge tone="amber">
-                        <Sparkles className="size-3" aria-hidden /> Premium
-                      </Badge>
+                      <PremiumBadge />
                       <p className="text-xs text-slate-400">{s.context} · {s.sectionTitle}</p>
                     </div>
                   </div>
@@ -221,8 +219,8 @@ export function BulletBankPage() {
                 All
               </FilterChip>
               {premiumCount > 0 && (
-                <FilterChip active={premiumOnly} onClick={() => setPremiumOnly((v) => !v)}>
-                  <Sparkles className="size-3" aria-hidden /> Premium ({premiumCount})
+                <FilterChip active={premiumOnly} onClick={() => setPremiumOnly((v) => !v)} ariaLabel={`Premium (${premiumCount})`}>
+                  <Sparkles className="size-3" aria-hidden /> ({premiumCount})
                 </FilterChip>
               )}
               {categories.map((c) => (
@@ -248,9 +246,7 @@ export function BulletBankPage() {
                       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                         <Badge tone={assessment.level === 'strong' ? 'green' : assessment.level === 'weak' ? 'red' : 'amber'}>{BULLET_LEVEL_LABEL[assessment.level]}</Badge>
                         {assessment.level === 'strong' && (
-                          <Badge tone="amber">
-                            <Sparkles className="size-3" aria-hidden /> Premium
-                          </Badge>
+                          <PremiumBadge />
                         )}
                         {entry.category && <Badge tone="brand">{entry.category}</Badge>}
                         {entry.tags.map((t) => (
@@ -310,12 +306,14 @@ function TabButton({ active, onClick, children }: { active: boolean; onClick: ()
   );
 }
 
-function FilterChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
+function FilterChip({ active, onClick, children, ariaLabel }: { active: boolean; onClick: () => void; children: ReactNode; ariaLabel?: string }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
+      aria-label={ariaLabel}
+      title={ariaLabel}
       className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium ${active ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-600 hover:border-brand-300 hover:text-brand-700'}`}
     >
       {children}
