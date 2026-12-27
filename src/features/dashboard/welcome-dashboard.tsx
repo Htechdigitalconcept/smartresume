@@ -15,12 +15,12 @@ import {
   ScanSearch,
   Sparkles,
   Target,
-  X,
   type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/overlay';
 import { Badge, Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
 import { useStored } from '@/hooks/use-stored';
 import { useSync } from '@/hooks/use-sync';
@@ -146,31 +146,19 @@ export function WelcomeDashboard({ onCreate, onSample }: { onCreate: () => void;
 
   return (
     <div className="space-y-5">
-      {showOnboarding && (
-        <section
-          aria-labelledby="welcome-heading"
-          className="relative overflow-hidden rounded-xl border border-brand-200 bg-gradient-to-br from-brand-50 via-white to-amber-50 px-4 py-4 shadow-card sm:px-5"
-        >
-          <Button variant="ghost" size="icon-sm" className="absolute right-2 top-2" aria-label="Dismiss welcome message" onClick={finishOnboarding}>
-            <X />
-          </Button>
-
-          <div className="flex items-start gap-3 pr-8">
-            <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-card">
-              <Sparkles className="size-5" />
-            </span>
-            <div className="min-w-0">
-              <h2 id="welcome-heading" className="text-base font-bold text-slate-900 sm:text-lg">
-                Welcome to SmartResume{firstName ? `, ${firstName}` : ''}!
-              </h2>
-              <p className="mt-0.5 max-w-xl text-sm text-slate-600">
-                Your free account is ready — cloud backup is on, and Premium templates + Test Sprint are unlocked.
-                A 60-second tour, then it’s yours:
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-3 flex items-center gap-3">
+      {/* The tour is a popup on purpose: one thing at a time, full focus,
+          and any exit (close, backdrop, a tour button) finishes it for good. */}
+      <Dialog
+        open={showOnboarding}
+        onOpenChange={(open) => {
+          if (!open) finishOnboarding();
+        }}
+        title={`Welcome to SmartResume${firstName ? `, ${firstName}` : ''}!`}
+        description="Your free account is ready — cloud backup is on, and Premium templates + Test Sprint are unlocked. A 60-second tour, then it's yours:"
+        className="max-w-2xl"
+      >
+        <div>
+          <div className="flex items-center gap-3">
             <div className="h-2 flex-1 overflow-hidden rounded-full bg-brand-100" role="progressbar" aria-valuemin={0} aria-valuemax={3} aria-valuenow={tourDone ? 3 : tourStep + 1} aria-label="Tour progress">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-brand-500 to-amber-500 transition-all duration-500 ease-out"
@@ -234,7 +222,13 @@ export function WelcomeDashboard({ onCreate, onSample }: { onCreate: () => void;
                         </button>
                       ))}
                       <div className="flex w-40 flex-col justify-center gap-1.5">
-                        <Button size="sm" onClick={onCreate}>
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            finishOnboarding();
+                            onCreate();
+                          }}
+                        >
                           <FilePlus2 /> Create my CV
                         </Button>
                         <span className="text-xs text-slate-400">
@@ -262,7 +256,7 @@ export function WelcomeDashboard({ onCreate, onSample }: { onCreate: () => void;
                         <FileUp className="size-5 animate-bounce" /> Drop your CV here
                       </div>
                       <Button asChild size="sm" variant="secondary">
-                        <Link to="/import">Import my CV</Link>
+                        <Link to="/import" onClick={finishOnboarding}>Import my CV</Link>
                       </Button>
                       <div className="flex gap-1.5">
                         {['PDF', 'Word', 'Photo', 'LinkedIn'].map((kind) => (
@@ -288,10 +282,10 @@ export function WelcomeDashboard({ onCreate, onSample }: { onCreate: () => void;
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button asChild size="sm">
-                        <Link to="/examples">Browse 50 examples</Link>
+                        <Link to="/examples" onClick={finishOnboarding}>Browse 50 examples</Link>
                       </Button>
                       <Button asChild size="sm" variant="secondary">
-                        <Link to="/test-sprint">
+                        <Link to="/test-sprint" onClick={finishOnboarding}>
                           <GraduationCap /> Try a free Test Sprint question
                         </Link>
                       </Button>
@@ -337,8 +331,8 @@ export function WelcomeDashboard({ onCreate, onSample }: { onCreate: () => void;
               </div>
             </>
           )}
-        </section>
-      )}
+        </div>
+      </Dialog>
       <PageHeader
         title={firstName ? `Welcome back, ${firstName}` : 'Welcome to SmartResume'}
         description={
