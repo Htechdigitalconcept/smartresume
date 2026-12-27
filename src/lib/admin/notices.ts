@@ -1,6 +1,7 @@
 /** App notices: owner-scheduled banner messages shown inside SmartResume. */
 import { supabase } from '../sync/supabase';
 import { syncConfig } from '../sync/config';
+import { logAdminAction } from './audit';
 
 export interface Notice {
   id: string;
@@ -94,6 +95,7 @@ export async function createNotice(input: NewNotice): Promise<NoticeWriteResult>
     .select('id,message,starts_at,ends_at,active,created_at')
     .single();
   if (error) return writeError(error.message);
+  void logAdminAction('notice.create', message);
   return { status: 'ok', notice: data as Notice };
 }
 
@@ -101,12 +103,16 @@ export async function createNotice(input: NewNotice): Promise<NoticeWriteResult>
 export async function setNoticeActive(id: string, active: boolean): Promise<NoticeWriteResult> {
   if (!syncConfig) return { status: 'error', message: 'Cloud sync is not set up for this site.' };
   const { error } = await supabase().from('notices').update({ active }).eq('id', id);
-  return error ? writeError(error.message) : { status: 'ok' };
+  if (error) return writeError(error.message);
+  void logAdminAction(active ? 'notice.resume' : 'notice.pause', id);
+  return { status: 'ok' };
 }
 
 /** Remove a notice for good. */
 export async function deleteNotice(id: string): Promise<NoticeWriteResult> {
   if (!syncConfig) return { status: 'error', message: 'Cloud sync is not set up for this site.' };
   const { error } = await supabase().from('notices').delete().eq('id', id);
-  return error ? writeError(error.message) : { status: 'ok' };
+  if (error) return writeError(error.message);
+  void logAdminAction('notice.delete', id);
+  return { status: 'ok' };
 }

@@ -1,6 +1,7 @@
 /** User reviews of the app: signed-in users submit, everyone reads. */
 import { supabase } from './sync/supabase';
 import { syncConfig } from './sync/config';
+import { logAdminAction } from './admin/audit';
 
 export interface Review {
   id: string;
@@ -171,12 +172,16 @@ const writeError = (message: string): ReviewWriteResult => ({
 export async function setReviewHidden(id: string, hidden: boolean): Promise<ReviewWriteResult> {
   if (!syncConfig) return { status: 'error', message: 'Cloud sync is not set up for this site.' };
   const { error } = await supabase().from('reviews').update({ hidden }).eq('id', id);
-  return error ? writeError(error.message) : { status: 'ok' };
+  if (error) return writeError(error.message);
+  void logAdminAction(hidden ? 'review.hide' : 'review.show', id);
+  return { status: 'ok' };
 }
 
 /** Remove a review for good. */
 export async function deleteReview(id: string): Promise<ReviewWriteResult> {
   if (!syncConfig) return { status: 'error', message: 'Cloud sync is not set up for this site.' };
   const { error } = await supabase().from('reviews').delete().eq('id', id);
-  return error ? writeError(error.message) : { status: 'ok' };
+  if (error) return writeError(error.message);
+  void logAdminAction('review.delete', id);
+  return { status: 'ok' };
 }

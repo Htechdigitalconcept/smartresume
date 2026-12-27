@@ -10,6 +10,9 @@ const fetchAdminStats = vi.fn();
 const fetchAdminUsers = vi.fn();
 const fetchAdminNotices = vi.fn();
 const fetchAdminReviews = vi.fn();
+const fetchSupportMessages = vi.fn();
+const setSupportDone = vi.fn();
+const fetchAuditEntries = vi.fn();
 
 vi.mock('@/hooks/use-sync', () => ({
   useSync: () => ({ email: 'owner@example.com' }),
@@ -34,6 +37,25 @@ vi.mock('@/lib/reviews', async (importOriginal) => {
   };
 });
 
+vi.mock('@/lib/support', async (importOriginal) => {
+  const actual = await importOriginal<typeof SupportModule>();
+  return {
+    ...actual,
+    fetchSupportMessages: (...args: unknown[]) => fetchSupportMessages(...args),
+    setSupportDone: (...args: unknown[]) => setSupportDone(...args),
+    deleteSupportMessage: vi.fn(async () => ({ status: 'ok' })),
+  };
+});
+
+vi.mock('@/lib/admin/audit', async (importOriginal) => {
+  const actual = await importOriginal<typeof AuditModule>();
+  return {
+    ...actual,
+    fetchAuditEntries: (...args: unknown[]) => fetchAuditEntries(...args),
+    logAdminAction: vi.fn(async () => undefined),
+  };
+});
+
 vi.mock('@/lib/admin/notices', async (importOriginal) => {
   const actual = await importOriginal<typeof NoticesModule>();
   return {
@@ -48,6 +70,8 @@ vi.mock('@/lib/admin/notices', async (importOriginal) => {
 import { AdminPage } from '@/features/admin/admin-page';
 import type * as NoticesModule from '@/lib/admin/notices';
 import type * as ReviewsModule from '@/lib/reviews';
+import type * as SupportModule from '@/lib/support';
+import type * as AuditModule from '@/lib/admin/audit';
 import { buildUsersCsv } from '@/lib/admin/stats';
 import type * as StatsModule from '@/lib/admin/stats';
 import type { AdminStats } from '@/lib/admin/stats';
@@ -80,8 +104,16 @@ const sampleReviews = [
 ];
 
 const sampleUsers = [
-  { email: 'ada@example.com', created_at: '2026-12-20T09:00:00Z', last_sign_in_at: '2026-12-26T08:00:00Z', provider: 'google' },
-  { email: 'bola@example.com', created_at: '2026-12-10T09:00:00Z', last_sign_in_at: null, provider: 'email' },
+  { email: 'ada@example.com', created_at: '2026-12-20T09:00:00Z', last_sign_in_at: '2026-12-26T08:00:00Z', provider: 'google', resumes: 12, jobs: 3, letters: 1, reviewed: true, onboarded: true },
+  { email: 'bola@example.com', created_at: '2026-12-10T09:00:00Z', last_sign_in_at: null, provider: 'email', resumes: 0, jobs: 0, letters: 0, reviewed: false, onboarded: false },
+];
+
+const sampleSupport = [
+  { id: 's1', name: 'Funmi', email: 'funmi@example.com', message: 'My PDF download button does nothing.', done: false, created_at: '2026-12-25T10:00:00Z' },
+];
+
+const sampleAudit = [
+  { id: 'a1', actor_email: 'owner@example.com', action: 'notice.create', target: 'Holiday hours notice', created_at: '2026-12-26T09:00:00Z' },
 ];
 
 describe('admin page', () => {
@@ -89,6 +121,8 @@ describe('admin page', () => {
     fetchAdminStats.mockResolvedValue({ status: 'ok', stats: fixture });
     fetchAdminUsers.mockResolvedValue({ status: 'ok', users: sampleUsers });
     fetchAdminReviews.mockResolvedValue({ status: 'ok', reviews: sampleReviews });
+    fetchSupportMessages.mockResolvedValue({ status: 'ok', messages: sampleSupport });
+    fetchAuditEntries.mockResolvedValue({ status: 'ok', entries: sampleAudit });
     fetchAdminNotices.mockResolvedValue({
       status: 'ok',
       notices: [
@@ -118,12 +152,26 @@ describe('admin page', () => {
     expect(screen.getByText('Reviews table')).toBeTruthy();
     expect(screen.getByText(/4\.5/)).toBeTruthy();
     expect(screen.getByText(/3 of 12 prompted users have reviewed \(25%\)/)).toBeTruthy();
+    // Phase 2: per-user activity, support inbox, audit log, extra health rows.
+    expect(screen.getByText('12/3/1')).toBeTruthy();
+    expect(screen.getByText('Reviewed')).toBeTruthy();
+    expect(screen.getByText('Onboarded')).toBeTruthy();
+    expect(screen.getByText('Support inbox table')).toBeTruthy();
+    expect(screen.getByText('Owner audit log')).toBeTruthy();
+    expect(await screen.findByText(/My PDF download button does nothing/)).toBeTruthy();
+    expect(screen.getByText('1 open of 1 message')).toBeTruthy();
+    expect(await screen.findByText('Published a notice')).toBeTruthy();
+    setSupportDone.mockResolvedValue({ status: 'ok' });
+    fireEvent.click(screen.getByRole('button', { name: 'Mark message done' }));
+    expect(setSupportDone).toHaveBeenCalledWith('s1', true);
   });
 
   it('filters the user list by search, provider and activity', async () => {
     fetchAdminStats.mockResolvedValue({ status: 'ok', stats: fixture });
     fetchAdminUsers.mockResolvedValue({ status: 'ok', users: sampleUsers });
     fetchAdminReviews.mockResolvedValue({ status: 'ok', reviews: sampleReviews });
+    fetchSupportMessages.mockResolvedValue({ status: 'ok', messages: sampleSupport });
+    fetchAuditEntries.mockResolvedValue({ status: 'ok', entries: sampleAudit });
     fetchAdminNotices.mockResolvedValue({ status: 'ok', notices: [] });
     render(createElement(AdminPage));
     expect(await screen.findByText('ada@example.com')).toBeTruthy();
@@ -150,6 +198,8 @@ describe('admin page', () => {
     fetchAdminUsers.mockResolvedValue({ status: 'not-admin' });
     fetchAdminNotices.mockResolvedValue({ status: 'ok', notices: [] });
     fetchAdminReviews.mockResolvedValue({ status: 'ok', reviews: [] });
+    fetchSupportMessages.mockResolvedValue({ status: 'ok', messages: [] });
+    fetchAuditEntries.mockResolvedValue({ status: 'ok', entries: [] });
     render(createElement(AdminPage));
     expect(await screen.findByText(/this account is not marked as an admin/)).toBeTruthy();
   });
@@ -161,7 +211,9 @@ describe('buildUsersCsv', () => {
       { email: 'a"b@example.com', created_at: '2026-12-20T09:00:00Z', last_sign_in_at: null, provider: 'google' },
     ]);
     const lines = csv.split('\n');
-    expect(lines[0]).toBe('email,provider,joined,last_sign_in_at');
-    expect(lines[1]).toBe('"a""b@example.com","google","2026-12-20T09:00:00Z",""');
+    expect(lines[0]).toBe('email,provider,joined,last_sign_in_at,resumes,jobs,letters,reviewed,onboarded');
+    expect(lines[1]).toBe(
+      ['"a""b@example.com"', '"google"', '"2026-12-20T09:00:00Z"', '""', '""', '""', '""', '"no"', '"no"'].join(','),
+    );
   });
 });

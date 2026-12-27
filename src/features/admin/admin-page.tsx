@@ -1,4 +1,4 @@
-import { BarChart3, CheckCircle2, Clock, Download, Eye, EyeOff, Lock, LogIn, Megaphone, PauseCircle, PlayCircle, RefreshCw, Send, Star, Trash2, TrendingUp, Users, XCircle } from 'lucide-react';
+import { BarChart3, Check, CheckCircle2, Clock, Download, Eye, EyeOff, History, Inbox, Lock, LogIn, Megaphone, PauseCircle, PlayCircle, RefreshCw, Send, Star, Trash2, TrendingUp, Users, XCircle } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Badge, Callout, Card, PageHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,13 @@ import {
   setReviewHidden,
   type Review,
 } from '@/lib/reviews';
+import {
+  deleteSupportMessage,
+  fetchSupportMessages,
+  setSupportDone,
+  type SupportMessage,
+} from '@/lib/support';
+import { fetchAuditEntries, type AuditEntry } from '@/lib/admin/audit';
 
 const dayLabel = (day: string) => {
   const d = new Date(`${day}T00:00:00Z`);
@@ -48,6 +55,8 @@ export function AdminPage() {
   const [usersLoaded, setUsersLoaded] = useState<{ email: string; result: AdminUsersResult } | null>(null);
   const [noticesLoaded, setNoticesLoaded] = useState<{ email: string; notices: Notice[] | null; error: string | null } | null>(null);
   const [reviewsLoaded, setReviewsLoaded] = useState<{ email: string; reviews: Review[] | null; error: string | null } | null>(null);
+  const [supportLoaded, setSupportLoaded] = useState<{ email: string; messages: SupportMessage[] | null; error: string | null } | null>(null);
+  const [auditLoaded, setAuditLoaded] = useState<{ email: string; entries: AuditEntry[] | null; error: string | null } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
@@ -69,6 +78,16 @@ export function AdminPage() {
         setReviewsLoaded(result.status === 'ok' ? { email, reviews: result.reviews, error: null } : { email, reviews: null, error: result.message });
       }
     });
+    void fetchSupportMessages().then((result) => {
+      if (!cancelled) {
+        setSupportLoaded(result.status === 'ok' ? { email, messages: result.messages, error: null } : { email, messages: null, error: result.message });
+      }
+    });
+    void fetchAuditEntries().then((result) => {
+      if (!cancelled) {
+        setAuditLoaded(result.status === 'ok' ? { email, entries: result.entries, error: null } : { email, entries: null, error: result.message });
+      }
+    });
     return () => {
       cancelled = true;
     };
@@ -78,6 +97,8 @@ export function AdminPage() {
   const usersResult = email && usersLoaded?.email === email ? usersLoaded.result : null;
   const noticesState = email && noticesLoaded?.email === email ? noticesLoaded : null;
   const reviewsState = email && reviewsLoaded?.email === email ? reviewsLoaded : null;
+  const supportState = email && supportLoaded?.email === email ? supportLoaded : null;
+  const auditState = email && auditLoaded?.email === email ? auditLoaded : null;
 
   const reloadNotices = async () => {
     if (!email) return;
@@ -91,13 +112,25 @@ export function AdminPage() {
     setReviewsLoaded(fresh.status === 'ok' ? { email, reviews: fresh.reviews, error: null } : { email, reviews: null, error: fresh.message });
   };
 
+  const reloadSupport = async () => {
+    if (!email) return;
+    const fresh = await fetchSupportMessages();
+    setSupportLoaded(fresh.status === 'ok' ? { email, messages: fresh.messages, error: null } : { email, messages: null, error: fresh.message });
+  };
+
+  const reloadAudit = async () => {
+    if (!email) return;
+    const fresh = await fetchAuditEntries();
+    setAuditLoaded(fresh.status === 'ok' ? { email, entries: fresh.entries, error: null } : { email, entries: null, error: fresh.message });
+  };
+
   const refresh = async () => {
     if (!email) return;
     setRefreshing(true);
     const [freshStats, freshUsers] = await Promise.all([fetchAdminStats(), fetchAdminUsers()]);
     setLoaded({ email, result: freshStats });
     setUsersLoaded({ email, result: freshUsers });
-    await Promise.all([reloadNotices(), reloadReviews()]);
+    await Promise.all([reloadNotices(), reloadReviews(), reloadSupport(), reloadAudit()]);
     setRefreshing(false);
   };
 
@@ -194,12 +227,24 @@ export function AdminPage() {
               usersResult={usersResult}
               noticesState={noticesState}
               reviewsState={reviewsState}
+              supportState={supportState}
+              auditState={auditState}
             />
           </div>
 
           <Card className="mt-6 p-5">
             <h2 className="font-semibold">Users</h2>
             <UsersList result={usersResult} nowIso={result.stats.generated_at} />
+          </Card>
+
+          <Card className="mt-6 p-5">
+            <h2 className="flex items-center gap-2 font-semibold">
+              <Inbox className="h-4 w-4 text-muted-foreground" /> Support inbox
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Messages from the contact form in Settings. Reply by email, then mark them done.
+            </p>
+            <SupportPanel messages={supportState?.messages ?? null} error={supportState?.error ?? null} onChanged={() => void reloadSupport()} />
           </Card>
 
           <Card className="mt-6 p-5">
@@ -221,6 +266,16 @@ export function AdminPage() {
               What signed-in users have posted. Hide anything that shouldn’t be public, or delete it for good.
             </p>
             <ReviewsPanel reviews={reviewsState?.reviews ?? null} error={reviewsState?.error ?? null} promptStats={result.stats.reviews} onChanged={() => void reloadReviews()} />
+          </Card>
+
+          <Card className="mt-6 p-5">
+            <h2 className="flex items-center gap-2 font-semibold">
+              <History className="h-4 w-4 text-muted-foreground" /> Owner activity
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              A trail of console actions — notices published, reviews moderated, support handled.
+            </p>
+            <AuditPanel entries={auditState?.entries ?? null} error={auditState?.error ?? null} />
           </Card>
         </>
       )}
@@ -264,11 +319,15 @@ function HealthCard({
   usersResult,
   noticesState,
   reviewsState,
+  supportState,
+  auditState,
 }: {
   trendsReady: boolean;
   usersResult: AdminUsersResult | null;
   noticesState: { notices: Notice[] | null; error: string | null } | null;
   reviewsState: { reviews: Review[] | null; error: string | null } | null;
+  supportState: { messages: SupportMessage[] | null; error: string | null } | null;
+  auditState: { entries: AuditEntry[] | null; error: string | null } | null;
 }) {
   const items: { label: string; status: HealthStatus; hint: string }[] = [
     // This card only renders once admin_stats() has answered, so core is up.
@@ -287,6 +346,16 @@ function HealthCard({
       label: 'Reviews table',
       status: reviewsState === null || reviewsState.reviews === null ? 'pending' : reviewsState.error ? 'bad' : 'ok',
       hint: reviewsState?.error ? 'Run migration 20261228000000_reviews.sql' : 'Responding',
+    },
+    {
+      label: 'Support inbox table',
+      status: supportState === null || supportState.messages === null ? 'pending' : supportState.error ? 'bad' : 'ok',
+      hint: supportState?.error ? 'Run migration 20261231000000_support_messages.sql' : 'Responding',
+    },
+    {
+      label: 'Owner audit log',
+      status: auditState === null || auditState.entries === null ? 'pending' : auditState.error ? 'bad' : 'ok',
+      hint: auditState?.error ? 'Run migration 20261232000000_admin_audit.sql' : 'Responding',
     },
     {
       label: 'Trend charts (admin_trends)',
@@ -447,20 +516,22 @@ function UsersList({ result, nowIso }: { result: AdminUsersResult | null; nowIso
         {filtered.length} of {result.users.length} account{result.users.length === 1 ? '' : 's'}
         {filtered.length === result.users.length ? ' (newest first)' : ' matching'}
       </p>
-      <div className="mt-3 max-h-96 overflow-y-auto">
+      <div className="mt-3 max-h-96 overflow-auto">
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-muted-foreground">
               <th className="py-1.5 pr-3 font-medium">Email</th>
               <th className="hidden py-1.5 pr-3 font-medium sm:table-cell">Provider</th>
               <th className="hidden py-1.5 pr-3 font-medium md:table-cell">Joined</th>
-              <th className="py-1.5 font-medium">Last sign-in</th>
+              <th className="py-1.5 pr-3 font-medium">Last sign-in</th>
+              <th className="hidden py-1.5 pr-3 font-medium sm:table-cell" title="Resumes / Jobs / Letters">Docs</th>
+              <th className="hidden py-1.5 font-medium lg:table-cell">Flags</th>
             </tr>
           </thead>
           <tbody>
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={4} className="py-3 text-muted-foreground">No accounts match these filters.</td>
+                <td colSpan={6} className="py-3 text-muted-foreground">No accounts match these filters.</td>
               </tr>
             ) : (
               filtered.map((u) => (
@@ -471,6 +542,23 @@ function UsersList({ result, nowIso }: { result: AdminUsersResult | null; nowIso
                   </td>
                   <td className="hidden py-1.5 pr-3 text-muted-foreground md:table-cell">{fmtDate(u.created_at)}</td>
                   <td className="py-1.5 text-muted-foreground">{u.last_sign_in_at ? fmtDate(u.last_sign_in_at) : 'Never'}</td>
+                  <td
+                    className="hidden py-1.5 pr-3 tabular-nums text-muted-foreground sm:table-cell"
+                    title={u.resumes === undefined ? 'Run migration 20261230000000_admin_users_activity.sql' : `Resumes ${u.resumes} · Jobs ${u.jobs ?? 0} · Letters ${u.letters ?? 0}`}
+                  >
+                    {u.resumes === undefined ? '—' : `${u.resumes}/${u.jobs ?? 0}/${u.letters ?? 0}`}
+                  </td>
+                  <td className="hidden py-1.5 lg:table-cell">
+                    <span className="flex flex-wrap gap-1">
+                      {u.reviewed && (
+                        <Badge tone="brand"><Star className="size-3" /> Reviewed</Badge>
+                      )}
+                      {u.onboarded && (
+                        <Badge tone="green"><Check className="size-3" /> Onboarded</Badge>
+                      )}
+                      {!u.reviewed && !u.onboarded && '—'}
+                    </span>
+                  </td>
                 </tr>
               ))
             )}
@@ -612,6 +700,129 @@ function NoticesPanel({
         </ul>
       )}
     </div>
+  );
+}
+
+function SupportPanel({
+  messages,
+  error,
+  onChanged,
+}: {
+  messages: SupportMessage[] | null;
+  error: string | null;
+  onChanged: () => void;
+}) {
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const toggleDone = async (message: SupportMessage) => {
+    const outcome = await setSupportDone(message.id, !message.done);
+    if (outcome.status === 'ok') {
+      setFeedback(null);
+      onChanged();
+    } else setFeedback(outcome.message);
+  };
+
+  const remove = async (message: SupportMessage) => {
+    const outcome = await deleteSupportMessage(message.id);
+    if (outcome.status === 'ok') {
+      setFeedback(null);
+      onChanged();
+    } else setFeedback(outcome.message);
+  };
+
+  if (error) {
+    return (
+      <p className="mt-3 text-sm text-rose-700">
+        Couldn’t load support messages: {error}. Have you run migration 20261231000000_support_messages.sql?
+      </p>
+    );
+  }
+  if (messages === null) return <p className="mt-3 text-sm text-muted-foreground">Loading support messages…</p>;
+  if (messages.length === 0) {
+    return <p className="mt-3 text-sm text-muted-foreground">No support messages yet — they arrive from the contact form in Settings.</p>;
+  }
+
+  const openCount = messages.filter((m) => !m.done).length;
+  return (
+    <div className="mt-3">
+      {feedback && (
+        <div className="mb-3">
+          <Callout tone="error">{feedback}</Callout>
+        </div>
+      )}
+      <p className="text-sm text-muted-foreground">
+        {openCount} open of {messages.length} message{messages.length === 1 ? '' : 's'}
+      </p>
+      <ul className="mt-2 divide-y divide-slate-100">
+        {messages.map((message) => (
+          <li key={message.id} className="flex flex-wrap items-start gap-3 py-3">
+            <div className="min-w-48 flex-1">
+              <p className="text-sm font-medium">
+                {message.name}{' '}
+                <a href={`mailto:${message.email}`} className="font-normal text-brand-700 hover:underline">
+                  {message.email}
+                </a>{' '}
+                <span className="font-normal text-muted-foreground">· {fmtDateTime(message.created_at)}</span>
+              </p>
+              <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed">{message.message}</p>
+              {message.done && (
+                <p className="mt-1.5">
+                  <Badge tone="green">Done</Badge>
+                </p>
+              )}
+            </div>
+            <div className="flex gap-1">
+              <Button type="button" variant="outline" size="sm" onClick={() => void toggleDone(message)} aria-label={message.done ? 'Reopen message' : 'Mark message done'}>
+                <Check className="h-3.5 w-3.5" /> {message.done ? 'Reopen' : 'Mark done'}
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => void remove(message)} aria-label="Delete message">
+                <Trash2 className="h-3.5 w-3.5" /> Delete
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const ACTION_LABELS: Record<string, string> = {
+  'notice.create': 'Published a notice',
+  'notice.pause': 'Paused a notice',
+  'notice.resume': 'Resumed a notice',
+  'notice.delete': 'Deleted a notice',
+  'review.hide': 'Hid a review',
+  'review.show': 'Showed a review',
+  'review.delete': 'Deleted a review',
+  'support.done': 'Marked a support message done',
+  'support.reopen': 'Reopened a support message',
+  'support.delete': 'Deleted a support message',
+};
+
+function AuditPanel({ entries, error }: { entries: AuditEntry[] | null; error: string | null }) {
+  if (error) {
+    return (
+      <p className="mt-3 text-sm text-rose-700">
+        Couldn’t load the audit log: {error}. Have you run migration 20261232000000_admin_audit.sql?
+      </p>
+    );
+  }
+  if (entries === null) return <p className="mt-3 text-sm text-muted-foreground">Loading owner activity…</p>;
+  if (entries.length === 0) {
+    return <p className="mt-3 text-sm text-muted-foreground">No owner actions recorded yet — publishing a notice or hiding a review will appear here.</p>;
+  }
+  return (
+    <ul className="mt-3 divide-y divide-slate-100">
+      {entries.map((entry) => (
+        <li key={entry.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2.5 text-sm">
+          <span className="font-medium">{ACTION_LABELS[entry.action] ?? entry.action}</span>
+          {entry.target && <span className="max-w-72 truncate text-muted-foreground" title={entry.target}>{entry.target}</span>}
+          <span className="text-xs text-muted-foreground">
+            {entry.actor_email} · {fmtDateTime(entry.created_at)}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

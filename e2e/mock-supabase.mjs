@@ -207,10 +207,26 @@ export async function startMockSupabase() {
               }]
           : url.pathname === '/rest/v1/rpc/admin_users'
             ? [200, [
-                { email: 'ada@example.com', created_at: '2026-12-20T09:00:00Z', last_sign_in_at: '2026-12-26T08:00:00Z', provider: 'google' },
-                { email: 'bola@example.com', created_at: '2026-11-01T09:00:00Z', last_sign_in_at: null, provider: 'email' },
-                { email: 'chidi@example.com', created_at: '2026-10-05T09:00:00Z', last_sign_in_at: '2026-10-20T09:00:00Z', provider: 'email' },
+                { email: 'ada@example.com', created_at: '2026-12-20T09:00:00Z', last_sign_in_at: '2026-12-26T08:00:00Z', provider: 'google', resumes: 12, jobs: 3, letters: 1, reviewed: true, onboarded: true },
+                { email: 'bola@example.com', created_at: '2026-11-01T09:00:00Z', last_sign_in_at: null, provider: 'email', resumes: 0, jobs: 0, letters: 0, reviewed: false, onboarded: false },
+                { email: 'chidi@example.com', created_at: '2026-10-05T09:00:00Z', last_sign_in_at: '2026-10-20T09:00:00Z', provider: 'email', resumes: 2, jobs: 0, letters: 0, reviewed: false, onboarded: true },
               ]]
+          : url.pathname === '/rest/v1/support_messages'
+            ? // Support inbox: one open sample message for the console.
+              req.method === 'GET'
+              ? [200, [{ id: 's1', name: 'Funmi', email: 'funmi@example.com', message: 'My PDF download button does nothing in the editor.', done: false, created_at: '2026-12-25T10:00:00Z' }]]
+              : req.method === 'POST'
+                ? [201, Array.isArray(body) ? body : [body]]
+                : [204, undefined]
+          : url.pathname === '/rest/v1/admin_audit'
+            ? req.method === 'GET'
+              ? [200, [
+                  { id: 'a1', actor_email: 'ada@example.com', action: 'notice.create', target: 'Maintenance window tonight', created_at: '2026-12-26T09:00:00Z' },
+                  { id: 'a2', actor_email: 'ada@example.com', action: 'review.hide', target: 'r3', created_at: '2026-12-26T09:30:00Z' },
+                ]]
+              : req.method === 'POST'
+                ? [201, Array.isArray(body) ? body : [body]]
+                : [204, undefined]
           : url.pathname === '/rest/v1/rpc/review_summary'
             ? [200, { count: 0, average: 0 }]
           : url.pathname === '/rest/v1/rpc/submit_review'
