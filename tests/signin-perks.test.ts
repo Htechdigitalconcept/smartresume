@@ -361,7 +361,7 @@ describe('new-member welcome', () => {
     syncState.onboardedAt = new Date().toISOString();
     renderHome();
     expect(await screen.findByRole('heading', { name: 'Welcome to SmartResume' }, { timeout: 8000 })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Dismiss welcome message' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
   });
 
   it('does not onboard accounts older than a month', async () => {
@@ -369,7 +369,7 @@ describe('new-member welcome', () => {
     syncState.createdAt = new Date(Date.now() - 30 * 86_400_000).toISOString();
     renderHome();
     expect(await screen.findByRole('heading', { name: 'Welcome to SmartResume' }, { timeout: 8000 })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Dismiss welcome message' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
   });
 
   it('skips the welcome for a new member who already saw it on this device', async () => {
@@ -378,6 +378,6 @@ describe('new-member welcome', () => {
     syncState.createdAt = new Date().toISOString();
     renderHome();
     expect(await screen.findByRole('heading', { name: 'Welcome to SmartResume' }, { timeout: 8000 })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Dismiss welcome message' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
   });
 });
