@@ -49,7 +49,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       'Open any resume to edit it. The preview on screen is exactly what your PDF will look like — what you see is what you send.',
       'Fill in your profile once, then add sections in the order employers expect: summary, skills, experience, education, certifications.',
       'Add, remove or reorder sections and experience entries as your story changes. Keep standard section names ("Work Experience", "Skills") so screening software recognises them.',
-      'Change template, font and colours from the templates page or the editor — every template is single-column and ATS-safe, so you can switch looks without breaking parsing.',
+      'Change template, font and colours from the templates page or the editor. Every template is single-column and ATS-safe, so switching looks never breaks parsing. Twelve starter templates are free for everyone — no sign-in needed; the full library is Premium (gold sparkle badge), currently free with a free sign-in.',
       'Your work saves automatically on this device as you type.',
     ],
     tip: 'One page is enough for most people early in their career; two pages is normal with 5+ years of experience. Let the content, not padding, decide.',
@@ -207,7 +207,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
   {
     id: 'share-export',
     title: 'Export and share your resume',
-    summary: 'Free downloads, no watermark — and share links that need no server.',
+    summary: 'PDF and text downloads free, no watermark — and share links that need no server.',
     steps: [
       "Export as PDF (best for applying online), plain text (.txt — the most literal ATS test of your content), or Word (.docx, when a form asks for it — a Premium perk, free with a sign-in while Premium launches). Downloads carry no watermark.",
       'Or create a share link: the resume travels inside the link itself and opens read-only in the other person’s browser. Nothing is uploaded to SmartResume.',
@@ -224,7 +224,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     steps: [
       'In Settings, set your defaults for new resumes (language en-GB or en-US, template) and your contact details, so new resumes start filled in.',
       'Add your Application answers — notice period, salary expectation, NYSC status — once, and they appear in your Apply Kit checklist for every job.',
-      'AI is optional. Bring your own Gemini API key, or run AI free on your computer; if you never configure a provider, every feature still works with the built-in writing tools.',
+      'AI is optional. The hosted built-in AI is a Premium perk (free with a free sign-in while Premium launches) — or bring your own Gemini API key, or run a local model on your own computer, both free. If you never configure a provider, every feature still works with the built-in writing tools.',
       'When you press an AI button, only the text needed for that task is sent to your chosen provider — not your name or contact details.',
     ],
     tip: 'Treat AI drafts like a fast junior writer: useful first drafts, yours to check. Never send an AI answer containing a fact you cannot stand behind.',
@@ -236,11 +236,11 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     title: 'Your data: privacy, backup and offline',
     summary: 'Local-first means your work lives on your device — back it up like it matters.',
     steps: [
-      'Your resumes, letters, jobs and settings are stored in this browser on your device (IndexedDB). There is no SmartResume account holding your content unless you sign in for cloud sync — free (Google, or email & password), recommended for backup across devices, and it unlocks premium templates and Test Sprint papers. Everything also works locally with no account at all.',
+      'Your resumes, letters, jobs and settings are stored in this browser on your device (IndexedDB). There is no SmartResume account holding your content unless you sign in for cloud sync — free (Google, or email & password), recommended for backup across devices, and it unlocks Premium templates, Word downloads, hosted AI help and Test Sprint papers (all free with a sign-in while Premium launches). Everything also works locally with no account at all.',
       'Install SmartResume as an app (PWA) and it keeps working offline — useful on expensive or patchy connections.',
       'In Settings → Your data, download a backup file regularly. Backups include resumes, versions, letters, job descriptions and preferences — never API keys.',
       'To restore, choose "merge" to add backup contents to what is here, or "replace" to start from the backup alone.',
-      'Cloud sync is off by default. Turning it on is free and recommended: sign in with your email in Settings → Cloud sync, and your work backs up and follows you across devices — premium templates and Test Sprint papers unlock too.',
+      'Cloud sync is off by default. Turning it on is free and recommended: sign in with your email in Settings → Cloud sync, and your work backs up and follows you across devices — Premium templates, Word downloads, hosted AI help and Test Sprint papers unlock too (free while Premium launches).',
     ],
     tip: 'Clearing browser data or site storage deletes local work. A backup downloaded today is the difference between an annoyance and a lost career history.',
     links: [

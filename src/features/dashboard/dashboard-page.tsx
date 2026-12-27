@@ -247,7 +247,7 @@ function SyncBanner() {
       <Cloud className="size-5 shrink-0 text-brand-700" aria-hidden />
       <p className="min-w-0 flex-1 text-sm text-slate-700">
         <span className="font-semibold">Back up your work.</span> Create a free account (Google or email &amp; password) to sync your CVs,
-        letters and tracker across phone and laptop — and unlock Premium templates and Test Sprint packs.
+        letters and tracker across phone and laptop — and unlock Premium templates, Word downloads, hosted AI help and Test Sprint packs.
       </p>
       <Button size="sm" variant="primary" onClick={() => (auth ? auth.openAuth('signup') : navigate('/settings#sync'))}>
         Sign in free

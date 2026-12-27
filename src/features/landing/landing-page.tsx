@@ -105,7 +105,7 @@ const FAQS: { question: string; answer: string }[] = [
   {
     question: 'Do I need an account?',
     answer:
-      'Not required to start. Your work lives on this device by default. Create a free account (Google, or email & password) to back up and sync across phone and laptop — and unlock Premium templates and Test Sprint career papers. Optional AI help is clearly labelled before anything is sent.',
+      'Not required to start. Your work lives on this device by default. Create a free account (Google, or email & password) to back up and sync across phone and laptop — and unlock Premium templates, Word downloads, hosted AI help and Test Sprint career papers. Optional AI help is clearly labelled before anything is sent.',
   },
   {
     question: 'Is my CV private?',
@@ -130,7 +130,7 @@ export function LandingPage({
   returning?: number;
 }) {
   const featuredExamples = FEATURED_EXAMPLE_IDS.map((id) => EXAMPLES.find((e) => e.id === id)).filter(Boolean);
-  // Eight familiar designs up front — every one carries the gold Premium tag.
+  // Eight familiar designs up front — the gold sparkle pill marks the Premium ones; starters are free for everyone.
   const showcaseTemplates = TEMPLATE_LIST.slice(0, 8);
   const marqueeRoles = [...new Set(EXAMPLES.map((e) => e.role))].slice(0, 16);
 
@@ -278,7 +278,9 @@ export function LandingPage({
         <Reveal>
         <SectionHeading id="landing-templates" eyebrow={`${TEMPLATE_LIST.length} templates · ${TEMPLATE_CATEGORIES.length} categories · ATS-safe`} title="Beautiful to humans. Plain to parsers." />
         <p className="mb-6 max-w-2xl text-sm leading-relaxed text-slate-600">
-          Single-column layouts, standard headings and honest hierarchy — switch designs freely without scrambling your content or breaking how software reads it.
+          Single-column layouts, standard headings and honest hierarchy — switch designs without scrambling your content or breaking how software reads it.
+          Twelve starter designs are free for everyone, no sign-in needed; the full library is a Premium perk (gold sparkle badge),
+          currently free with a free sign-in.
         </p>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {showcaseTemplates.map((template) => (

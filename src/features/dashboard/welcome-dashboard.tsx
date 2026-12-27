@@ -153,7 +153,7 @@ export function WelcomeDashboard({ onCreate, onSample }: { onCreate: () => void;
           if (!open) finishOnboarding();
         }}
         title={`Welcome to SmartResume${firstName ? `, ${firstName}` : ''}!`}
-        description="Your free account is ready — cloud backup is on, and Premium templates + Test Sprint are unlocked. A 60-second tour, then it's yours:"
+        description="Your free account is ready — cloud backup is on, and Premium templates, Word downloads, hosted AI help and Test Sprint are unlocked. A 60-second tour, then it's yours:"
         className="max-w-2xl"
       >
         <div>
@@ -194,8 +194,8 @@ export function WelcomeDashboard({ onCreate, onSample }: { onCreate: () => void;
                       1. Pick a starting look <span className="font-normal text-slate-500">(go on — tap one!)</span>
                     </p>
                     <p className="mt-1 text-sm text-slate-600">
-                      {TEMPLATE_LIST.length} ATS-safe templates, switchable any time without touching your words. Premium designs are
-                      unlocked on your account too.
+                      {TEMPLATE_LIST.length} ATS-safe templates, switchable any time without touching your words. The starter
+                      templates are free for everyone, and Premium designs are unlocked on your account too.
                     </p>
                     <div className="mt-3 flex flex-wrap gap-3">
                       {tourTemplates.map((template) => (
@@ -363,7 +363,7 @@ export function WelcomeDashboard({ onCreate, onSample }: { onCreate: () => void;
           </div>
           <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-slate-600">
             <li className="flex items-center gap-1">
-              <Check className="size-3.5 text-brand-600" aria-hidden /> Premium templates unlocked
+              <Check className="size-3.5 text-brand-600" aria-hidden /> Premium templates, Word downloads + built-in AI unlocked
             </li>
             <li className="flex items-center gap-1">
               <Check className="size-3.5 text-brand-600" aria-hidden /> Premium Test Sprint unlocked

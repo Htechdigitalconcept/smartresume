@@ -114,7 +114,7 @@ export function AiSettingsCard({ initial }: { initial: AiSettings }) {
           <p className="text-sm text-slate-600" role="status">
             {builtin
               ? `${builtin.remaining} of ${builtin.limit} requests left on this device today. They renew at ${clockTime(builtin.resetsAt)}.`
-              : 'The free AI can’t be reached from here right now. The built-in rules still work.'}
+              : 'The built-in AI can’t be reached from here right now. The built-in rules still work.'}
           </p>
         )}
 

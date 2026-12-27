@@ -726,7 +726,7 @@ export function TestPrepPage() {
                 <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden />
                 <span>
                   AI is off, so your paper is built instantly from the built-in question bank for{' '}
-                  <span className="font-medium text-slate-700">{careerLabel}</span>. Turn on free AI and every paper is written fresh
+                  <span className="font-medium text-slate-700">{careerLabel}</span>. Turn on the built-in AI and every paper is written fresh
                   for your career instead.
                 </span>
               </p>
