@@ -22,6 +22,7 @@ import { EXAMPLES } from '@/lib/examples/library';
 import { templateImage } from '@/lib/templates/images';
 import { cn } from '@/lib/utils';
 import { HeroDemo } from './hero-demo';
+import { ReviewsSection } from './reviews-section';
 
 /**
  * The marketing homepage, shown at `/` to signed-out visitors. Signed-in users get
@@ -390,6 +391,10 @@ export function LandingPage({
         </Reveal>
       </section>
 
+      <Reveal>
+        <ReviewsSection />
+      </Reveal>
+
       <section aria-labelledby="landing-start">
         <Reveal>
         <Card className="relative overflow-hidden border-0 bg-gradient-to-br from-indigo-700 via-brand-700 to-violet-700 shadow-pop">
@@ -439,7 +444,7 @@ function SectionHeading({ id, title, eyebrow }: { id: string; title: ReactNode; 
  * once only). Reduced-motion users — and anyone without the observer — see it
  * immediately, so content is never stuck hidden.
  */
-function Reveal({ children, className }: { children: ReactNode; className?: string }) {
+export function Reveal({ children, className }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 

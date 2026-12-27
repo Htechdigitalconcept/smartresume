@@ -128,7 +128,10 @@ Without the two variables there is no sync and no account: nothing else changes.
 [`supabase/migrations/20261226000000_admin_stats.sql`](supabase/migrations/20261226000000_admin_stats.sql)
 (aggregate counts: accounts, installs, documents created), and
 [`supabase/migrations/20261227000000_admin_users_notices.sql`](supabase/migrations/20261227000000_admin_users_notices.sql)
-(account list + time-windowed in-app notices). Then mark your own account as admin in Auth → Users
+(account list + time-windowed in-app notices) and
+[`supabase/migrations/20261228000000_reviews.sql`](supabase/migrations/20261228000000_reviews.sql)
+(signed-in users' star reviews, shown in a homepage carousel; the console can hide or delete them).
+Then mark your own account as admin in Auth → Users
 (or with the SQL comment in the stats file), sign out and back in, and open the unlisted `/noaccess` page.
 Counts and the user list are owner-only; nobody's document content is ever shown.
 

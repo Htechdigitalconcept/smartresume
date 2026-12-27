@@ -1,4 +1,4 @@
-import { BarChart3, Clock, Lock, LogIn, Megaphone, PauseCircle, PlayCircle, RefreshCw, Send, Trash2, TrendingUp, Users } from 'lucide-react';
+import { BarChart3, Clock, Eye, EyeOff, Lock, LogIn, Megaphone, PauseCircle, PlayCircle, RefreshCw, Send, Star, Trash2, TrendingUp, Users } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Badge, Callout, Card, PageHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,12 @@ import {
   type AdminStatsResult,
   type AdminUsersResult,
 } from '@/lib/admin/stats';
+import {
+  deleteReview,
+  fetchAdminReviews,
+  setReviewHidden,
+  type Review,
+} from '@/lib/reviews';
 
 const dayLabel = (day: string) => {
   const d = new Date(`${day}T00:00:00Z`);
@@ -37,6 +43,7 @@ export function AdminPage() {
   const [loaded, setLoaded] = useState<{ email: string; result: AdminStatsResult } | null>(null);
   const [usersLoaded, setUsersLoaded] = useState<{ email: string; result: AdminUsersResult } | null>(null);
   const [noticesLoaded, setNoticesLoaded] = useState<{ email: string; notices: Notice[] | null; error: string | null } | null>(null);
+  const [reviewsLoaded, setReviewsLoaded] = useState<{ email: string; reviews: Review[] | null; error: string | null } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
@@ -53,6 +60,11 @@ export function AdminPage() {
         setNoticesLoaded(result.status === 'ok' ? { email, notices: result.notices, error: null } : { email, notices: null, error: result.message });
       }
     });
+    void fetchAdminReviews().then((result) => {
+      if (!cancelled) {
+        setReviewsLoaded(result.status === 'ok' ? { email, reviews: result.reviews, error: null } : { email, reviews: null, error: result.message });
+      }
+    });
     return () => {
       cancelled = true;
     };
@@ -61,11 +73,18 @@ export function AdminPage() {
   const result = email && loaded?.email === email ? loaded.result : null;
   const usersResult = email && usersLoaded?.email === email ? usersLoaded.result : null;
   const noticesState = email && noticesLoaded?.email === email ? noticesLoaded : null;
+  const reviewsState = email && reviewsLoaded?.email === email ? reviewsLoaded : null;
 
   const reloadNotices = async () => {
     if (!email) return;
     const fresh = await fetchAdminNotices();
     setNoticesLoaded(fresh.status === 'ok' ? { email, notices: fresh.notices, error: null } : { email, notices: null, error: fresh.message });
+  };
+
+  const reloadReviews = async () => {
+    if (!email) return;
+    const fresh = await fetchAdminReviews();
+    setReviewsLoaded(fresh.status === 'ok' ? { email, reviews: fresh.reviews, error: null } : { email, reviews: null, error: fresh.message });
   };
 
   const refresh = async () => {
@@ -74,7 +93,7 @@ export function AdminPage() {
     const [freshStats, freshUsers] = await Promise.all([fetchAdminStats(), fetchAdminUsers()]);
     setLoaded({ email, result: freshStats });
     setUsersLoaded({ email, result: freshUsers });
-    await reloadNotices();
+    await Promise.all([reloadNotices(), reloadReviews()]);
     setRefreshing(false);
   };
 
@@ -180,6 +199,16 @@ export function AdminPage() {
               while the window is running — perfect for outage warnings, launches, or deadline reminders.
             </p>
             <NoticesPanel generatedAt={result.stats.generated_at} notices={noticesState?.notices ?? null} error={noticesState?.error ?? null} onChanged={() => void reloadNotices()} />
+          </Card>
+
+          <Card className="mt-6 p-5">
+            <h2 className="flex items-center gap-2 font-semibold">
+              <Star className="h-4 w-4 text-muted-foreground" /> Homepage reviews
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              What signed-in users have posted. Hide anything that shouldn’t be public, or delete it for good.
+            </p>
+            <ReviewsPanel reviews={reviewsState?.reviews ?? null} error={reviewsState?.error ?? null} onChanged={() => void reloadReviews()} />
           </Card>
         </>
       )}
@@ -400,6 +429,84 @@ function NoticesPanel({
           })}
         </ul>
       )}
+    </div>
+  );
+}
+
+function ReviewsPanel({
+  reviews,
+  error,
+  onChanged,
+}: {
+  reviews: Review[] | null;
+  error: string | null;
+  onChanged: () => void;
+}) {
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const toggleHidden = async (review: Review) => {
+    const outcome = await setReviewHidden(review.id, !review.hidden);
+    if (outcome.status === 'ok') {
+      setFeedback(null);
+      onChanged();
+    } else setFeedback(outcome.message);
+  };
+
+  const remove = async (review: Review) => {
+    const outcome = await deleteReview(review.id);
+    if (outcome.status === 'ok') {
+      setFeedback(null);
+      onChanged();
+    } else setFeedback(outcome.message);
+  };
+
+  if (error) {
+    return <p className="mt-3 text-sm text-rose-700">Couldn’t load reviews: {error}. Have you run the latest migration?</p>;
+  }
+  if (reviews === null) return <p className="mt-3 text-sm text-muted-foreground">Loading reviews…</p>;
+  if (reviews.length === 0) {
+    return <p className="mt-3 text-sm text-muted-foreground">No reviews yet — they appear here once users rate the app from the homepage.</p>;
+  }
+
+  return (
+    <div className="mt-3">
+      {feedback && (
+        <div className="mb-3">
+          <Callout tone="error">{feedback}</Callout>
+        </div>
+      )}
+      <ul className="divide-y divide-slate-100">
+        {reviews.map((review) => (
+          <li key={review.id} className="flex flex-wrap items-start gap-3 py-3">
+            <div className="min-w-48 flex-1">
+              <p className="text-sm font-medium">{review.author_name}</p>
+              <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-0.5" role="img" aria-label={`${review.rating} out of 5 stars`}>
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Star
+                      key={star}
+                      aria-hidden
+                      className={`size-3.5 ${star <= review.rating ? 'fill-amber-400 text-amber-500' : 'text-slate-300'}`}
+                    />
+                  ))}
+                </span>
+                {fmtDate(review.created_at)}
+                {review.hidden && <Badge tone="red">Hidden</Badge>}
+              </p>
+              <p className="mt-1 text-sm leading-relaxed">{review.message}</p>
+            </div>
+            <div className="flex gap-1">
+              <Button type="button" variant="outline" size="sm" onClick={() => void toggleHidden(review)} aria-label={review.hidden ? 'Show review on homepage' : 'Hide review from homepage'}>
+                {review.hidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                {review.hidden ? 'Show' : 'Hide'}
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => void remove(review)} aria-label="Delete review">
+                <Trash2 className="h-3.5 w-3.5" /> Delete
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
