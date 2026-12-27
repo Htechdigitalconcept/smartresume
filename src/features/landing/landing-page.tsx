@@ -95,12 +95,12 @@ const FAQS: { question: string; answer: string }[] = [
   {
     question: 'Why not just use ChatGPT or another AI?',
     answer:
-      'Use AI to draft — then make it hireable here. Chatbots write text, but they can’t guarantee hiring software can read your file: SmartResume exports parser-safe PDFs and shows you exactly what Workday, Greenhouse and Lever extract before you send. It also carries the whole hunt — one master CV, a tailored copy per advert (suggesting only skills your CV actually proves, never invented ones), application tracking with follow-ups, and interview prep. And it’s private: local-first, works offline, no account needed to start, with watermark-free downloads. Core building and checking are free; an optional Premium plan adds advanced templates and career papers — plainly priced, no surprise trials.',
+      'Use AI to draft — then make it hireable here. Chatbots write text, but they can’t guarantee hiring software can read your file: SmartResume exports parser-safe PDFs and shows you exactly what Workday, Greenhouse and Lever extract before you send. It also carries the whole hunt — one master CV, a tailored copy per advert (suggesting only skills your CV actually proves, never invented ones), application tracking with follow-ups, and interview prep. And it’s private: local-first, works offline, no account needed to start, with watermark-free downloads. Core building and checking are free; an optional Premium plan adds the full template library, Word downloads, hosted AI help and career papers — plainly priced, no surprise trials.',
   },
   {
     question: 'Is it free to start?',
     answer:
-      'Yes. Build, check, tailor and track your CV free to start — no account needed, and downloads carry no watermark. Premium templates and full Test Sprint career papers belong to our Premium plan (currently free while Premium launches), and free sign-in syncs your work across phone and laptop. If Premium becomes a paid plan, it will say so plainly up front — never a quiet trial conversion.',
+      'Yes. Build, check, tailor and track your CV free to start — no account needed, and downloads carry no watermark. The full template library, Word downloads, hosted AI help and full Test Sprint career papers belong to our Premium plan (currently free while Premium launches), while starter templates need no account at all — and free sign-in syncs your work across phone and laptop. If Premium becomes a paid plan, it will say so plainly up front — never a quiet trial conversion.',
   },
   {
     question: 'Do I need an account?',
@@ -198,7 +198,7 @@ export function LandingPage({
             className="flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] text-slate-600 animate-hero-rise"
             style={{ animationDelay: '360ms' }}
           >
-            {['PDF · Word · text — no watermark', 'See your CV as Workday, Greenhouse & Lever see it', 'No trial trap — free sign-in syncs phone & laptop'].map(
+            {['PDF & text downloads — no watermark', 'See your CV as Workday, Greenhouse & Lever see it', 'No trial trap — free sign-in syncs phone & laptop'].map(
               (line) => (
                 <li key={line} className="flex items-center gap-1.5">
                   <Check className="size-4 text-emerald-600" aria-hidden /> {line}

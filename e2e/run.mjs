@@ -135,9 +135,8 @@ try {
     await preview_(laptop).getByText('Zebra crossing').first().waitFor();
   });
 
-  await step('download PDF, Word and text', async () => {
+  await step('download PDF and text', async () => {
     pdf = await download(laptop, /PDF/, 'resume.pdf');
-    await download(laptop, /Word/, 'resume.docx');
     const txt = await readFile(await download(laptop, /Plain text/, 'resume.txt'), 'utf8');
     assert.match(txt, /Zebra crossing/);
   });
@@ -174,6 +173,9 @@ try {
 
   await step('sign in and upload everything', async () => {
     await signIn(laptop, { create: true });
+    // Word (.docx) downloads are Premium: available now that we're signed in.
+    await go(laptop, `/resumes/${resumeId}`);
+    await download(laptop, /Word/, 'resume.docx');
     await eventually(async () => (await mock.rows()).length === 4, 'expected 2 resumes, 1 job and 1 letter on the server');
   });
 
@@ -238,6 +240,8 @@ try {
   });
 
   await step('tailor a copy with the built-in AI, which invents things', async () => {
+    // The hosted built-in AI is Premium: signed in (free while Premium launches) it activates.
+    await signIn(laptop);
     const sent = [];
     await laptop.route('**/api/ai', async (route) => {
       if (route.request().method() === 'GET')
@@ -268,6 +272,10 @@ try {
     const text = await preview_(laptop).textContent();
     assert.ok(!/73%|987654|Zylotronics/.test(text), 'an invented claim reached the resume');
     await laptop.unroute('**/api/ai');
+    await nav(laptop, 'Settings');
+    await laptop.getByRole('tab', { name: /cloud sync/i }).click();
+    await laptop.getByRole('button', { name: 'Sign out' }).click();
+    await laptop.getByRole('button', { name: 'Sign in or create account' }).waitFor();
   });
 
   await step('say when a saved document cannot be opened', async () => {

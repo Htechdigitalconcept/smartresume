@@ -6,6 +6,7 @@ import { Callout } from '@/components/ui/card';
 import { SERVICES } from '@/lib/ai/builtin';
 import { loadAiSettings, saveAiSettings } from '@/lib/ai/settings';
 import { errorMessage } from '@/lib/utils';
+import { usePremiumGate } from '@/hooks/use-premium-gate';
 import { useBuiltinStatus } from './use-ai';
 
 const settingsLink = (
@@ -20,6 +21,9 @@ const settingsLink = (
  */
 export function BuiltinOffer({ onEnabled, fallback }: { onEnabled?: () => void; fallback?: ReactNode }) {
   const status = useBuiltinStatus();
+  const premiumGate = usePremiumGate({
+    message: 'Built-in AI is a Premium perk — free with a free sign-in while Premium launches. Bringing your own API key in Settings stays free.',
+  });
   if (status === undefined) return null;
   if (status === null) {
     if (fallback !== undefined) return fallback;
@@ -27,6 +31,7 @@ export function BuiltinOffer({ onEnabled, fallback }: { onEnabled?: () => void; 
   }
 
   const enable = async () => {
+    if (premiumGate(true)) return;
     try {
       await saveAiSettings({ ...(await loadAiSettings()), provider: 'builtin' });
       toast.success('Free AI is on. You can change this in Settings.');

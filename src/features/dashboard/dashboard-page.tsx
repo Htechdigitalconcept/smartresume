@@ -30,6 +30,7 @@ import { useAuthDialog } from '@/features/auth/auth-dialog';
 import { Dropdown, MenuItem, MenuSeparator } from '@/components/ui/overlay';
 import { useDocumentTitle } from '@/hooks/use-media-query';
 import { useStored } from '@/hooks/use-stored';
+import { usePremiumGate } from '@/hooks/use-premium-gate';
 import { useDeletionNote, useSync } from '@/hooks/use-sync';
 import { dueFollowUps, jobLabel } from '@/lib/applications';
 import type { Resume } from '@/lib/model/schema';
@@ -319,6 +320,7 @@ function Welcome({ onCreate, onSample }: { onCreate: () => void; onSample: () =>
 }
 
 function ResumeCard({ resume }: { resume: Resume }) {
+  const premiumGate = usePremiumGate({ message: 'Word (.docx) downloads are Premium — free with a free sign-in while Premium launches. PDF downloads stay free.' });
   const confirm = useConfirm();
   const prompt = usePrompt();
   const navigate = useNavigate();
@@ -339,6 +341,7 @@ function ResumeCard({ resume }: { resume: Resume }) {
     }
   };
   const save = async (format: 'pdf' | 'docx') => {
+    if (format === 'docx' && premiumGate(true)) return;
     try {
       await download(resumeExport(resume), format);
     } catch (error) {
@@ -377,7 +380,7 @@ function ResumeCard({ resume }: { resume: Resume }) {
           </MenuItem>
           <MenuSeparator />
           <MenuItem onSelect={() => void save('pdf')}>Download PDF</MenuItem>
-          <MenuItem onSelect={() => void save('docx')}>Download Word</MenuItem>
+          <MenuItem onSelect={() => void save('docx')}>Download Word <PremiumBadge /></MenuItem>
           <MenuSeparator />
           <MenuItem danger onSelect={() => void remove()}>
             <Trash2 /> Delete

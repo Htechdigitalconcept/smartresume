@@ -209,7 +209,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     title: 'Export and share your resume',
     summary: 'Free downloads, no watermark — and share links that need no server.',
     steps: [
-      'Export as PDF (best for applying online), Word (.docx, when a form asks for it) or plain text (.txt — the most literal ATS test of your content). Downloads carry no watermark.',
+      "Export as PDF (best for applying online), plain text (.txt — the most literal ATS test of your content), or Word (.docx, when a form asks for it — a Premium perk, free with a sign-in while Premium launches). Downloads carry no watermark.",
       'Or create a share link: the resume travels inside the link itself and opens read-only in the other person’s browser. Nothing is uploaded to SmartResume.',
       'Send the link by WhatsApp, email or any chat — it works on any static host and needs no account on either side.',
     ],
@@ -259,7 +259,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       '"My PDF looks different from the preview." It should not — the preview is generated from the same layout as the PDF. Re-open the read-back tab in Resume check to see the exact text screening software receives.',
       '"I cleared my browser data and my resumes are gone." Local-first storage was cleared with everything else. Restore your Settings backup if you made one — and make one now.',
       '"The Job Saver extension does not see this page." It reads a page only when you click Save, and some sites block extensions. Select the advert text first, or copy it into Job match instead.',
-      '"Is it really free?" Yes — builder, PDF/Word/text downloads, tracker and contacts are free, and Premium templates and Test Sprint career papers (guess-and-check practice or timed mocks) are free with a sign-in (the Test Sprint sample question needs no account at all). No watermarks, no download paywall, no trial that turns into a subscription.',
+      '"Is it really free?" Yes — builder, PDF/text downloads, tracker and contacts are free, and the starter templates plus the Test Sprint sample question need no account at all. The full template library, Word downloads, hosted AI help and Test Sprint career papers (guess-and-check practice or timed mocks) are free with a sign-in while Premium launches. No watermarks, PDF downloads are never paywalled, and no trial that turns into a subscription.',
     ],
     tip: 'Still stuck after this guide? The privacy page explains exactly what leaves your device, and Settings shows your sync and storage status at a glance.',
     links: [
