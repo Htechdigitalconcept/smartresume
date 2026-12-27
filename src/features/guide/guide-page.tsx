@@ -56,12 +56,11 @@ const ICONS: Record<SectionId, LucideIcon> = {
 const FIRST_SECTION_ID = GUIDE_SECTIONS[0]?.id ?? null;
 
 const premiumTemplateCount = TEMPLATE_LIST.filter((template) => template.premium).length;
-const freeTemplateCount = TEMPLATE_LIST.length - premiumTemplateCount;
 
 /** Everything in the core toolkit that needs no sign-in and carries no Premium badge. */
 const FREE_FEATURES = [
   'Resume builder & editor — sections, live preview, version history',
-  `${freeTemplateCount} standard templates, fonts & colours`,
+  'Fonts & colours',
   '50 example resumes',
   'Import CV — PDF, Word, text, photo, LinkedIn or paste',
   'Resume check — ATS guidance, Parse Vision, PDF read-back, spelling',
@@ -77,8 +76,11 @@ const FREE_FEATURES = [
 
 /** The only items badged Premium in the app (gold Sparkles badge). */
 const PREMIUM_FEATURES = [
-  `${premiumTemplateCount} premium template designs (of ${TEMPLATE_LIST.length})`,
+  premiumTemplateCount === TEMPLATE_LIST.length
+    ? `All ${TEMPLATE_LIST.length} template designs`
+    : `${premiumTemplateCount} premium template designs (of ${TEMPLATE_LIST.length})`,
   'Full Test Sprint papers — career-specific Guess & check and timed mocks',
+  'Drafting a first CV by conversation (voice or typing)',
   'Strong bullets tagged Premium in Bullet Bank & Bullet Library',
 ];
 

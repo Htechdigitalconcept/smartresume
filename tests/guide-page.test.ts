@@ -50,12 +50,12 @@ describe('guide page', () => {
     expect(screen.getByRole('heading', { name: /Free vs Premium/ })).toBeTruthy();
     expect(screen.getByText(/Resume builder & editor/)).toBeTruthy();
     expect(screen.getByText(/Test Sprint free sample question/)).toBeTruthy();
-    expect(screen.getByText(/14 premium template designs \(of 40\)/)).toBeTruthy();
+    expect(screen.getByText(/All 40 template designs/)).toBeTruthy();
     expect(screen.getByText(/Full Test Sprint papers/)).toBeTruthy();
     expect(screen.getByText(/Strong bullets tagged Premium/)).toBeTruthy();
     // Exactly one gold Premium badge per Premium item — free items carry none.
     // (Badge renders a <span>; the column heading is an <h3> and does not count.)
-    expect(screen.getAllByText('Premium').filter((el) => el.tagName === 'SPAN')).toHaveLength(3);
+    expect(screen.getAllByText('Premium').filter((el) => el.tagName === 'SPAN')).toHaveLength(4);
   });
 
   it('opens the first section by default and keeps the rest collapsed', () => {

@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpenText, Check, ChevronRight, Copy, FileEdit, LayoutTemplate } from 'lucide-react';
+import { ArrowRight, BookOpenText, Check, ChevronRight, Copy, FileEdit, LayoutTemplate, Sparkles } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
@@ -14,6 +14,7 @@ import {
   relatedExamples,
   templateName,
 } from '@/lib/seo/example-pages';
+import { usePremiumGate } from '@/hooks/use-premium-gate';
 import { createAndSaveResume, logActivity } from '@/lib/storage/repo';
 import { TEMPLATE_LIST } from '@/lib/templates/registry';
 import { errorMessage, plural } from '@/lib/utils';
@@ -62,9 +63,11 @@ function ExampleDetailContent({ example }: { example: ExampleResume }) {
   const resume = useMemo(() => buildExampleResume(example), [example]);
   const templateId = example.templateId ?? 'modern';
   const template = TEMPLATE_LIST.find((t) => t.id === templateId);
+  const premiumGate = usePremiumGate();
   const related = relatedExamples(example, EXAMPLES);
 
   const start = async () => {
+    if (premiumGate(template?.premium)) return;
     try {
       const saved = await createAndSaveResume(buildExampleResume(example), `Started from the ${example.role} example`);
       await logActivity('create', `Started a resume from the ${example.role} example`, saved.id);
@@ -159,7 +162,18 @@ function ExampleDetailContent({ example }: { example: ExampleResume }) {
           </Card>
 
           <Card>
-            <CardHeader icon={LayoutTemplate} title={templateName(example)} description={template?.bestFor} />
+            <CardHeader
+                icon={LayoutTemplate}
+                title={templateName(example)}
+                description={template?.bestFor}
+                action={
+                  template?.premium ? (
+                    <Badge tone="amber">
+                      <Sparkles className="size-3" aria-hidden /> Premium
+                    </Badge>
+                  ) : undefined
+                }
+              />
             <CardBody>
               <Link to="/templates" className="block overflow-hidden rounded-lg border border-slate-200">
                 <img

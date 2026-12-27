@@ -134,7 +134,8 @@ export function WelcomeDashboard({ onCreate, onSample }: { onCreate: () => void;
   const [tourStep, setTourStep] = useState(0);
   const [tourDone, setTourDone] = useState(false);
   const [pickedTemplate, setPickedTemplate] = useState<string | null>(null);
-  const tourTemplates = TEMPLATE_LIST.filter((t) => !t.premium).slice(0, 3);
+  // Onboarding only shows after sign-in, when every Premium template is unlocked.
+  const tourTemplates = TEMPLATE_LIST.slice(0, 3);
   const syncLine =
     sync.status === 'syncing'
       ? 'Syncing your work…'

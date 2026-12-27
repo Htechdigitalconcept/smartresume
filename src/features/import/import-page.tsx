@@ -14,7 +14,8 @@ import type { ExtractedDocument } from '@/lib/import/types';
 import type { TemplateId } from '@/lib/model/schema';
 import { createAndSaveResume, logActivity, saveVersion } from '@/lib/storage/repo';
 import { loadPreferences } from '@/lib/storage/settings';
-import { designForTemplate, TEMPLATE_LIST } from '@/lib/templates/registry';
+import { usePremiumGate } from '@/hooks/use-premium-gate';
+import { designForTemplate, TEMPLATES, TEMPLATE_LIST } from '@/lib/templates/registry';
 import { cn, errorMessage } from '@/lib/utils';
 
 interface Parsed {
@@ -181,6 +182,7 @@ function Review({ report, doc, onReset }: Parsed & { onReset: () => void }) {
   const navigate = useNavigate();
   const [name, setName] = useState(report.resume.name);
   const [templateId, setTemplateId] = useState<TemplateId>('modern');
+  const premiumGate = usePremiumGate();
   const [busy, setBusy] = useState(false);
   const preview = { ...report.resume, design: designForTemplate(templateId, report.resume.design) };
 
@@ -234,10 +236,18 @@ function Review({ report, doc, onReset }: Parsed & { onReset: () => void }) {
             <TextField label="Resume name" value={name} onValue={setName} />
             <Field label="Template">
               {(a11y) => (
-                <Select {...a11y} value={templateId} onChange={(e) => setTemplateId(e.target.value as TemplateId)}>
+                <Select
+                  {...a11y}
+                  value={templateId}
+                  onChange={(e) => {
+                    const next = e.target.value as TemplateId;
+                    if (!premiumGate(TEMPLATES[next].premium)) setTemplateId(next);
+                  }}
+                >
                   {TEMPLATE_LIST.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.name}
+                      {t.premium ? ' (Premium)' : ''}
                     </option>
                   ))}
                 </Select>
