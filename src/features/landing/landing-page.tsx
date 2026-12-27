@@ -93,6 +93,11 @@ const STEPS: { title: string; children: string }[] = [
 
 const FAQS: { question: string; answer: string }[] = [
   {
+    question: 'Why not just use ChatGPT or another AI?',
+    answer:
+      'Use AI to draft — then make it hireable here. Chatbots write text, but they can’t guarantee hiring software can read your file: SmartResume exports parser-safe PDFs and shows you exactly what Workday, Greenhouse and Lever extract before you send. It also carries the whole hunt — one master CV, a tailored copy per advert (suggesting only skills your CV actually proves, never invented ones), application tracking with follow-ups, and interview prep. And it’s private: local-first, works offline, no account needed, unlimited watermark-free downloads.',
+  },
+  {
     question: 'Is it really free?',
     answer:
       'Yes — really. Build, check, tailor, track and download unlimited PDF, Word and text files with no watermark and no download paywall. Premium templates and Test Sprint career papers — guess-and-check practice or timed mocks written for your chosen career — are free with an account, and there is no trial that quietly turns into a subscription.',
@@ -379,8 +384,8 @@ export function LandingPage({
         <Reveal>
         <SectionHeading id="landing-faq" eyebrow="FAQ" title="Straight answers. No fine print." />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {FAQS.map((faq) => (
-            <Card key={faq.question} className="transition duration-300 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-pop motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+          {FAQS.map((faq, index) => (
+            <Card key={faq.question} className={cn('transition duration-300 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-pop motion-reduce:transition-none motion-reduce:hover:translate-y-0', index === 0 && 'sm:col-span-2')}>
               <CardBody className="space-y-1.5">
                 <h3 className="text-sm font-semibold text-slate-900">{faq.question}</h3>
                 <p className="text-[13px] leading-relaxed text-slate-600">{faq.answer}</p>
