@@ -65,11 +65,17 @@ describe('landing page', () => {
     expect(screen.getByRole('link', { name: /Import my CV/ }).getAttribute('href')).toBe('/import');
   });
 
-  it('answers the straight questions (free, account, privacy, offline)', () => {
+  it('answers the straight questions (AI, free, account, privacy, offline)', () => {
     renderLanding();
-    for (const question of ['Is it really free?', 'Do I need an account?', 'Is my CV private?']) {
+    for (const question of [
+      'Why not just use ChatGPT or another AI?',
+      'Is it really free?',
+      'Do I need an account?',
+      'Is my CV private?',
+    ]) {
       expect(screen.getByRole('heading', { name: question })).toBeTruthy();
     }
+    expect(screen.getByText(/Use AI to draft — then make it hireable here/)).toBeTruthy();
   });
 });
 
