@@ -27,11 +27,15 @@ export const SERVICES: Record<BuiltinService, { name: string; privacy: string }>
 
 export interface BuiltinStatus {
   service: BuiltinService;
-  /** requests this device has left today */
+  /** requests left today (free tier) or AI credits left this month (Premium) */
   remaining: number;
   limit: number;
-  /** ISO time the daily allowance renews */
+  /** ISO time the allowance renews (daily, or the monthly credit reset) */
   resetsAt: string;
+  /** Account plan when the server reported one ('premium' | 'pro' | 'free'). */
+  plan?: string;
+  /** AI credits left this month, on Premium plans. */
+  credits?: number;
 }
 
 const DEVICE_KEY = 'smartresume:device';
@@ -139,7 +143,9 @@ export async function builtinStatus(fetcher: Fetcher = fetch): Promise<BuiltinSt
     if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return null;
     const body = (await response.json()) as Omit<BuiltinStatus, 'service'> & { service?: string; available?: boolean };
     const service = body.service === 'cloudflare' || body.service === 'gemini' ? body.service : 'unknown';
-    return body.available ? { service, remaining: body.remaining, limit: body.limit, resetsAt: body.resetsAt } : null;
+    return body.available
+      ? { service, remaining: body.remaining, limit: body.limit, resetsAt: body.resetsAt, plan: body.plan, credits: body.credits }
+      : null;
   } catch {
     return null;
   }

@@ -80,7 +80,7 @@ SmartResume is already closer to the paid incumbents than most free tools — wi
     Core stays free forever (plainly stated). Revenue candidates only where competitors already charge happily: extra AI credits beyond the built-in tier, priority cloud sync, photo/portfolio templates — and licensing for university career centres and NYSC-related programmes, a buyer profile the global tools ignore.
 
     **Premium pack candidates, ranked by why people would pay** (core building/checking/tracking/PDF stays free):
-    1. **More AI credits + one-click tailoring** of CV and cover letter together — saves time on every application.
+    1. ~~**More AI credits + one-click tailoring** of CV and cover letter together — saves time on every application.~~ **Built:** Premium accounts spend a monthly AI credit pool (500, Pro 1500) instead of the free daily allowance, and every tracked job has a “Tailor both” action that rewords the CV copy for the advert and drafts the matching cover letter in one run.
     2. **AI mock interviews with scored feedback** — builds on the existing interview page (see items 6 and 21).
     3. **LinkedIn profile optimizer** — reuses the job-match engine and LinkedIn import.
     4. **Online portfolio page with view tracking** — shows whether recruiters opened it; extends today's share links (item 11).
