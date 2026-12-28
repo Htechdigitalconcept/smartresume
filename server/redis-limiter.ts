@@ -4,7 +4,7 @@
  */
 import { fingerprint, networkOf, type LimitReply, type LimitRequest, type Limits } from '../worker/limiter.js';
 
-const SCOPES: (keyof Limits)[] = ['total', 'device', 'network'];
+const STATIC_SCOPES: (keyof Limits)[] = ['total', 'network'];
 /** Longer than the day being counted; the date is part of the key. */
 const KEEP_SECONDS = 2 * 86_400;
 const TIMEOUT_MS = 5000;
@@ -32,16 +32,19 @@ export function redisCounter({ url, token, secret }: RedisConfig) {
     return body.map((entry) => entry.result);
   };
 
-  return async ({ action, day, ip, device, limits }: LimitRequest): Promise<LimitReply> => {
+  return async ({ action, day, ip, device, user, limits }: LimitRequest): Promise<LimitReply> => {
     const hash = (value: string) => fingerprint(`${secret}:${day}:${value}`);
     const network = await hash(networkOf(ip));
     const keys: Record<keyof Limits, string> = {
       total: `smartresume:${day}:total`,
       device: `smartresume:${day}:d:${device ? await hash(`device:${device}`) : network}`,
       network: `smartresume:${day}:n:${network}`,
+      user: `smartresume:${day}:u:${user ? await hash(`user:${user}`) : network}`,
     };
-    const all = SCOPES.map((scope) => keys[scope]);
-    const left = (used: number[]) => Math.max(0, Math.min(...SCOPES.map((scope, i) => limits[scope] - used[i]!)));
+    // A verified account counts by account instead of by (spoofable) device id.
+    const scopes: (keyof Limits)[] = [...STATIC_SCOPES, user ? 'user' : 'device'];
+    const all = scopes.map((scope) => keys[scope]);
+    const left = (used: number[]) => Math.max(0, Math.min(...scopes.map((scope, i) => limits[scope] - used[i]!)));
     const undo = () => run(all.map((key) => ['DECR', key]));
 
     if (action === 'peek') {
@@ -52,8 +55,8 @@ export function redisCounter({ url, token, secret }: RedisConfig) {
 
     // Count first, then check: two requests can't both take the last place.
     const results = await run(all.flatMap((key) => [['INCR', key], ['EXPIRE', key, KEEP_SECONDS]]));
-    const used = SCOPES.map((_, i) => Number(results[i * 2]));
-    const blockedBy = SCOPES.find((scope, i) => used[i]! > limits[scope]);
+    const used = scopes.map((_, i) => Number(results[i * 2]));
+    const blockedBy = scopes.find((scope, i) => used[i]! > limits[scope]);
     if (!blockedBy) return { ok: true, remaining: left(used) };
     await undo();
     return { ok: false, blockedBy, remaining: 0 };

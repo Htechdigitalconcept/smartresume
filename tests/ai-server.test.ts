@@ -37,7 +37,7 @@ describe('on Vercel', () => {
 
   beforeEach(() => {
     vi.stubEnv('GEMINI_API_KEY', 'secret-key');
-    for (const name of ['UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL', 'GEMINI_MODEL', 'AI_DEVICE_LIMIT', 'AI_NETWORK_LIMIT', 'AI_DAILY_LIMIT']) vi.stubEnv(name, '');
+    for (const name of ['UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL', 'GEMINI_MODEL', 'AI_DEVICE_LIMIT', 'AI_NETWORK_LIMIT', 'AI_DAILY_LIMIT', 'AI_USER_LIMIT', 'SUPABASE_URL', 'SUPABASE_ANON_KEY', 'VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', 'VITE_SUPABASE_PUBLISHABLE_KEY', 'AI_REQUIRE_ENTITLEMENT', 'TURNSTILE_SECRET_KEY']) vi.stubEnv(name, '');
     gemini.mockReset().mockImplementation(() => answer(REPLY));
     vi.stubGlobal('fetch', gemini);
   });
@@ -159,7 +159,7 @@ describe('on Cloudflare', () => {
 });
 
 describe('counting requests', () => {
-  const limits = { device: 2, network: 3, total: 5 };
+  const limits = { device: 2, network: 3, total: 5, user: 4 };
   const request = (over: Partial<LimitRequest> = {}): LimitRequest => ({ action: 'take', day: '2026-01-01', ip: '1.1.1.1', device: 'a', limits, ...over });
 
   /** Enough of Redis for the commands used. */
@@ -179,7 +179,7 @@ describe('counting requests', () => {
   it.each([
     ['in memory', () => memoryCounter()],
     ['in Redis', () => (fakeRedis(), redisCounter({ url: 'https://redis.example/', token: 't', secret: 's' }))],
-  ])('%s: applies all three limits, refunds, and starts afresh each day', async (_, create) => {
+  ])('%s: applies the device, network and total limits, refunds, and starts afresh each day', async (_, create) => {
     const count = create();
     expect(await count(request({ action: 'peek' }))).toEqual({ ok: true, remaining: 2 });
     expect(await count(request())).toEqual({ ok: true, remaining: 1 });
@@ -193,6 +193,20 @@ describe('counting requests', () => {
     expect((await count(request({ device: 'e', ip: '3.3.3.3' }))).ok).toBe(true);
     expect(await count(request({ device: 'f', ip: '4.4.4.4' }))).toMatchObject({ ok: false, blockedBy: 'total' });
     expect((await count(request({ day: '2026-01-02' }))).ok).toBe(true);
+  });
+
+  it.each([
+    ['in memory', () => memoryCounter()],
+    ['in Redis', () => (fakeRedis(), redisCounter({ url: 'https://redis.example/', token: 't', secret: 's' }))],
+  ])('%s: counts verified callers by account, whatever device they claim', async (_, create) => {
+    const count = create();
+    const asUser = (over: Partial<LimitRequest> = {}) => request({ user: 'user-1', limits: { ...limits, user: 2 }, ...over });
+    expect((await count(asUser())).ok).toBe(true);
+    // A fresh device id does not buy more allowance.
+    expect((await count(asUser({ device: 'other-device' }))).ok).toBe(true);
+    expect(await count(asUser({ device: 'third', ip: '9.9.9.9' }))).toMatchObject({ ok: false, blockedBy: 'user' });
+    // A different account still has its own allowance.
+    expect((await count(asUser({ user: 'user-2' }))).ok).toBe(true);
   });
 
   it('never lets simultaneous requests past a limit', async () => {
@@ -214,5 +228,76 @@ describe('counting requests', () => {
     expect(networkOf('2001:db8:0:1::5')).toBe(networkOf('2001:0db8:0000:0001:ffff::9'));
     expect(networkOf('2001:db8:0:1::5')).not.toBe(networkOf('2001:db8:0:2::5'));
     expect(networkOf('::ffff:1.2.3.4')).toBe('1.2.3.4');
+  });
+});
+
+describe('with sign-in protection on Vercel', () => {
+  const gemini = vi.fn<(url: string, init: RequestInit) => Response | Promise<Response>>();
+  const answer = (text: string) => Response.json({ candidates: [{ content: { parts: [{ text }] }, finishReason: 'STOP' }] });
+  let entitlementRows: unknown[] = [];
+
+  const load = async () => {
+    vi.resetModules();
+    return import('../api/ai');
+  };
+
+  beforeEach(() => {
+    entitlementRows = [];
+    vi.stubEnv('GEMINI_API_KEY', 'secret-key');
+    for (const name of ['UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL', 'GEMINI_MODEL', 'AI_DEVICE_LIMIT', 'AI_NETWORK_LIMIT', 'AI_DAILY_LIMIT', 'TURNSTILE_SECRET_KEY']) vi.stubEnv(name, '');
+    vi.stubEnv('SUPABASE_URL', 'https://db.example');
+    vi.stubEnv('SUPABASE_ANON_KEY', 'anon-key');
+    gemini.mockReset().mockImplementation(() => answer(REPLY));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const href = String(url);
+        if (href.includes('/auth/v1/user')) {
+          const auth = (init?.headers as Record<string, string> | undefined)?.Authorization ?? '';
+          return auth === 'Bearer good-token' ? Response.json({ id: 'user-1' }) : new Response('no', { status: 401 });
+        }
+        if (href.includes('/rest/v1/entitlements')) return Response.json(entitlementRows);
+        return gemini(url, init ?? {});
+      }),
+    );
+  });
+
+  const signedIn = { headers: { authorization: 'Bearer good-token' } };
+
+  it('refuses unsigned requests before they reach the model', async () => {
+    const { POST } = await load();
+    expect((await read(await POST(ask()))).status).toBe(401);
+    expect(gemini).not.toHaveBeenCalled();
+  });
+
+  it('answers verified requests and reports the per-account allowance', async () => {
+    const { GET, POST } = await load();
+    expect(await read(await GET(ask({ method: 'GET', ...signedIn })))).toMatchObject({ available: true, limit: 20, remaining: 20 });
+    expect((await read(await POST(ask(signedIn)))).status).toBe(200);
+    expect(gemini).toHaveBeenCalledOnce();
+  });
+
+  it('counts by account, so a new device id does not reset the allowance', async () => {
+    vi.stubEnv('AI_USER_LIMIT', '1');
+    const { POST } = await load();
+    expect((await read(await POST(ask(signedIn)))).status).toBe(200);
+    const second = await read(await POST(ask({ ...signedIn, headers: { authorization: 'Bearer good-token', 'x-device-id': 'someone-else' } })));
+    expect(second.status).toBe(429);
+    expect(String((second as { error?: unknown }).error)).toContain('for your account');
+  });
+
+  it('denies accounts without a premium entitlement once charging is switched on', async () => {
+    vi.stubEnv('AI_REQUIRE_ENTITLEMENT', '1');
+    const { POST } = await load();
+    expect((await read(await POST(ask(signedIn)))).status).toBe(403);
+    expect(gemini).not.toHaveBeenCalled();
+
+    entitlementRows = [{ plan: 'premium', status: 'active', current_period_end: null }];
+    expect((await read(await POST(ask(signedIn)))).status).toBe(200);
+  });
+
+  it('still allows signed-in accounts without an entitlement row while launching', async () => {
+    const { POST } = await load();
+    expect((await read(await POST(ask(signedIn)))).status).toBe(200);
   });
 });

@@ -8,6 +8,8 @@ export interface Limits {
   device: number;
   network: number;
   total: number;
+  /** per signed-in account, when the caller is verified (see server/auth.ts) */
+  user: number;
 }
 
 export interface LimitRequest {
@@ -16,6 +18,8 @@ export interface LimitRequest {
   day: string;
   ip: string;
   device: string;
+  /** Verified account id, when the request carried a valid sign-in token. */
+  user?: string;
   limits: Limits;
 }
 
@@ -74,15 +78,18 @@ export class AiLimiter {
     return salt;
   }
 
-  async count({ action, day, ip, device, limits }: LimitRequest): Promise<LimitReply> {
+  async count({ action, day, ip, device, user, limits }: LimitRequest): Promise<LimitReply> {
     const salt = await this.saltFor(day);
     const network = await fingerprint(`${salt}:${networkOf(ip)}`);
     const keys: Record<keyof Limits, string> = {
       device: `d:${device ? await fingerprint(`${salt}:${device}`) : network}`,
       network: `n:${network}`,
       total: 'total',
+      user: `u:${user ? await fingerprint(`${salt}:${user}`) : network}`,
     };
-    const scopes: (keyof Limits)[] = ['total', 'device', 'network'];
+    // A verified account is counted by account instead of by browser: device
+    // ids are chosen by the client, account ids are proven by the token.
+    const scopes: (keyof Limits)[] = ['total', 'network', user ? 'user' : 'device'];
     // No other awaits between this read and the write below, so two requests can't both
     // take the last place.
     const counts = await this.storage.get<number>(scopes.map((scope) => keys[scope]));

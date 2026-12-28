@@ -67,6 +67,10 @@ On Vercel, add these under **Settings → Environment Variables**, then redeploy
 | `GEMINI_API_KEY` | Required. A key from [Google AI Studio](https://aistudio.google.com/apikey) |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Strongly recommended. A [Redis database](https://vercel.com/marketplace/category/storage) that counts requests. The names `KV_REST_API_URL` and `KV_REST_API_TOKEN` work too |
 | `GEMINI_MODEL` | Optional. Default `gemini-3.5-flash-lite` |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Recommended. When set, built-in AI requires a sign-in and counts requests per account instead of per browser. The `VITE_` build-time names work too |
+| `SUPABASE_SERVICE_ROLE_KEY` | Required for install counting and the support inbox after the hardening migration (`20261234000000`) |
+| `AI_REQUIRE_ENTITLEMENT` | Set to `1` when charging starts: only accounts with an active premium row in `entitlements` may use built-in AI |
+| `TURNSTILE_SECRET_KEY` (server) + `VITE_TURNSTILE_SITE_KEY` (build) | Optional Cloudflare Turnstile bot check on built-in AI |
 
 **Without Redis the limits are only approximate.** Vercel runs several copies of the server and each counts only what it has seen, so set a spending limit with Google as well.
 
@@ -79,6 +83,7 @@ The daily limits can be changed on either host, as environment variables on Verc
 | `AI_DEVICE_LIMIT` | each browser | 10 | 15 |
 | `AI_NETWORK_LIMIT` | each internet address, which mobile users may share | 40 | 40 |
 | `AI_DAILY_LIMIT` | everyone together | 250 | 250 |
+| `AI_USER_LIMIT` | each signed-in account (when sign-in protection is on) | 20 | 20 |
 
 ## Put it online for free
 

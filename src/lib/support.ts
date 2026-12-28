@@ -37,9 +37,16 @@ export async function submitSupportMessage(input: NewSupportMessage): Promise<Su
   }
   if (!syncConfig) return { status: 'error', message: 'Messages are turned off on this site right now. Please use “Report a problem” instead.' };
   if (offline()) return { status: 'error', message: 'You’re offline — reconnect and try again in a moment.' };
+  // Sent through the rate-limited /api/support function (see server/functions.ts):
+  // browsers no longer write the support_messages table directly.
   try {
-    const { error } = await supabase().from('support_messages').insert({ name, email, message });
-    if (error) return { status: 'error', message: 'Couldn’t send your message. Please try again.' };
+    const response = await fetch(`${import.meta.env.BASE_URL}api/support`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name, email, message }),
+    });
+    if (response.status === 429) return { status: 'error', message: 'Too many messages sent recently. Please wait a bit and try again.' };
+    if (!response.ok) return { status: 'error', message: 'Couldn’t send your message. Please try again.' };
     return { status: 'ok' };
   } catch {
     return { status: 'error', message: 'Couldn’t send your message. Please try again.' };
