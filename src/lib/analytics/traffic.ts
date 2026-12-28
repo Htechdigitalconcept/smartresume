@@ -51,7 +51,7 @@ export const TRAFFIC_AREA_LABELS: Record<string, string> = {
   'job-match': 'Job Match',
   tracker: 'Applications tracker',
   'test-sprint': 'Test Sprint',
-  'paye-checker': 'PAYE checker',
+  'paye-checker': 'Nigeria PAYE',
   'interview-prep': 'Interview prep',
   'cover-letters': 'Cover letters',
   'resume-check': 'Resume check',

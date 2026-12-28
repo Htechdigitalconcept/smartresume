@@ -26,7 +26,7 @@ const NAV: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
   { to: '/letters', label: 'Cover letters', icon: Mail },
   { to: '/applications', label: 'Applications', icon: BriefcaseBusiness },
   { to: '/test-sprint', label: 'Test Sprint', icon: GraduationCap },
-  { to: '/paye', label: 'PAYE checker', icon: Calculator },
+  { to: '/paye', label: 'Nigeria PAYE', icon: Calculator },
   { to: '/guide', label: 'User guide', icon: Book },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
