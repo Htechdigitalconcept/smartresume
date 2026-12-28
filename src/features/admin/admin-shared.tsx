@@ -23,7 +23,7 @@ export function AdminStat({ label, value, hint, icon }: { label: string; value: 
 
 export function TrendCard({ title, days }: { title: string; days: AdminDayCount[] | undefined }) {
   return (
-    <Card className="p-5">
+    <Card className="min-w-0 p-4 sm:p-5">
       <h2 className="font-semibold">{title}</h2>
       {days ? (
         <DayCountChart days={days} label={title} />
@@ -41,7 +41,7 @@ export function DayCountChart({ days, label }: { days: AdminDayCount[]; label: s
   const max = Math.max(1, ...days.map((d) => d.count));
   return (
     <div className="mt-4">
-      <div className="flex h-28 items-end gap-1" role="img" aria-label={`${label}: per day for the last ${days.length} days`}>
+      <div className="flex h-24 items-end gap-0.5 sm:h-28 sm:gap-1" role="img" aria-label={`${label}: per day for the last ${days.length} days`}>
         {days.map((d) => (
           <div key={d.day} className="flex flex-1 flex-col items-center justify-end gap-1" title={`${dayLabel(d.day)}: ${d.count}`}>
             <span className="text-[10px] leading-none text-muted-foreground">{d.count > 0 ? d.count : ''}</span>
@@ -52,7 +52,7 @@ export function DayCountChart({ days, label }: { days: AdminDayCount[]; label: s
           </div>
         ))}
       </div>
-      <div className="mt-1 flex gap-1 text-[10px] text-muted-foreground">
+      <div className="mt-1 flex gap-0.5 text-[10px] text-muted-foreground sm:gap-1">
         {days.map((d, i) => (
           <span key={d.day} className="flex-1 text-center">
             {i === 0 || i === days.length - 1 ? dayLabel(d.day) : ''}
