@@ -47,9 +47,17 @@ async function device(name, viewport) {
   // Background probes (AI status, notices, reviews) can be aborted by a fast
   // navigation; Chromium logs those as resource errors, which are not app
   // failures. Real HTTP errors (404 etc.) and JS errors still count.
+  // Exception: anonymous traffic beacons — until the traffic migration runs
+  // on the test project they 404 by design (best-effort reporting), and the
+  // app stops sending after the first rejection.
   page.on(
     'console',
-    (m) => m.type() === 'error' && !/Failed to load resource: net::ERR_(ABORTED|FAILED)/.test(m.text()) && errors.push(`${name}: ${m.text()}`),
+    (m) => {
+      if (m.type() !== 'error') return;
+      if (/Failed to load resource: net::ERR_(ABORTED|FAILED)/.test(m.text())) return;
+      if ((m.location()?.url ?? '').includes('/rest/v1/rpc/record_visit')) return;
+      errors.push(`${name}: ${m.text()}`);
+    },
   );
   return page;
 }

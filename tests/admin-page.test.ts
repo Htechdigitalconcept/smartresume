@@ -78,7 +78,7 @@ import type * as NoticesModule from '@/lib/admin/notices';
 import type * as ReviewsModule from '@/lib/reviews';
 import type * as SupportModule from '@/lib/support';
 import type * as AuditModule from '@/lib/admin/audit';
-import { buildUsersCsv } from '@/lib/admin/stats';
+import { buildTrafficCsv, buildUsersCsv } from '@/lib/admin/stats';
 import type * as StatsModule from '@/lib/admin/stats';
 import type { AdminStats } from '@/lib/admin/stats';
 
@@ -101,6 +101,15 @@ const fixture: AdminStats = {
     { day: '2026-12-26', count: 12 },
   ],
   reviews: { total: 3, visible: 2, average: 4.5, prompted: 12, prompted_and_reviewed: 3 },
+  traffic: { visitors_today: 23, views_today: 91, visitors_7d: 64, views_7d: 402, visitors_30d: 456, views_30d: 7891 },
+  traffic_30d: [
+    { day: '2026-12-13', visitors: 4, views: 19 },
+    { day: '2026-12-26', visitors: 23, views: 91 },
+  ],
+  top_areas_30d: [
+    { area: 'editor', views: 321 },
+    { area: 'templates', views: 210 },
+  ],
 };
 
 const sampleReviews = [
@@ -157,6 +166,20 @@ describe('admin page', () => {
     expect(screen.getByText('System health')).toBeTruthy();
     expect(screen.getByText('Reviews table')).toBeTruthy();
     expect(screen.getByText(/4\.5/)).toBeTruthy();
+    // Traffic: totals, charts, top areas and the daily record.
+    expect(screen.getByText('App traffic')).toBeTruthy();
+    expect(screen.getByText('Visitors today')).toBeTruthy();
+    expect(screen.getByText('Page views (30d)')).toBeTruthy();
+    expect(screen.getByText('7,891')).toBeTruthy();
+    expect(screen.getByText('456')).toBeTruthy();
+    expect(screen.getByText('Visitors by day — last 30 days')).toBeTruthy();
+    expect(screen.getByText('Page views by day — last 30 days')).toBeTruthy();
+    expect(screen.getByText('Most visited areas — last 30 days')).toBeTruthy();
+    expect(screen.getByText('Editor')).toBeTruthy();
+    expect(screen.getByText('321 views')).toBeTruthy();
+    expect(screen.getByText('Daily record — last 14 days')).toBeTruthy();
+    expect(screen.getByText('Traffic recording (traffic)')).toBeTruthy();
+    expect(screen.getByText('Recording')).toBeTruthy();
     expect(screen.getByText(/3 of 12 prompted users have reviewed \(25%\)/)).toBeTruthy();
     // Phase 2: per-user activity, support inbox, audit log, extra health rows.
     expect(screen.getByText('12/3/1')).toBeTruthy();
@@ -170,6 +193,20 @@ describe('admin page', () => {
     setSupportDone.mockResolvedValue({ status: 'ok' });
     fireEvent.click(screen.getByRole('button', { name: 'Mark message done' }));
     expect(setSupportDone).toHaveBeenCalledWith('s1', true);
+  });
+
+  it('shows a migration hint instead of traffic numbers until the traffic migration runs', async () => {
+    const withoutTraffic: AdminStats = { ...fixture, traffic: undefined, traffic_30d: undefined, top_areas_30d: undefined };
+    fetchAdminStats.mockResolvedValue({ status: 'ok', stats: withoutTraffic });
+    fetchAdminUsers.mockResolvedValue({ status: 'ok', users: sampleUsers });
+    fetchAdminReviews.mockResolvedValue({ status: 'ok', reviews: sampleReviews });
+    fetchSupportMessages.mockResolvedValue({ status: 'ok', messages: sampleSupport });
+    fetchAuditEntries.mockResolvedValue({ status: 'ok', entries: sampleAudit });
+    fetchAdminNotices.mockResolvedValue({ status: 'ok', notices: [] });
+    render(createElement(AdminPage));
+    expect(await screen.findByText(/start recording traffic/)).toBeTruthy();
+    expect(screen.getByText('Traffic recording (traffic)')).toBeTruthy();
+    expect(screen.queryByText('Visitors today')).toBeNull();
   });
 
   it('filters the user list by search, provider and activity', async () => {
@@ -230,6 +267,20 @@ describe('admin page access denial', () => {
     render(createElement(AdminPage));
     expect(await screen.findByText('No access found.')).toBeTruthy();
     expect(screen.queryByText(/secret_table/)).toBeNull();
+  });
+});
+
+describe('buildTrafficCsv', () => {
+  it('writes one row per day with the fixed header', () => {
+    const csv = buildTrafficCsv([
+      { day: '2026-12-25', visitors: 9, views: 41 },
+      { day: '2026-12-26', visitors: 23, views: 91 },
+    ]);
+    expect(csv).toBe(['day,visitors,views', '2026-12-25,9,41', '2026-12-26,23,91'].join('\n'));
+  });
+
+  it('is just the header when there are no days', () => {
+    expect(buildTrafficCsv([])).toBe('day,visitors,views');
   });
 });
 

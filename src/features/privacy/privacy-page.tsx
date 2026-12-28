@@ -68,7 +68,9 @@ export function PrivacyPage() {
           SmartResume sets no tracking cookies, runs no advertising and includes no third-party trackers — in the app or in
           the Job Saver extension. The one exception: when this deployment has cloud sync switched on, it counts installs
           anonymously so the site owner knows roughly how many people use it. A random ID is stored in this browser on your
-          device and reported to the deployment's database with the dates first and last seen (at most daily). The ID
+          device and reported to the deployment's database with the dates first and last seen (at most daily). The same ID
+          also counts anonymous daily traffic: which area of the app was opened (for example templates or the editor — never
+          the exact page address) and how many page views that was, so the owner can see rough usage trends. The ID
           carries no name, email or CV content, and it is linked to your sync account only when you sign in. Clearing this
           site's data removes the ID.
         </p>
