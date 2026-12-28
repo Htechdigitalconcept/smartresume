@@ -18,7 +18,8 @@ const configSchema = z.object({
 export const aiSettingsSchema = z.object({
   provider: z.enum(['none', ...PROVIDER_IDS]).default('none'),
   configs: z.partialRecord(z.enum(PROVIDER_IDS), configSchema).default({}),
-  rememberKeys: z.boolean().default(true),
+  // Opt-in: a key stays only for this tab session until the user asks to remember it.
+  rememberKeys: z.boolean().default(false),
 });
 export type AiSettings = z.infer<typeof aiSettingsSchema>;
 

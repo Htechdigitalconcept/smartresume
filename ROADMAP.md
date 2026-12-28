@@ -9,11 +9,11 @@ SmartResume is already closer to the paid incumbents than most free tools — wi
 
 | Capability | SmartResume today | Typical competitor free tier |
 | --- | --- | --- |
-| Resume builder + templates | 20 ATS-safe templates, editor, live preview | Fewer free templates; premium locked |
+| Resume builder + templates | 100 ATS-safe templates (12 free starters, 88 Premium), editor, live preview | Premium library; paid plans |
 | PDF / DOCX / TXT export | **Free, unlimited, no watermark** | Often TXT-only on free; PDF/DOCX paid |
 | ATS check + job-match score | Check page + semantic match with score ring | Headline feature, often metered (5 scans/mo etc.) |
 | Spelling & proofreading | Rules-based, works offline, optional AI | Rarely included |
-| Examples | 43 full-section role CVs + indexable per-role pages | Sample templates, usually gated |
+| Examples | 50 full-section role CVs + indexable per-role pages | Sample templates, usually gated |
 | Job tracker | List with stages, dates, follow-ups, saved-version snapshots | Kanban + contacts + analytics (gap ↓) |
 | Browser extension | Job Saver: save any posting to the tracker | Save + **autofill applications** (gap ↓) |
 | Cover letters | Builder + AI generation | Common, usually paid AI |
@@ -40,7 +40,7 @@ SmartResume is already closer to the paid incumbents than most free tools — wi
    Unblocks the extension roadmap below and switches the in-app button to one-click install. Effort: S (submission) → then a one-line config flip from us.
 
 1. **Bullet library by role** — S — ✅ shipped (PR #36)
-   Turn the 43 examples' bullets (172 proven action+number+outcome lines) plus the Bullet Bank into a browsable, copy-and-edit library, grouped by role/skill. Kickresume sells exactly this as a phrase library; our copy is already written and tested. Also strengthens the role pages with a "bullet examples" block.
+   Turn the 50 examples' bullets (228 experience lines) plus the Bullet Bank into a browsable, copy-and-edit library, grouped by role/skill. Kickresume sells exactly this as a phrase library; our copy is already written and tested. Also strengthens the role pages with a "bullet examples" block.
 
 2. **Tracker upgrade: Kanban board, contacts, follow-up templates** — M
    Drag-and-drop stage board (Saved → Applied → Interview → Offer) alongside the list view; a contacts store linked to jobs (recruiter/hiring manager, follow-up date); one-tap follow-up and thank-you email templates (Teal/Huntr pattern). This is the daily-habit feature competitors use for retention.
@@ -79,6 +79,15 @@ SmartResume is already closer to the paid incumbents than most free tools — wi
 12. **Sustainability: optional Pro + institutional licensing** — M–L (business decision first)
     Core stays free forever (plainly stated). Revenue candidates only where competitors already charge happily: extra AI credits beyond the built-in tier, priority cloud sync, photo/portfolio templates — and licensing for university career centres and NYSC-related programmes, a buyer profile the global tools ignore.
 
+    **Premium pack candidates, ranked by why people would pay** (core building/checking/tracking/PDF stays free):
+    1. **More AI credits + one-click tailoring** of CV and cover letter together — saves time on every application.
+    2. **AI mock interviews with scored feedback** — builds on the existing interview page (see items 6 and 21).
+    3. **LinkedIn profile optimizer** — reuses the job-match engine and LinkedIn import.
+    4. **Online portfolio page with view tracking** — shows whether recruiters opened it; extends today's share links (item 11).
+    5. **Browser-extension autofill, user presses submit** — cuts repetitive form filling (see item 10); assist, never submit blindly.
+    6. **Human CV review by the agency** — service income software can't copy.
+    7. **Coach / career-centre dashboard** — one sale covers many users; pairs with institutional licensing above.
+
 13. **UI languages (Hausa / Igbo / Yoruba)** — L
     Core flows first (dashboard, editor chrome, tracker). Content (templates/examples) stays English-first, matching how Nigerian CVs are written.
 
@@ -87,7 +96,7 @@ SmartResume is already closer to the paid incumbents than most free tools — wi
 
 ## Principles (non-negotiable, and our marketing)
 
-- **Free core, forever:** builder, templates, PDF/DOCX/TXT export, tracker — no watermarks, no "3 downloads then pay", no trial traps that auto-renew.
+- **Free core, forever:** builder, the 12 starter templates, PDF and text export, tracker — no watermarks, no "3 downloads then pay", no trial traps that auto-renew. (Word downloads and the hosted AI are Premium; Premium is currently free with a sign-in while it launches.)
 - **Private by default:** data lives on the device; accounts/sync are optional; AI is bring-your-own-key or clearly metered built-in.
 - **Every AI feature has an offline/rues-based path** so the app never dead-ends without a key or connection.
 - **Assist, don't fabricate:** examples and AI output are illustrations to rewrite — never invented credentials, scores, or auto-submitted applications.

@@ -40,9 +40,35 @@ export function PrivacyPage() {
       <Section title="AI features (only when you use them)">
         <p>
           Some features (tailoring, proofreading, interview prep) can use an AI provider you configure yourself, with your own
-          API key stored only in this browser. When you press an AI button, the text needed for that request is sent to that
-          provider (for example Google Gemini), which processes it under its own terms. If you never configure a provider,
-          nothing is sent anywhere.
+          API key stored only in this browser — kept only until the tab closes unless you explicitly choose “Remember the key
+          on this device” in Settings. When you press an AI button, the text needed for that request is sent to that
+          provider (for example Google Gemini), which processes it under its own terms.
+        </p>
+        <p>
+          The site may also offer a <strong>built-in AI</strong> run by the site itself. It needs a free sign-in (it is a
+          Premium perk while Premium launches), the app names the company that processes your text before anything is sent,
+          and the site's server keeps only request counts per account — never your text. If you never use AI, the built-in
+          rule-based assistant still works and nothing is sent anywhere.
+        </p>
+      </Section>
+
+      <Section title="Job links you paste">
+        <p>
+          When you paste a job posting link, the site's server fetches that page for you and returns the readable text, so
+          the page itself is read by the hosting provider — it sees the link address, but not your device or your documents.
+          Fetching is rate-limited and blocks private network addresses. The extracted text stays in your browser unless
+          you then choose to send it to an AI feature above.
+        </p>
+      </Section>
+
+      <Section title="Support messages, reviews and welcome email">
+        <p>
+          A message sent through the <strong>support form</strong> in Settings is stored in the site's database so the owner
+          can read it and reply to your email address; only the owner can see these messages. A <strong>review</strong> you
+          submit when signed in is shown publicly on the homepage with the name and rating you gave it — don't put private
+          details in it. When email sending is configured, new accounts receive a <strong>welcome email</strong> at the
+          address they signed up with, sent through the site's mail server; your address is never sold or used for
+          advertising.
         </p>
       </Section>
 

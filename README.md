@@ -4,7 +4,7 @@ A resume and cover letter builder that runs in the browser. It is free to host, 
 
 ## What it does
 
-- **Editor** with a live preview that matches the PDF, 14 templates, drag to reorder, undo and version history. Works on phones.
+- **Editor** with a live preview that matches the PDF, 100 templates (12 free starters; the rest Premium), drag to reorder, undo and version history. Works on phones.
 - **Import** an existing CV from PDF, Word (.docx), plain text, or a photo or scan, which is read on your device.
 - **Download** as PDF, Word or plain text.
 - **Resume check**: a score with reasons, grammar and spelling (British or American), and a test that reads the PDF back as text to show what screening software will find.
@@ -157,7 +157,12 @@ Counts and the user list are owner-only; nobody's document content is ever shown
 
 ## Privacy
 
-Documents are stored in the browser (IndexedDB). There are no analytics or ads, and the built site blocks third-party scripts. Data leaves the device only if you switch on AI help or sync. With AI, the text needed for each suggestion goes to the service named on screen, without your name and contact details. The built-in AI's server keeps no text, only request counts under scrambled identifiers. Clearing browser data removes local documents, so keep a backup file.
+Documents are stored in the browser (IndexedDB). There are no ads and no third-party trackers. When a deployment has a backend, it keeps anonymous counts so the owner can see rough usage: installs (a random ID in this browser, first/last seen at most daily) and daily traffic (visitors per day and page views per app area, against the same ID — never exact pages or content). Those counts answer through rate-limited server functions, not direct table access.
+Data leaves the device when you use these features:
+- **AI help** — the text needed for each suggestion goes to the provider named on screen (your own key, or the site's built-in AI, which needs a sign-in and is counted per account; the server keeps no text). Your name and contact details are left out.
+- **Job-link fetching** — pasting a job link sends the address to the site's server function, which fetches the page (so the hosting provider sees the address and the server's address, never yours) and returns the readable text.
+- **Support messages, reviews and welcome email** — a support message is stored in the database for the owner to read and reply to; a review you submit is shown publicly with the name and rating you gave it; new accounts may receive a welcome email sent through the configured mail server.
+Clearing browser data removes local documents, so keep a backup file.
 
 ## Limits
 
