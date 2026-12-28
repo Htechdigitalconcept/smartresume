@@ -1,6 +1,6 @@
 import { TriangleAlert } from 'lucide-react';
-import type { ComponentType } from 'react';
-import { createBrowserRouter, isRouteErrorResponse, Link, Outlet, ScrollRestoration, useRouteError } from 'react-router';
+import { useEffect, type ComponentType } from 'react';
+import { createBrowserRouter, isRouteErrorResponse, Link, Outlet, ScrollRestoration, useLocation, useRouteError } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { Toaster } from 'sonner';
 import { AppShell } from '@/components/layout/app-shell';
@@ -9,6 +9,7 @@ import { EmptyState, Spinner } from '@/components/ui/card';
 import { DialogProvider } from '@/components/ui/confirm';
 import { DashboardPage, HomePage } from '@/features/dashboard/dashboard-page';
 import { ReviewPromptHost } from '@/features/reviews/review-prompt';
+import { trackVisit } from '@/lib/analytics/traffic';
 
 /** Loads a page on demand to keep the first load small on slow connections. */
 const lazyPage =
@@ -58,11 +59,21 @@ function NotFound() {
   );
 }
 
+/** Counts one anonymous page view per route change (see lib/analytics/traffic). */
+function TrafficRecorder() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    trackVisit(pathname);
+  }, [pathname]);
+  return null;
+}
+
 function Root() {
   return (
     <>
       <Outlet />
       <ScrollRestoration />
+      <TrafficRecorder />
     </>
   );
 }

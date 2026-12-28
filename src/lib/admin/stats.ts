@@ -13,6 +13,29 @@ export interface AdminReferrerCount {
   installs: number;
 }
 
+/** One day of recorded app traffic. */
+export interface AdminTrafficDay {
+  day: string;
+  visitors: number;
+  views: number;
+}
+
+/** Page views per app area over the last 30 days. */
+export interface AdminAreaCount {
+  area: string;
+  views: number;
+}
+
+/** Traffic totals. Null/absent until the traffic migration runs. */
+export interface AdminTrafficStats {
+  visitors_today: number;
+  views_today: number;
+  visitors_7d: number;
+  views_7d: number;
+  visitors_30d: number;
+  views_30d: number;
+}
+
 /** Review totals + post-download prompt funnel. Absent until the trends migration runs. */
 export interface AdminReviewStats {
   total: number;
@@ -49,6 +72,18 @@ export interface AdminStats {
   installs_14d?: AdminDayCount[];
   documents_updated_14d?: AdminDayCount[];
   reviews?: AdminReviewStats;
+  /** Recorded app traffic; null/absent until the traffic migration runs. */
+  traffic?: AdminTrafficStats | null;
+  traffic_30d?: AdminTrafficDay[] | null;
+  top_areas_30d?: AdminAreaCount[] | null;
+}
+
+/** The 30-day traffic record as CSV (day, visitors, page views). */
+export function buildTrafficCsv(days: AdminTrafficDay[]): string {
+  return [
+    'day,visitors,views',
+    ...days.map((d) => `${d.day},${d.visitors},${d.views}`),
+  ].join('\n');
 }
 
 /** The owner-console user list as CSV (identity + counts-only activity). */
