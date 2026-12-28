@@ -66,7 +66,7 @@ export function HealthCard({
     },
   ];
   return (
-    <Card className="p-5">
+    <Card className="min-w-0 p-4 sm:p-5">
       <h2 className="font-semibold">System health</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         Green means that piece answered just now. Red links to the migration that fixes it.

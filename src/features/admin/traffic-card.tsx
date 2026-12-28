@@ -41,7 +41,7 @@ export function TrafficCard({ stats }: { stats: AdminStats }) {
     : [];
 
   return (
-    <Card className="mt-6 p-5">
+    <Card className="mt-6 p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 font-semibold">
           <Activity className="h-4 w-4 text-muted-foreground" /> App traffic
@@ -74,18 +74,18 @@ export function TrafficCard({ stats }: { stats: AdminStats }) {
           </div>
 
           <div className="mt-6 grid gap-6 md:grid-cols-2">
-            <div>
+            <div className="min-w-0">
               <h3 className="text-sm font-medium">Visitors by day — last 30 days</h3>
               <DayCountChart days={days.map((d) => ({ day: d.day, count: d.visitors }))} label="Visitors per day" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="text-sm font-medium">Page views by day — last 30 days</h3>
               <DayCountChart days={days.map((d) => ({ day: d.day, count: d.views }))} label="Page views per day" />
             </div>
           </div>
 
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
-            <div>
+            <div className="min-w-0">
               <h3 className="text-sm font-medium">Most visited areas — last 30 days</h3>
               {topAreas.length === 0 ? (
                 <p className="mt-2 text-sm text-muted-foreground">No traffic recorded yet.</p>
@@ -94,8 +94,8 @@ export function TrafficCard({ stats }: { stats: AdminStats }) {
                   {topAreas.map((a) => (
                     <li key={a.area}>
                       <div className="flex items-center justify-between gap-3">
-                        <span>{TRAFFIC_AREA_LABELS[a.area] ?? a.area}</span>
-                        <span className="text-muted-foreground">
+                        <span className="min-w-0 truncate">{TRAFFIC_AREA_LABELS[a.area] ?? a.area}</span>
+                        <span className="shrink-0 text-muted-foreground">
                           {a.views.toLocaleString()} view{a.views === 1 ? '' : 's'}
                         </span>
                       </div>
@@ -107,29 +107,42 @@ export function TrafficCard({ stats }: { stats: AdminStats }) {
                 </ul>
               )}
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="text-sm font-medium">Daily record — last 14 days</h3>
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
-                      <th className="py-1.5 pr-3 font-medium">Date</th>
-                      <th className="py-1.5 pr-3 font-medium">Visitors</th>
-                      <th className="py-1.5 pr-3 font-medium">Views</th>
-                      <th className="py-1.5 pr-3 font-medium">New installs</th>
-                      <th className="py-1.5 font-medium">New accounts</th>
+                      <th className="py-1.5 pr-2 font-medium sm:pr-3">Date</th>
+                      <th className="py-1.5 pr-2 font-medium sm:pr-3">Visitors</th>
+                      <th className="py-1.5 pr-2 font-medium sm:pr-3">Views</th>
+                      <th className="hidden py-1.5 pr-3 font-medium sm:table-cell">New installs</th>
+                      <th className="hidden py-1.5 font-medium sm:table-cell">New accounts</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {recordRows.map((d) => (
-                      <tr key={d.day} className="border-b border-muted last:border-0">
-                        <td className="py-1.5 pr-3 whitespace-nowrap">{dayLabel(d.day)}</td>
-                        <td className="py-1.5 pr-3 tabular-nums">{d.visitors}</td>
-                        <td className="py-1.5 pr-3 tabular-nums">{d.views}</td>
-                        <td className="py-1.5 pr-3 tabular-nums">{installsByDay.get(d.day) ?? '—'}</td>
-                        <td className="py-1.5 tabular-nums">{signupsByDay.get(d.day) ?? '—'}</td>
-                      </tr>
-                    ))}
+                    {recordRows.map((d) => {
+                      const installs = installsByDay.get(d.day) ?? 0;
+                      const signups = signupsByDay.get(d.day) ?? 0;
+                      return (
+                        <tr key={d.day} className="border-b border-muted last:border-0">
+                          <td className="py-1.5 pr-2 whitespace-nowrap sm:pr-3">
+                            {dayLabel(d.day)}
+                            {(installs > 0 || signups > 0) && (
+                              <span className="block text-[11px] font-normal text-muted-foreground sm:hidden">
+                                {installs > 0 && `+${installs} install${installs === 1 ? '' : 's'}`}
+                                {installs > 0 && signups > 0 && ' · '}
+                                {signups > 0 && `+${signups} account${signups === 1 ? '' : 's'}`}
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-1.5 pr-2 tabular-nums sm:pr-3">{d.visitors}</td>
+                          <td className="py-1.5 pr-2 tabular-nums sm:pr-3">{d.views}</td>
+                          <td className="hidden py-1.5 pr-3 tabular-nums sm:table-cell">{installsByDay.get(d.day) ?? '—'}</td>
+                          <td className="hidden py-1.5 tabular-nums sm:table-cell">{signupsByDay.get(d.day) ?? '—'}</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

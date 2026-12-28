@@ -125,14 +125,14 @@ export function AdminPage() {
   // title, no account details, no hints about what lives here or how in.
   if (!email || result === null || result.status !== 'ok') {
     return (
-      <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
+      <div className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-6 sm:py-6">
         <NoAccessFound />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
+    <div className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-6 sm:py-6">
       <PageHeader
         title="Noaccess"
         description="Owner console: app traffic, activity counts, your users, and notices shown inside the app. Nobody's documents are ever shown here."
@@ -140,7 +140,7 @@ export function AdminPage() {
       />
       <>
           <div className="mb-4 flex items-center justify-between gap-3">
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
               <Clock className="h-3.5 w-3.5" />
               Updated {new Date(result.stats.generated_at).toLocaleString()}
             </p>
@@ -149,7 +149,7 @@ export function AdminPage() {
             </Button>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <AdminStat label="Accounts" value={result.stats.accounts.total} hint={`+${result.stats.accounts.new_30d} in 30 days`} icon={<Users className="h-4 w-4" />} />
             <AdminStat label="Installs" value={result.stats.installs.total} hint={`${result.stats.installs.accounts} signed-in accounts`} icon={<BarChart3 className="h-4 w-4" />} />
             <AdminStat label="Active installs (30d)" value={result.stats.installs.active_30d} hint={`+${result.stats.installs.new_30d} new in 30 days`} icon={<TrendingUp className="h-4 w-4" />} />
@@ -169,7 +169,7 @@ export function AdminPage() {
           <TrafficCard stats={result.stats} />
 
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
-            <Card className="p-5">
+            <Card className="min-w-0 p-4 sm:p-5">
               <h2 className="font-semibold">Where installs come from</h2>
               {result.stats.top_referrers.length === 0 ? (
                 <p className="mt-2 text-sm text-muted-foreground">No referral links seen yet. Share links like ?ref=yourname to track a source.</p>
@@ -206,12 +206,12 @@ export function AdminPage() {
             />
           </div>
 
-          <Card className="mt-6 p-5">
+          <Card className="mt-6 p-4 sm:p-5">
             <h2 className="font-semibold">Users</h2>
             <UsersList result={usersResult} nowIso={result.stats.generated_at} />
           </Card>
 
-          <Card className="mt-6 p-5">
+          <Card className="mt-6 p-4 sm:p-5">
             <h2 className="flex items-center gap-2 font-semibold">
               <Inbox className="h-4 w-4 text-muted-foreground" /> Support inbox
             </h2>
@@ -221,7 +221,7 @@ export function AdminPage() {
             <SupportPanel messages={supportState?.messages ?? null} error={supportState?.error ?? null} onChanged={() => void reloadSupport()} />
           </Card>
 
-          <Card className="mt-6 p-5">
+          <Card className="mt-6 p-4 sm:p-5">
             <h2 className="flex items-center gap-2 font-semibold">
               <Megaphone className="h-4 w-4 text-muted-foreground" /> Notices shown in the app
             </h2>
@@ -232,7 +232,7 @@ export function AdminPage() {
             <NoticesPanel generatedAt={result.stats.generated_at} notices={noticesState?.notices ?? null} error={noticesState?.error ?? null} onChanged={() => void reloadNotices()} />
           </Card>
 
-          <Card className="mt-6 p-5">
+          <Card className="mt-6 p-4 sm:p-5">
             <h2 className="flex items-center gap-2 font-semibold">
               <Star className="h-4 w-4 text-muted-foreground" /> Homepage reviews
             </h2>
@@ -242,7 +242,7 @@ export function AdminPage() {
             <ReviewsPanel reviews={reviewsState?.reviews ?? null} error={reviewsState?.error ?? null} promptStats={result.stats.reviews} onChanged={() => void reloadReviews()} />
           </Card>
 
-          <Card className="mt-6 p-5">
+          <Card className="mt-6 p-4 sm:p-5">
             <h2 className="flex items-center gap-2 font-semibold">
               <History className="h-4 w-4 text-muted-foreground" /> Owner activity
             </h2>
