@@ -52,7 +52,10 @@ export function BuiltinOffer({ onEnabled, fallback }: { onEnabled?: () => void; 
       }
     >
       The text needed for each suggestion (never your name or contact details) is sent to {SERVICES[status.service].name}.{' '}
-      {SERVICES[status.service].privacy} You get {status.limit} requests a day.
+      {SERVICES[status.service].privacy}{' '}
+      {status.credits !== undefined
+        ? `Premium includes ${status.limit} AI credits a month — ${status.credits} left this month.`
+        : `You get ${status.limit} requests a day.`}
     </Callout>
   );
 }

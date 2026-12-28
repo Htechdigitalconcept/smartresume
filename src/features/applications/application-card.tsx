@@ -11,12 +11,13 @@ import {
   Package,
   Target,
   Trash2,
+  Wand2,
 } from 'lucide-react';
 import { memo, useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Badge, Callout, Card, CardBody } from '@/components/ui/card';
+import { Badge, Callout, Card, CardBody, PremiumBadge } from '@/components/ui/card';
 import { useConfirm } from '@/components/ui/confirm';
 import { Field, Input, Select } from '@/components/ui/form';
 import { useStored } from '@/hooks/use-stored';
@@ -41,6 +42,7 @@ import { cn, errorMessage, safeWebUrl } from '@/lib/utils';
 import { download, resumeExport } from '../export/export-menu';
 import { downloadApplyKit } from './apply-kit';
 import { MessageDialog } from './message-dialog';
+import { TailorBothDialog } from './tailor-both-dialog';
 import { TONES, SavedInput, SavedTextarea, type Library } from './tracker-shared';
 export const Application = memo(function Application({
   job,
@@ -62,6 +64,7 @@ export const Application = memo(function Application({
 }) {
   const [open, setOpen] = useState(startOpen);
   const [messaging, setMessaging] = useState(false);
+  const [tailoring, setTailoring] = useState(false);
   const [kitBusy, setKitBusy] = useState(false);
   const confirm = useConfirm();
   const deletionNote = useDeletionNote();
@@ -127,6 +130,15 @@ export const Application = memo(function Application({
           <Button
             size="sm"
             variant="ghost"
+            disabled={!library.resumes.length}
+            title={library.resumes.length ? 'Reword your CV and draft the cover letter for this job in one go' : 'Add a resume first'}
+            onClick={() => setTailoring(true)}
+          >
+            <Wand2 /> Tailor both <PremiumBadge />
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
             loading={kitBusy}
             disabled={!resume}
             title={resume ? 'CV + cover letter + checklist as one ZIP' : 'Choose the resume to send first (in Details)'}
@@ -166,6 +178,8 @@ export const Application = memo(function Application({
             </Button>
           )}
         </div>
+
+        {tailoring && <TailorBothDialog job={job} resumes={library.resumes} onClose={() => setTailoring(false)} />}
 
         {messaging && (
           <MessageDialog

@@ -95,7 +95,7 @@ const FAQS: { question: string; answer: string }[] = [
   {
     question: 'Why not just use ChatGPT or another AI?',
     answer:
-      'Use AI to draft — then make it hireable here. Chatbots write text, but they can’t guarantee hiring software can read your file: SmartResume exports parser-safe PDFs and shows you exactly what Workday, Greenhouse and Lever extract before you send. It also carries the whole hunt — one master CV, a tailored copy per advert (suggesting only skills your CV actually proves, never invented ones), application tracking with follow-ups, and interview prep. And it’s private: local-first, works offline, no account needed to start, with watermark-free downloads. Core building and checking are free; an optional Premium plan adds the full template library, Word downloads, hosted AI help and career papers — plainly priced, no surprise trials.',
+      'Use AI to draft — then make it hireable here. Chatbots write text, but they can’t guarantee hiring software can read your file: SmartResume exports parser-safe PDFs and shows you exactly what Workday, Greenhouse and Lever extract before you send. It also carries the whole hunt — one master CV, a tailored copy per advert (suggesting only skills your CV actually proves, never invented ones), application tracking with follow-ups, and interview prep. And it’s private: local-first, works offline, no account needed to start, with watermark-free downloads. Core building and checking are free; an optional Premium plan adds the full template library, Word downloads, hosted AI help on monthly credits and career papers — plainly priced, no surprise trials.',
   },
   {
     question: 'Is it free to start?',

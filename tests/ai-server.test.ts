@@ -1,6 +1,7 @@
 /** The built-in AI's endpoint on both hosts, with the model and the databases replaced by stand-ins. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { redisCounter } from '../server/redis-limiter';
+import { handleAi } from '../server/handler';
 import { DEFAULT_MODEL as CLOUDFLARE_MODEL, handle, type Env } from '../worker/index';
 import { AiLimiter, memoryCounter, networkOf, type LimiterStorage, type LimitRequest } from '../worker/limiter';
 
@@ -244,7 +245,7 @@ describe('with sign-in protection on Vercel', () => {
   beforeEach(() => {
     entitlementRows = [];
     vi.stubEnv('GEMINI_API_KEY', 'secret-key');
-    for (const name of ['UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL', 'GEMINI_MODEL', 'AI_DEVICE_LIMIT', 'AI_NETWORK_LIMIT', 'AI_DAILY_LIMIT', 'TURNSTILE_SECRET_KEY']) vi.stubEnv(name, '');
+    for (const name of ['UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL', 'GEMINI_MODEL', 'AI_DEVICE_LIMIT', 'AI_NETWORK_LIMIT', 'AI_DAILY_LIMIT', 'AI_PREMIUM_CREDITS', 'AI_PRO_CREDITS', 'SUPABASE_SERVICE_ROLE_KEY', 'TURNSTILE_SECRET_KEY']) vi.stubEnv(name, '');
     vi.stubEnv('SUPABASE_URL', 'https://db.example');
     vi.stubEnv('SUPABASE_ANON_KEY', 'anon-key');
     gemini.mockReset().mockImplementation(() => answer(REPLY));
@@ -257,6 +258,14 @@ describe('with sign-in protection on Vercel', () => {
           return auth === 'Bearer good-token' ? Response.json({ id: 'user-1' }) : new Response('no', { status: 401 });
         }
         if (href.includes('/rest/v1/entitlements')) return Response.json(entitlementRows);
+        if (href.includes('/rpc/spend_ai_credit')) {
+          const row = entitlementRows[0] as { ai_credits?: number } | undefined;
+          if (row && typeof row.ai_credits === 'number') {
+            row.ai_credits = Math.max(0, row.ai_credits - 1);
+            return Response.json(row.ai_credits);
+          }
+          return Response.json(499);
+        }
         return gemini(url, init ?? {});
       }),
     );
@@ -270,20 +279,29 @@ describe('with sign-in protection on Vercel', () => {
     expect(gemini).not.toHaveBeenCalled();
   });
 
-  it('answers verified requests and reports the per-account allowance', async () => {
+  it('answers verified requests and reports the launch premium credit pool', async () => {
     const { GET, POST } = await load();
-    expect(await read(await GET(ask({ method: 'GET', ...signedIn })))).toMatchObject({ available: true, limit: 20, remaining: 20 });
-    expect((await read(await POST(ask(signedIn)))).status).toBe(200);
+    expect(await read(await GET(ask({ method: 'GET', ...signedIn })))).toMatchObject({
+      available: true,
+      limit: 500,
+      remaining: 500,
+      plan: 'premium',
+      credits: 500,
+    });
+    const posted = await read(await POST(ask(signedIn)));
+    expect(posted.status).toBe(200);
+    expect(posted).toMatchObject({ credits: 499, plan: 'premium' });
     expect(gemini).toHaveBeenCalledOnce();
   });
 
-  it('counts by account, so a new device id does not reset the allowance', async () => {
-    vi.stubEnv('AI_USER_LIMIT', '1');
+  it('spends one credit per answer, whatever device id the caller claims', async () => {
+    entitlementRows = [{ plan: 'premium', status: 'active', current_period_end: null, ai_credits: 1, ai_credits_reset_at: '2030-01-01T00:00:00.000Z' }];
     const { POST } = await load();
     expect((await read(await POST(ask(signedIn)))).status).toBe(200);
     const second = await read(await POST(ask({ ...signedIn, headers: { authorization: 'Bearer good-token', 'x-device-id': 'someone-else' } })));
     expect(second.status).toBe(429);
-    expect(String((second as { error?: unknown }).error)).toContain('for your account');
+    expect(String((second as { error?: unknown }).error)).toContain('out of built-in AI credits');
+    expect(gemini).toHaveBeenCalledOnce();
   });
 
   it('denies accounts without a premium entitlement once charging is switched on', async () => {
@@ -299,5 +317,73 @@ describe('with sign-in protection on Vercel', () => {
   it('still allows signed-in accounts without an entitlement row while launching', async () => {
     const { POST } = await load();
     expect((await read(await POST(ask(signedIn)))).status).toBe(200);
+  });
+});
+
+describe('credit spending in the shared handler', () => {
+  const reply = (text: string, cutOff = false) => ({ text, cutOff });
+
+  function fakeService(generate: (kind: string) => Promise<{ text: string; cutOff: boolean }>) {
+    const actions: string[] = [];
+    return {
+      actions,
+      service: {
+        id: 'gemini' as const,
+        limits: { device: 10, network: 40, total: 250, user: 20 },
+        count: async (request: LimitRequest) => {
+          actions.push(request.action);
+          return { ok: true, remaining: 9 };
+        },
+        generate: (kind: string) => generate(kind),
+      },
+    };
+  }
+
+  function premiumGuard(credits: number, spend: (plan: string) => Promise<number>) {
+    return {
+      verifyUser: async () => 'user-1',
+      tierOf: async () => ({ plan: 'premium' as const, allowance: 500, credits, resetsAt: '2030-01-01T00:00:00.000Z' }),
+      spendCredit: async (_request: Request, _userId: string, plan: string) => spend(plan),
+    };
+  }
+
+  const post = () =>
+    new Request(`${SITE}/api/ai`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: SITE, host: 'cv.example', authorization: 'Bearer good-token' },
+      body: JSON.stringify(BODY),
+    });
+  const bodyOf = async (response: Response) => ({ status: response.status, ...((await response.json()) as Record<string, unknown>) });
+
+  it('spends a credit only after a produced answer', async () => {
+    const spend = vi.fn(async () => 7);
+    const { service } = fakeService(async () => reply('done'));
+    const response = await handleAi(post(), service, '1.2.3.4', new Date(), premiumGuard(8, spend));
+    expect(await bodyOf(response)).toMatchObject({ status: 200, text: 'done', credits: 7, plan: 'premium' });
+    expect(spend).toHaveBeenCalledOnce();
+  });
+
+  it('does not spend when generation fails, and refunds the daily count', async () => {
+    const spend = vi.fn(async () => 7);
+    const { service, actions } = fakeService(async () => {
+      throw new Error('provider down');
+    });
+    const response = await handleAi(post(), service, '1.2.3.4', new Date(), premiumGuard(8, spend));
+    expect(response.status).toBe(502);
+    expect(spend).not.toHaveBeenCalled();
+    expect(actions).toEqual(['take', 'refund']);
+  });
+
+  it('refuses before generation when the credit pool is empty', async () => {
+    const spend = vi.fn(async () => 0);
+    const generate = vi.fn(async () => reply('done'));
+    const { service } = fakeService(generate);
+    const response = await handleAi(post(), service, '1.2.3.4', new Date(), premiumGuard(0, spend));
+    const body = (await bodyOf(response)) as { status: number; error?: string; resetsAt?: string };
+    expect(body.status).toBe(429);
+    expect(String(body.error)).toContain('out of built-in AI credits');
+    expect(body.resetsAt).toBe('2030-01-01T00:00:00.000Z');
+    expect(generate).not.toHaveBeenCalled();
+    expect(spend).not.toHaveBeenCalled();
   });
 });

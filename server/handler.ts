@@ -42,6 +42,20 @@ export interface AiGuard {
   checkEntitlement?(request: Request, userId: string): Promise<boolean>;
   requireEntitlement?: boolean;
   verifyBotCheck?(request: Request): Promise<boolean>;
+  /** The caller's plan tier and credit balance, when the host tracks them. */
+  tierOf?(request: Request, userId: string): Promise<AiTier>;
+  /** Spends one credit after a successful generation. Returns the new balance, or -1 when exhausted. */
+  spendCredit?(request: Request, userId: string, plan: string): Promise<number>;
+}
+
+export interface AiTier {
+  plan: 'free' | 'premium' | 'pro';
+  /** Credits left in the current monthly pool (premium tiers only). */
+  credits: number;
+  /** The monthly pool size for the plan. */
+  allowance: number;
+  /** ISO time the pool refills, or null when not applicable. */
+  resetsAt: string | null;
 }
 const MAX_BODY_CHARS = 60_000;
 
@@ -95,6 +109,8 @@ export async function handleAi(
   guard?: AiGuard,
 ): Promise<Response> {
   const userId = guard ? await guard.verifyUser(request).catch(() => null) : null;
+  const tier = guard && userId && guard.tierOf ? await guard.tierOf(request, userId).catch(() => null) : null;
+  const premiumTier = tier !== null && tier.plan !== 'free';
   const count = (action: LimitRequest['action']) =>
     service!.count({
       action,
@@ -102,12 +118,25 @@ export async function handleAi(
       ip,
       device: (request.headers.get('x-device-id') ?? '').slice(0, 64),
       ...(userId ? { user: userId } : {}),
-      limits: service!.limits,
+      // Premium callers are metered by credits, not the daily limiter: keep the
+      // total/network scopes, but lift the per-account daily cap.
+      limits: premiumTier ? { ...service!.limits, user: 1_000_000 } : service!.limits,
     });
 
   if (request.method === 'GET') {
     if (!service) return json({ available: false });
     try {
+      if (premiumTier) {
+        return json({
+          available: true,
+          service: service.id,
+          remaining: tier.credits,
+          limit: tier.allowance,
+          resetsAt: tier.resetsAt ?? nextMidnightUtc(now),
+          plan: tier.plan,
+          credits: tier.credits,
+        });
+      }
       const { remaining } = await count('peek');
       return json({
         available: true,
@@ -115,6 +144,7 @@ export async function handleAi(
         remaining,
         limit: userId ? service.limits.user : service.limits.device,
         resetsAt: nextMidnightUtc(now),
+        ...(tier ? { plan: tier.plan } : {}),
       });
     } catch (error) {
       logFailure('Counting AI requests failed', error);
@@ -132,8 +162,21 @@ export async function handleAi(
     if (!userId) {
       return json({ error: 'Sign in to use the built-in AI. It is a Premium perk — free with a free sign-in while Premium launches.' }, 401);
     }
-    if (guard.requireEntitlement && guard.checkEntitlement && !(await guard.checkEntitlement(request, userId).catch(() => false))) {
-      return json({ error: 'Built-in AI is a Premium feature and your account does not have it yet. The rule-based assistant still works.' }, 403);
+    if (guard.requireEntitlement) {
+      const entitled = tier
+        ? tier.plan !== 'free'
+        : guard.checkEntitlement
+          ? await guard.checkEntitlement(request, userId).catch(() => false)
+          : false;
+      if (!entitled) {
+        return json({ error: 'Built-in AI is a Premium feature and your account does not have it yet. The rule-based assistant still works.' }, 403);
+      }
+    }
+    if (premiumTier && tier.credits <= 0) {
+      return json(
+        { error: 'You’re out of built-in AI credits for this month.', ...(tier.resetsAt ? { resetsAt: tier.resetsAt } : {}) },
+        429,
+      );
     }
     if (guard.verifyBotCheck && !(await guard.verifyBotCheck(request).catch(() => false))) {
       return json({ error: 'Bot check failed. Reload the page and try again.' }, 403);
@@ -176,5 +219,16 @@ export async function handleAi(
   }
   if (reply.cutOff) return json({ error: 'The answer was cut off. Try with less text, such as fewer bullet points.' }, 502);
   if (!reply.text) return json({ error: 'The built-in AI gave an empty answer. Try again.' }, 502);
-  return json({ text: reply.text, remaining: taken.remaining });
+  // Only a produced answer spends a credit (failures above refund the daily
+  // count and never reach here). A lost race to zero still serves this answer;
+  // the next request is refused by the balance check above.
+  let creditsLeft: number | undefined;
+  if (premiumTier && guard?.spendCredit && userId) {
+    creditsLeft = await guard.spendCredit(request, userId, tier.plan).catch(() => undefined);
+  }
+  return json({
+    text: reply.text,
+    remaining: creditsLeft ?? taken.remaining,
+    ...(premiumTier ? { credits: creditsLeft !== undefined && creditsLeft >= 0 ? creditsLeft : Math.max(0, tier.credits - 1), plan: tier.plan } : {}),
+  });
 }

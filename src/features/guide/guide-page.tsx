@@ -81,7 +81,7 @@ const PREMIUM_FEATURES = [
     ? `All ${TEMPLATE_LIST.length} template designs`
     : `${premiumTemplateCount} premium template designs (of ${TEMPLATE_LIST.length})`,
   'Word (.docx) downloads',
-  'Hosted built-in AI — proofreading, writing help and coaching',
+  'Hosted built-in AI on monthly credits — proofreading, writing help, coaching and one-click CV + cover-letter tailoring',
   'Drafting a first CV by conversation (voice or typing)',
   'Full Test Sprint papers — career-specific Guess & check and timed mocks',
 ];
