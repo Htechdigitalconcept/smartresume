@@ -2,8 +2,9 @@
  * Anonymous install counting (hybrid identity) + referral sharing:
  * - every install gets a random ID stored only in this browser (kv `install-id`);
  *   no fingerprinting, and the ID carries no personal details.
- * - the ID is reported once to the deployment's Supabase `installs` table (see
- *   supabase/migrations/20261225000000_installs.sql), then at most daily to refresh
+ * - the ID is reported once via the deployment's /api/install function (see
+ *   server/functions.ts), which validates and rate-limits before writing the
+ *   Supabase `installs` table, then at most daily to refresh
  *   `last_seen`, and again when a signed-in account is linked — so signed-in users
  *   can be counted across devices by account, while everyone else counts as an
  *   anonymous install. That link is the only cross-device identity a website can
@@ -22,6 +23,9 @@ export interface InstallPingConfig {
   url: string;
   key: string;
 }
+
+/** Same-origin reporting endpoint (Vercel api/ or the Cloudflare worker). */
+export const INSTALL_URL = `${import.meta.env.BASE_URL}api/install`;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SHARE_NUDGE_INTERVAL_MS = 7 * DAY_MS;
@@ -121,38 +125,37 @@ export function planInstallPing(
   };
 }
 
-/** Upserts one install row via PostgREST. Returns whether the server accepted it. */
-export async function sendInstallPing(row: Record<string, string>, config: InstallPingConfig, fetchFn: typeof fetch): Promise<boolean> {
+/**
+ * Reports one install row to the same-origin function. Returns whether the
+ * server accepted it — a static host without functions answers with the app
+ * HTML (200), which must not count as recorded, hence the JSON check.
+ */
+export async function sendInstallPing(row: Record<string, string>, fetchFn: typeof fetch): Promise<boolean> {
   try {
-    const response = await fetchFn(`${config.url}/rest/v1/installs?on_conflict=install_id`, {
+    const response = await fetchFn(INSTALL_URL, {
       method: 'POST',
-      headers: {
-        apikey: config.key,
-        Authorization: `Bearer ${config.key}`,
-        'Content-Type': 'application/json',
-        Prefer: 'resolution=merge-duplicates,return=minimal',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(row),
     });
-    return response.ok;
+    return response.ok && (response.headers?.get('content-type') ?? '').includes('application/json');
   } catch {
     return false;
   }
 }
 
-export async function reportInstallWith(accountId: string | null, config: InstallPingConfig, fetchFn: typeof fetch): Promise<void> {
+export async function reportInstallWith(accountId: string | null, fetchFn: typeof fetch): Promise<void> {
   const installId = await getOrCreateInstallId();
   const state = await readSetting('install-report', reportSchema, () => reportSchema.parse({}));
   const referrerId = await readSetting('install-referrer', z.string().default(''), () => '').catch(() => '');
   const planned = planInstallPing(installId, state, accountId, Date.now(), referrerId);
   if (!planned) return;
-  if (await sendInstallPing(planned.row, config, fetchFn)) await writeSetting('install-report', planned.next);
+  if (await sendInstallPing(planned.row, fetchFn)) await writeSetting('install-report', planned.next);
 }
 
 /** Reports this install (and links it to `accountId` when given). Never throws. */
 export function reportInstall(accountId: string | null = null): Promise<void> {
   if (!syncConfig) return Promise.resolve();
-  return reportInstallWith(accountId, syncConfig, (input, init) => fetch(input, init)).catch(() => undefined);
+  return reportInstallWith(accountId, (input, init) => fetch(input, init)).catch(() => undefined);
 }
 
 // ───────────────────────────── Sharing ─────────────────────────────

@@ -3,6 +3,7 @@
  * See "Built-in AI" in README.md for every setting.
  */
 import { AllowanceError, DEFAULT_LIMITS, handleAi, limitsFrom, type AiService } from '../server/handler.js';
+import { supabaseGuard } from '../server/auth.js';
 import { redisCounter } from '../server/redis-limiter.js';
 import { MAX_OUTPUT_TOKENS } from '../src/lib/ai/prompts.js';
 import { memoryCounter } from '../worker/limiter.js';
@@ -61,7 +62,10 @@ function serviceFrom(env: NodeJS.ProcessEnv): AiService | null {
 }
 
 // Vercel sets this header itself, so callers can't choose their own address.
-const handle = (request: Request) => handleAi(request, serviceFrom(process.env), request.headers.get('x-real-ip') ?? 'unknown');
+// When SUPABASE_URL/SUPABASE_ANON_KEY are set, callers must be signed in and are
+// counted per account (see server/auth.ts); otherwise per-device counting applies.
+const handle = (request: Request) =>
+  handleAi(request, serviceFrom(process.env), request.headers.get('x-real-ip') ?? 'unknown', new Date(), supabaseGuard(process.env) ?? undefined);
 
 export const GET = handle;
 export const POST = handle;

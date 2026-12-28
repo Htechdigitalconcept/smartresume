@@ -18,5 +18,7 @@
   "durable_objects": { "bindings": [{ "name": "AI_LIMITER", "class_name": "AiLimiter" }] },
   "exports": { "AiLimiter": { "type": "durable-object", "storage": "sqlite" } }
   // Optional overrides of the daily limits and model (defaults are in server/handler.ts and worker/index.ts):
-  // "vars": { "AI_DEVICE_LIMIT": "10", "AI_NETWORK_LIMIT": "40", "AI_DAILY_LIMIT": "250", "AI_MODEL": "@cf/google/gemma-4-26b-a4b-it" }
+  // "vars": { "AI_DEVICE_LIMIT": "10", "AI_NETWORK_LIMIT": "40", "AI_DAILY_LIMIT": "250", "AI_USER_LIMIT": "20", "AI_MODEL": "@cf/google/gemma-4-26b-a4b-it" }
+  // Sign-in protection for the built-in AI + install/support functions (see README "Built-in AI"):
+  // "vars": { "SUPABASE_URL": "https://…supabase.co", "SUPABASE_SERVICE_ROLE_KEY": "…", "AI_REQUIRE_ENTITLEMENT": "1", "TURNSTILE_SECRET_KEY": "…" }
 }

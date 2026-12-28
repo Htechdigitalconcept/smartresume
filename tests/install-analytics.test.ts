@@ -76,33 +76,34 @@ describe('planInstallPing', () => {
   });
 });
 
-describe('sendInstallPing', () => {
-  const config = { url: 'https://example.supabase.co', key: 'anon-key' };
+const jsonResponse = (ok: boolean) =>
+  ({ ok, headers: { get: (name: string) => (name.toLowerCase() === 'content-type' ? 'application/json' : null) } }) as unknown as Response;
 
-  it('upserts to the installs table with merge-duplicates', async () => {
+describe('sendInstallPing', () => {
+  it('posts the row to the same-origin install function', async () => {
     const calls: { url: string; init: RequestInit }[] = [];
     const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
       calls.push({ url: String(input), init: init ?? {} });
-      return { ok: true } as Response;
+      return jsonResponse(true);
     }) as typeof fetch;
 
-    expect(await sendInstallPing({ install_id: 'inst-1', last_seen: iso(T0) }, config, fetchFn)).toBe(true);
+    expect(await sendInstallPing({ install_id: 'inst-1', last_seen: iso(T0) }, fetchFn)).toBe(true);
     expect(calls).toHaveLength(1);
-    expect(calls[0]!.url).toBe('https://example.supabase.co/rest/v1/installs?on_conflict=install_id');
+    expect(calls[0]!.url).toBe('/api/install');
     expect(calls[0]!.init.method).toBe('POST');
-    const headers = calls[0]!.init.headers as Record<string, string>;
-    expect(headers.apikey).toBe('anon-key');
-    expect(headers.Prefer).toContain('merge-duplicates');
     expect(JSON.parse(String(calls[0]!.init.body))).toEqual({ install_id: 'inst-1', last_seen: iso(T0) });
   });
 
-  it('reports failure without throwing (offline, missing table, server error)', async () => {
+  it('does not count a static host HTML fallback (or failures) as recorded', async () => {
+    const htmlFallback = (async () =>
+      ({ ok: true, headers: { get: () => 'text/html' } }) as unknown as Response) as unknown as typeof fetch;
     const throwing = (async () => {
       throw new Error('offline');
     }) as unknown as typeof fetch;
-    const failing = (async () => ({ ok: false }) as Response) as unknown as typeof fetch;
-    expect(await sendInstallPing({ install_id: 'i' }, config, throwing)).toBe(false);
-    expect(await sendInstallPing({ install_id: 'i' }, config, failing)).toBe(false);
+    const failing = (async () => jsonResponse(false)) as unknown as typeof fetch;
+    expect(await sendInstallPing({ install_id: 'i' }, htmlFallback)).toBe(false);
+    expect(await sendInstallPing({ install_id: 'i' }, throwing)).toBe(false);
+    expect(await sendInstallPing({ install_id: 'i' }, failing)).toBe(false);
   });
 });
 
@@ -147,21 +148,20 @@ describe('install id + reporting flow', () => {
     const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
       void input;
       bodies.push(JSON.parse(String(init?.body)) as Record<string, string>);
-      return { ok: true } as Response;
+      return jsonResponse(true);
     }) as typeof fetch;
-    const config = { url: 'https://example.supabase.co', key: 'anon-key' };
 
-    await reportInstallWith(null, config, fetchFn);
+    await reportInstallWith(null, fetchFn);
     expect(bodies).toHaveLength(1);
     expect(bodies[0]).toMatchObject({ first_seen: expect.any(String), last_seen: expect.any(String) });
     expect(bodies[0]).not.toHaveProperty('account_id');
     const installId = bodies[0]!.install_id;
     expect(installId).toBeTruthy();
 
-    await reportInstallWith(null, config, fetchFn);
+    await reportInstallWith(null, fetchFn);
     expect(bodies).toHaveLength(1);
 
-    await reportInstallWith('user-9', config, fetchFn);
+    await reportInstallWith('user-9', fetchFn);
     expect(bodies).toHaveLength(2);
     expect(bodies[1]).toMatchObject({ install_id: installId, account_id: 'user-9' });
     expect(bodies[1]).not.toHaveProperty('first_seen');
@@ -175,15 +175,14 @@ describe('install id + reporting flow', () => {
     const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
       void input;
       bodies.push(JSON.parse(String(init?.body)) as Record<string, string>);
-      return { ok: true } as Response;
+      return jsonResponse(true);
     }) as typeof fetch;
-    const config = { url: 'https://example.supabase.co', key: 'anon-key' };
 
-    await reportInstallWith(null, config, fetchFn);
+    await reportInstallWith(null, fetchFn);
     expect(bodies).toHaveLength(1);
     expect(bodies[0]).toMatchObject({ referrer_id: 'friend-7' });
 
-    await reportInstallWith(null, config, fetchFn);
+    await reportInstallWith(null, fetchFn);
     expect(bodies).toHaveLength(1);
   });
 
@@ -193,10 +192,9 @@ describe('install id + reporting flow', () => {
       calls++;
       return { ok: false } as Response;
     }) as unknown as typeof fetch;
-    const config = { url: 'https://example.supabase.co', key: 'anon-key' };
 
-    await reportInstallWith(null, config, fetchFn);
-    await reportInstallWith(null, config, fetchFn);
+    await reportInstallWith(null, fetchFn);
+    await reportInstallWith(null, fetchFn);
     expect(calls).toBe(2);
   });
 });

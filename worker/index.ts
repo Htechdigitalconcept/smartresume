@@ -4,13 +4,15 @@
  */
 import { MAX_OUTPUT_TOKENS, type TaskKind } from '../src/lib/ai/prompts';
 import { AllowanceError, handleAi, json, limitsFrom, type AiService, type LimitSettings } from '../server/handler';
+import { supabaseGuard, type GuardEnv } from '../server/auth';
+import { functionConfigFrom, handleInstall, handleSupport, type FunctionEnv } from '../server/functions';
 import { fetchJobPage, isSameSiteRequest, jobFetchOverLimit } from '../src/lib/jobs/fetch';
 import { AiLimiter, type LimitReply } from './limiter';
 
 export { AiLimiter };
 
 /** The limits and model are optional overrides, set under "vars" in wrangler.jsonc. */
-export interface Env extends LimitSettings {
+export interface Env extends LimitSettings, GuardEnv, FunctionEnv {
   ASSETS: { fetch(request: Request): Promise<Response> };
   AI?: { run(model: string, input: Record<string, unknown>): Promise<unknown> };
   AI_LIMITER?: {
@@ -81,8 +83,14 @@ export async function handle(request: Request, env: Env, now = new Date()): Prom
       return json({ error: error instanceof Error ? error.message : 'Could not fetch that page.' }, 502);
     }
   }
+  if (pathname === '/api/install') {
+    return handleInstall(request, functionConfigFrom(env), request.headers.get('cf-connecting-ip') ?? 'unknown');
+  }
+  if (pathname === '/api/support') {
+    return handleSupport(request, functionConfigFrom(env), request.headers.get('cf-connecting-ip') ?? 'unknown');
+  }
   if (pathname !== '/api/ai') return json({ error: 'Not found.' }, 404);
-  return handleAi(request, serviceFrom(env), request.headers.get('cf-connecting-ip') ?? 'unknown', now);
+  return handleAi(request, serviceFrom(env), request.headers.get('cf-connecting-ip') ?? 'unknown', now, supabaseGuard(env) ?? undefined);
 }
 
 export default {
